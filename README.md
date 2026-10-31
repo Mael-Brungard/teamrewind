@@ -1,14 +1,21 @@
 # Team Rewind (Forge 1.20.1)
 
+Un mod de **vie partagée** avec un esprit de compétition : toute l'équipe partage une seule barre de PV, chaque run est chronométrée et notée, et chaque joueur reçoit sa **note (S à F)**, ses stats et ses récompenses fun (MVP, Boulet, Traître...). Le but : faire la meilleure note, et se chambrer sur le classement.
+
+- **Barre de vie partagée** gérée par le mod (réglable, voir `[health]`) ;
+- **suivi de chaque run** : PV perdus (par joueur et par cause), soins, monstres tués, blocs minés, distance, plus longue série sans coup ;
+- **interface** (touche `H`) : en direct, récap avec podium, historique avec courbe des notes, classement général et records ;
+- **suivi de run à l'écran** (touche `G` pour l'afficher/masquer) avec des bulles « -3.5 PV Alex » à chaque coup.
+
 Quand la vie partagée de l'équipe tombe à 0 :
 
 1. la mort est annulée (pas d'écran de mort), tout le monde passe en spectateur et les mobs sont figés ;
-2. chaque client rejoue **les 15 dernières secondes de sa propre vue** (entités fantômes, ralenti, caméras) ;
-3. tout le monde vote pour recommencer (touche `K`, ou `/rewind vote`) ;
+2. le **serveur** enregistre en permanence les 15 dernières secondes et, à la mort, envoie **la même vidéo à tout le monde** : tous les joueurs regardent le replay **en même temps, à la même seconde**, comme une vidéo regardée ensemble. N'importe qui peut mettre en pause, changer la vitesse ou cliquer sur un instant précis de la timeline : tout le monde suit. Chacun choisit librement son joueur à suivre, avec une caméra à la 3e personne qui tourne autour de lui (pas de caméra libre) ;
+3. tout le monde vote pour recommencer (bouton, touche `K`, ou `/rewind vote`) ;
 4. quand tout le monde a voté : compte à rebours, le serveur s'arrête, **vide le dossier du monde** (blocs, structures, Nether, End, inventaires, advancements...) et redémarre avec un monde neuf ;
 5. les clients se reconnectent tout seuls ; le nouveau monde reste figé jusqu'à ce que **tous les joueurs soient revenus**, puis tout le monde démarre **en même temps** (titre « C'est parti ! »).
 
-> Le mod doit être installé sur le **serveur ET chez chaque joueur** (le replay est 100 % côté client).
+> Le mod doit être installé sur le **serveur ET chez chaque joueur** (le serveur enregistre et envoie le replay, chaque client l'affiche), **dans la même version** : la 0.3.0 ne se connecte pas avec les versions précédentes.
 
 ## Obtenir le .jar
 
@@ -18,7 +25,7 @@ Ce dossier contient le **code source** : le `.jar` s'obtient en compilant. Deux 
 
 1. Crée un dépôt GitHub (gratuit, privé si tu veux) et envoie-y **tout le contenu de ce dossier**, y compris le dossier caché `.github`.
 2. Ouvre l'onglet **Actions** du dépôt. Le workflow « Build du mod » se lance tout seul (sinon : *Run workflow*).
-3. Quand il est vert, ouvre l'exécution et télécharge l'artefact **teamrewind-jar** : c'est un zip qui contient `teamrewind-0.1.0.jar`. Si le workflow est rouge, ouvre le journal et envoie-moi l'erreur.
+3. Quand il est vert, ouvre l'exécution et télécharge l'artefact **teamrewind-jar** : c'est un zip qui contient `teamrewind-0.3.0.jar`. Si le workflow est rouge, ouvre le journal et envoie-moi l'erreur.
 
 ### Option B : sur ton PC
 
@@ -28,7 +35,7 @@ Prérequis : **JDK 17** pour lancer Gradle (ForgeGradle 6 n'est garanti qu'avec 
    ```
    ./gradlew build          (Windows : gradlew.bat build)
    ```
-2. Le mod est dans `build/libs/teamrewind-0.1.0.jar`.
+2. Le mod est dans `build/libs/teamrewind-0.3.0.jar`.
 
 Pour développer : `./gradlew genEclipseRuns` ou `genIntellijRuns`, puis ouvre le dossier dans ton IDE.
 
@@ -37,6 +44,15 @@ Pour développer : `./gradlew genEclipseRuns` ou `genIntellijRuns`, puis ouvre l
 1. Copie le `.jar` dans `mods/` du serveur **et** dans `mods/` de chaque joueur.
 2. Copie `scripts/start-loop.sh` (Linux) ou `scripts/start-loop.bat` (Windows) à la racine du serveur, ouvre-le et mets ta version de Forge dans `FORGE=`. **Lance le serveur avec ce script** : il relance le serveur quand le mod a demandé un reset.
 3. Dans `server.properties`, laisse `level-seed=` **vide** pour avoir un nouveau monde à chaque fois (une seed fixée donnerait le même monde à chaque reset). `level-name` doit rester le nom du dossier du monde (`world` par défaut).
+
+### Hébergeur avec panel (Pterodactyl, Oragon Cloud...)
+
+Tu n'utilises **pas** le script de boucle : c'est le panel qui lance le serveur.
+
+1. Onglet **Files** : envoie le `.jar` dans `mods/`, et mets `level-seed=` vide dans `server.properties`.
+2. Quand le mod arrête le serveur pour le reset, le panel le considère comme un arrêt inattendu et le relance tout seul si la **détection de crash** est active (c'est le réglage par défaut de Pterodactyl, mais ton hébergeur peut l'avoir coupée). Teste avec `/rewind test` puis un vote : le serveur doit se relancer seul au bout de quelques secondes.
+3. Si le serveur reste éteint, le monde a quand même été vidé : clique sur **Start** dans le panel. Les clients retentent la connexion pendant 4 minutes. Pour automatiser, crée dans **Schedules** une tâche toutes les minutes (`* * * * *`) avec l'action « Send power action : Start » : elle ne fait rien quand le serveur tourne, mais empêche aussi un arrêt volontaire de durer plus d'une minute.
+4. Le fichier `restart.flag` créé à la racine reste là, sans effet : il ne sert qu'au script de boucle.
 
 ### Ce que le reset supprime (et ce qu'il garde)
 
@@ -56,7 +72,25 @@ Il vide le contenu du dossier du monde **sauf** `datapacks/` et `serverconfig/` 
 | `waitForPlayers` | `true` | attend tous les joueurs dans le nouveau monde avant de démarrer |
 | `waitTimeoutSeconds` | `90` | démarre quand même après ce délai s'il manque quelqu'un |
 
-`config/teamrewind-client.toml` (chaque joueur) : `bufferSeconds` (15), `recordRadius` (64), `endHoldTicks` (60).
+Toujours dans `config/teamrewind-common.toml` :
+
+| Option | Défaut | Rôle |
+|---|---|---|
+| `[health]` `enableSharedHealth` | `true` | le mod gère la barre de vie partagée. **Mets `false` si tu gardes ton autre mod de synchro des PV** (sinon les deux se battent) |
+| `[health]` `sharedMaxHealth` | `20` | PV de la barre partagée (20 = 10 cœurs) |
+| `[health]` `scaleRegenByPlayers` | `true` | la régénération naturelle est divisée par le nombre de joueurs (sinon 4 joueurs régénèrent 4 fois plus vite) |
+| `[stats]` `minRunSeconds` | `30` | une run plus courte (test avec `/rewind test`...) est marquée « essai » : visible dans l'historique, exclue des classements |
+
+Section `[replay]` :
+
+| Option | Défaut | Rôle |
+|---|---|---|
+| `replaySeconds` | `15` | durée du replay (secondes gardées en mémoire avant la mort) |
+| `recordRadius` | `64` | rayon (blocs) autour de **chaque joueur** dans lequel les entités sont enregistrées |
+| `endHoldSeconds` | `3` | pause sur la dernière image avant que le replay reboucle tout seul |
+| `maxReplayKilobytes` | `3072` | taille maximale (Ko, compressé) envoyée à chaque joueur ; au-delà, le début du replay est raccourci |
+
+`config/teamrewind-client.toml` (chaque joueur) : `showHud` (`true`) affiche le suivi de run en haut à gauche ; la touche `G` le bascule.
 
 ## Commandes et touches
 
@@ -66,36 +100,81 @@ Il vide le contenu du dossier du monde **sauf** `datapacks/` et `serverconfig/` 
 | `/rewind test` (op) | simule la mort de l'équipe, pour tester sans mourir |
 | `/rewind force` (op) | force le redémarrage (joueur AFK qui bloque le vote) ou le départ (attente d'un joueur) |
 | `/rewind abort` (op) | annule le replay/vote/attente en cours et rend le jeu aux joueurs |
+| `/rewind resetstats` (op niveau 3) | efface tout l'historique des runs (utile après tes tests) |
+| `H` | ouvre les statistiques (partout, aussi pendant la partie) |
+| `G` | affiche / masque le suivi de run à l'écran |
 | `K` | voter |
-| `R` / `B` / `C` | revoir depuis le début / vitesse (x1, x0.5, x0.25) / changer de caméra |
+| `R` / `B` / `C` | revoir depuis le début / changer de vitesse (×0.25, ×0.5, ×1, ×2) / joueur suivant (`Maj`+`C` : précédent) |
+| `Espace` | lecture / pause (pour tout le monde) |
+| `←` / `→` | reculer / avancer d'1 seconde (`Maj` : 5 secondes) |
 
-Les touches se changent dans Options > Contrôles > Team Rewind. Les caméras : point de vue de la victime en premier, puis des autres joueurs, puis caméra libre. Pendant le replay, le vote et l'attente, les clics sont bloqués.
+Pendant le replay, une interface s'ouvre :
 
-## Ton mod de synchro des PV
+- **timeline** en bas : clique ou glisse sur un instant précis pour y envoyer **tout le monde** (le dernier trait rouge, c'est la mort) ; une bulle montre le temps sous la souris ;
+- **boutons** : retour au début, lecture/pause, vitesses ×0.25 ×0.5 ×1 ×2 (partagées elles aussi) ; une petite notification indique qui a touché à quoi (« Alex a mis en pause ») ;
+- **liste de joueurs** en haut à droite : clique sur un joueur pour le suivre (la victime au départ). La caméra est à la 3e personne : **glisse** dans le décor pour tourner autour de lui, **molette** pour zoomer. Elle se déplace en douceur et ne traverse pas les murs ;
+- **bouton de vote** tout en bas, avec le nombre de votes ; `Échap` ouvre le menu pause, `T` ou `/` le chat.
 
-Le mod intercepte `LivingDeathEvent` avec la priorité la plus haute, donc la mort est annulée avant que les autres mods la voient. Si ton mod de synchro fait mourir les joueurs autrement (par exemple en mettant leurs PV à 0 directement), un filet de sécurité dans le tick serveur le détecte aussi. En dernier recours, appelle `RewindServer.trigger(joueur, sourceDeDegats)` depuis ton mod.
+Les touches se changent dans Options > Contrôles > Team Rewind. Pendant le replay, le vote et l'attente, les clics sur le monde sont bloqués.
+
+## Notes, stats et récompenses
+
+**Note d'un joueur (sur 100)** :
+
+| | Points |
+|---|---|
+| base | 55 |
+| durée de la run | + 1 par minute (max 15) pour toute l'équipe |
+| sa part de PV perdus | de -35 à +25 : *part* = ses PV perdus / PV perdus par l'équipe × nombre de joueurs (1 = part équitable, 0 = intouché, 2 = le double) |
+| dégâts infligés à ses coéquipiers | -2 par PV (max -20) |
+| coup fatal encaissé | -8 |
+| monstres tués | + 0,4 chacun (max 10) |
+| dégâts infligés aux monstres | + 1 par 25 PV (max 8) |
+| distance parcourue | + 1 par 800 blocs (max 5) |
+
+Lettres : **S** ≥ 90 · **A** ≥ 80 · **B** ≥ 70 · **C** ≥ 60 · **D** ≥ 50 · **E** ≥ 35 · **F** en dessous. La note d'équipe est la moyenne des joueurs + jusqu'à 5 points pour la plus longue série sans aucun dégât. Les chiffres se règlent dans `stats/Scoring.java`.
+
+**Récompenses** (une par catégorie, visibles dans le récap, survole l'icône pour la description) : MVP, Le Boulet, Le Punching-ball (plus de dégâts encaissés), Le Fantôme (moins de dégâts), Le Traître (tirs amis), Le Chasseur, Le Mineur, L'Explorateur, Coup de grâce, Le Cascadeur (chutes), Le Grillé (feu), Le Kamikaze (explosions). Les récompenses de comparaison ne sont données qu'à partir de 2 joueurs.
+
+**Historique** : `teamrewind/history.json` à la racine du serveur (les 500 dernières runs). Il est **hors du dossier du monde**, donc le reset ne l'efface pas. `teamrewind/current.json` garde la run en cours (reprise automatique si le serveur redémarre en pleine run).
+
+## Ton ancien mod de synchro des PV
+
+Ce mod remplace ton mod de synchro : **retire l'ancien** du serveur, ou mets `enableSharedHealth = false` ici si tu préfères le garder (les stats et les notes marchent aussi, mais les soins ne sont alors pas comptés, et si l'autre mod synchronise les PV en infligeant de vrais dégâts à chaque joueur, ces dégâts seraient comptés plusieurs fois : à tester).
+
+Le mod intercepte `LivingDeathEvent` avec la priorité la plus haute, donc la mort est annulée avant que les autres mods la voient. Si un autre mod fait mourir les joueurs autrement (par exemple en mettant leurs PV à 0 directement), un filet de sécurité dans le tick serveur le détecte aussi. En dernier recours, appelle `RewindServer.trigger(joueur, sourceDeDegats)` depuis ton mod.
 
 ## Fichiers posés à la racine du serveur
 
 - `restart.flag` : demande de relance, lu et supprimé par le script de boucle ;
-- `rewind-expected.txt` : joueurs à attendre dans le nouveau monde, lu puis supprimé au démarrage (ignoré s'il a plus de 15 minutes).
+- `rewind-expected.txt` : joueurs à attendre dans le nouveau monde, lu puis supprimé au démarrage (ignoré s'il a plus de 15 minutes) ;
+- `teamrewind/` : l'historique des runs (voir plus haut), à sauvegarder si tu y tiens.
 
-## Limites de cette version (0.1.0)
+## Limites de cette version (0.3.0)
 
 - Les **blocs** ne sont pas rejoués : pendant le replay, le monde est dans son état final (un bloc posé juste avant la mort est déjà là).
 - Pas de particules ni de sons dans le replay.
 - Un joueur à cheval ou en bateau est rejoué debout à côté de sa monture.
-- Chaque client n'enregistre que les entités à moins de `recordRadius` blocs de lui : si la victime était plus loin, tu verras ton propre point de vue.
+- Le serveur n'enregistre que les entités à moins de `recordRadius` blocs d'**un** des joueurs (au plus 600 par image). Les joueurs sont toujours enregistrés.
+- À la mort, les spectateurs qui sont à plus de 48 blocs (ou dans une autre dimension) du lieu de la mort sont téléportés dessus, pour que le replay se joue sur le vrai décor ; `/rewind abort` les remet où ils étaient. Seules les entités de la dimension de la victime sont rejouées.
+- Le replay est encodé une fois à la mort (quelques dizaines de ms sur le thread du serveur) puis envoyé en morceaux à chaque joueur ; la lecture démarre 1,5 s plus tard pour que tout le monde soit prêt. Un joueur qui se connecte pendant le vote reçoit le replay aussi.
+- L'horloge partagée tient compte du décalage réseau seulement à ~1 image près : deux joueurs peuvent être décalés de quelques dizaines de ms (la position est resynchronisée toutes les 2 s).
 - Les entités qui ne sont pas des êtres vivants (flèches, objets au sol, TNT...) continuent de bouger côté serveur pendant le vote ; seuls les mobs sont figés. Leurs copies « réelles » restent visibles à leur position finale pendant le replay.
+- Les **soins** sont comptés pour le joueur dont la régénération (ou la potion) a agi ; la régénération naturelle est partagée entre tous (voir `scaleRegenByPlayers`). Les PV d'absorption (pomme dorée) restent personnels et ne comptent pas comme « PV perdus ».
+- Les stats ne comptent que les joueurs en ligne : un joueur qui arrive en cours de run est ajouté à ce moment-là (sa note tient compte du temps de la run entière).
+- Les messages de mort de l'historique sont traduits chez chaque joueur ; les noms sont ceux au moment de la run.
 - `enableWorldReset` ne fonctionne que sur un serveur dédié lancé par le script de boucle. En solo / LAN, le reset est refusé et on retourne au jeu.
 - Si le client perd la connexion plus de 4 minutes (serveur trop long à démarrer), il abandonne la reconnexion automatique.
 
 ## Si le build échoue
 
-Le projet n'a **jamais été compilé** (le workspace où il a été écrit n'a pas accès aux serveurs de Forge et de Mojang). Les endroits les plus susceptibles de demander un ajustement sur la 1.20.1, tous dans `client/ReplayPlayer.java` et `client/GhostPlayer.java` :
+Le projet n'a **jamais été compilé** (le workspace où il a été écrit n'a pas accès aux serveurs de Forge et de Mojang ; seule la syntaxe Java a été vérifiée). Les endroits les plus susceptibles de demander un ajustement sur la 1.20.1 :
 
-- `ClientLevel#putNonPlayerEntity` (ajout des fantômes dans le monde client) ;
-- `RemotePlayer#getPlayerInfo` (skin des fantômes) ;
-- `LivingEntity#lerpTo` / `lerpHeadTo` (déplacement des fantômes).
+- `client/ReplayPlayer.java` et `client/GhostPlayer.java` : `ClientLevel#putNonPlayerEntity` (ajout des fantômes), `RemotePlayer#getPlayerInfo` (skin des fantômes), `LivingEntity#lerpTo` / `lerpHeadTo` (déplacement) ;
+- `client/OrbitCamera.java` : `Marker` utilisé comme entité-caméra (`Minecraft#setCameraEntity`), `Options#setCameraType` ;
+- `client/Ui.java` : `PlayerInfo#getSkinLocation` et `GuiGraphics#blit` à 11 paramètres (têtes des joueurs) ;
+- `client/Ui.java` / `client/Icons.java` : textures de cœurs `textures/gui/icons.png`, `GuiGraphics#renderItem` à l'échelle (icônes des récompenses) ;
+- `server/RunTracker.java` : les tags de dégâts `DamageTypeTags.IS_FALL / IS_FIRE / IS_EXPLOSION / IS_PROJECTILE / IS_DROWNING` ;
+- `replay/ReplayData.java` : `SynchedEntityData.DataValue#write` / `#read` (copie du format des paquets vanilla).
 
 Copie-colle l'erreur de compilation et elle se corrige en une ligne.

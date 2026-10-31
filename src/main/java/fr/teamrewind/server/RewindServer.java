@@ -5,6 +5,7 @@ import fr.teamrewind.RewindPhase;
 import fr.teamrewind.TeamRewind;
 import fr.teamrewind.net.Net;
 import fr.teamrewind.net.Packets;
+import fr.teamrewind.replay.ReplayData;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -19,8 +20,10 @@ import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerBossEvent;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -29,7 +32,9 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.LevelResource;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.event.TickEvent;
@@ -56,7 +61,8 @@ import net.minecraftforge.network.PacketDistributor;
  * </pre>
  *
  * Hors PLAYING : les joueurs sont invulnerables et en spectateur, les mobs sont geles.
- * Le replay est entierement gere cote client (voir fr.teamrewind.client).
+ * En PLAYING le serveur enregistre (ServerRecorder) ; a la mort il envoie le replay a tous les joueurs
+ * et tient l'horloge partagee (ReplaySession). Le rendu est cote client (fr.teamrewind.client).
  */
 @Mod.EventBusSubscriber(modid = TeamRewind.MOD_ID)
 public final class RewindServer {
@@ -72,6 +78,14 @@ public final class RewindServer {
     private static final Set<UUID> expected = new HashSet<>();
     /** Mode de jeu de chacun avant le passage en spectateur, pour le rendre apres un abort / le demarrage. */
     private static final Map<UUID, GameType> previousModes = new HashMap<>();
+
+    /** Position d'un joueur avant qu'on le rapproche du lieu de la mort (pour la lui rendre apres un abort). */
+    private record SavedPos(ResourceKey<Level> dim, double x, double y, double z, float yRot, float xRot) {}
+
+    private static final Map<UUID, SavedPos> previousPos = new HashMap<>();
+    /** Lieu de la mort : tous les spectateurs y sont rassembles pour voir le vrai decor pendant le replay. */
+    private static ResourceKey<Level> gatherDim;
+    private static Vec3 gatherPos;
 
     private static ServerBossEvent bossBar;
     private static MinecraftServer server;
@@ -104,6 +118,11 @@ public final class RewindServer {
         votes.clear();
         expected.clear();
         previousModes.clear();
+        previousPos.clear();
+        gatherDim = null;
+        gatherPos = null;
+        ServerRecorder.clear();
+        ReplaySession.clear();
         deadTicks = 0;
         restartTicks = 0;
         waitTicks = 0;
@@ -129,6 +148,9 @@ public final class RewindServer {
         } else {
             expected.clear();
         }
+
+        // Historique des runs ; la run elle-même ne démarre qu'au départ de la partie si on attend des joueurs.
+        RunTracker.onServerStarting(e.getServer(), phase == RewindPhase.WAITING);
     }
 
     private static void loadExpectedPlayers(Path file) {
@@ -152,6 +174,7 @@ public final class RewindServer {
 
     @SubscribeEvent
     public static void onServerStopping(ServerStoppingEvent e) {
+        RunTracker.onServerStopping();
         if (wipeOnStop) {
             pendingServerDir = e.getServer().getServerDirectory().toPath();
             pendingWorldDir = e.getServer().getWorldPath(LevelResource.ROOT);
@@ -228,6 +251,11 @@ public final class RewindServer {
     public static void trigger(ServerPlayer victim, @Nullable DamageSource source) {
         if (server == null || phase != RewindPhase.PLAYING) return;
 
+        // Derniere image du replay : l'instant exact de la mort, avant de tout figer.
+        ServerRecorder.tick(server);
+        List<ReplayData.Frame> recorded = ServerRecorder.snapshot();
+        ServerRecorder.clear();
+
         phase = RewindPhase.DEAD;
         votes.clear();
         deadTicks = 0;
@@ -238,9 +266,14 @@ public final class RewindServer {
                 ? source.getLocalizedDeathMessage(victim)
                 : Component.translatable("teamrewind.death.unknown", victim.getDisplayName());
 
+        RunTracker.endRun(server, victim, message); // notes + historique + annonce dans le chat
+
+        gatherDim = victim.level().dimension();
+        gatherPos = victim.position();
         List<ServerPlayer> players = server.getPlayerList().getPlayers();
         for (ServerPlayer p : players) {
             freeze(p);
+            gather(p);
         }
 
         if (bossBar != null) bossBar.removeAllPlayers();
@@ -250,12 +283,26 @@ public final class RewindServer {
         bossBar.setProgress(0.0F);
         for (ServerPlayer p : players) bossBar.addPlayer(p);
 
-        Net.CHANNEL.send(PacketDistributor.ALL.noArg(),
-                new Packets.TeamDeathMsg(victim.getUUID(), victim.getGameProfile().getName(), message));
+        ReplaySession.start(server, victim, message, recorded); // annonce de la mort + replay + horloge
         server.getPlayerList().broadcastSystemMessage(message, false);
         broadcastVotes(true);
 
         TeamRewind.LOGGER.info("[Team Rewind] Equipe morte (victime : {}). En attente des votes.", victim.getGameProfile().getName());
+    }
+
+    /**
+     * Rapproche un joueur du lieu de la mort (meme dimension, a moins de 48 blocs) : le replay est joue
+     * sur le vrai decor, qui doit donc etre charge chez lui.
+     */
+    private static void gather(ServerPlayer p) {
+        if (server == null || gatherDim == null || gatherPos == null) return;
+        boolean sameDim = p.level().dimension().equals(gatherDim);
+        if (sameDim && p.position().distanceToSqr(gatherPos) <= 48.0 * 48.0) return;
+        ServerLevel target = server.getLevel(gatherDim);
+        if (target == null) return;
+        previousPos.putIfAbsent(p.getUUID(),
+                new SavedPos(p.level().dimension(), p.getX(), p.getY(), p.getZ(), p.getYRot(), p.getXRot()));
+        p.teleportTo(target, gatherPos.x, gatherPos.y, gatherPos.z, p.getYRot(), p.getXRot());
     }
 
     private static void freeze(ServerPlayer p) {
@@ -278,6 +325,9 @@ public final class RewindServer {
 
         switch (phase) {
             case PLAYING -> {
+                SharedHealth.tick(server);
+                RunTracker.tick(server);
+                ServerRecorder.tick(server);
                 // Filet de securite : un autre mod a mis les PV a 0 sans passer par die().
                 for (ServerPlayer p : players) {
                     if (p.getHealth() <= 0.0F) {
@@ -288,6 +338,7 @@ public final class RewindServer {
             }
             case DEAD -> {
                 healAll(players);
+                ReplaySession.tick();
                 deadTicks++;
                 if (deadTicks % 20 == 0) {
                     broadcastVotes(false); // ne renvoie que si quelqu'un s'est (de)connecte entre-temps
@@ -300,6 +351,7 @@ public final class RewindServer {
             }
             case RESTARTING -> {
                 healAll(players);
+                ReplaySession.tick();
                 if (restartTicks > 0 && restartTicks % 20 == 0) {
                     int seconds = restartTicks / 20;
                     if (bossBar != null) {
@@ -441,6 +493,7 @@ public final class RewindServer {
      */
     public static void abort(@Nullable Component reason) {
         if (server == null) return;
+        boolean newRun = phase != RewindPhase.PLAYING; // /rewind abort en pleine partie ne coupe pas la run
         phase = RewindPhase.PLAYING;
         votes.clear();
         expected.clear();
@@ -451,12 +504,23 @@ public final class RewindServer {
             bossBar.removeAllPlayers();
             bossBar = null;
         }
+        ReplaySession.clear();
+        ServerRecorder.clear();
         GameType fallback = server.getDefaultGameType();
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             p.setGameMode(previousModes.getOrDefault(p.getUUID(), fallback));
+            SavedPos saved = previousPos.get(p.getUUID());
+            if (saved != null) { // on rend leur place a ceux qu'on avait rapproches du lieu de la mort
+                ServerLevel level = server.getLevel(saved.dim());
+                if (level != null) p.teleportTo(level, saved.x(), saved.y(), saved.z(), saved.yRot(), saved.xRot());
+            }
             if (reason != null) p.sendSystemMessage(reason);
         }
         previousModes.clear();
+        previousPos.clear();
+        gatherDim = null;
+        gatherPos = null;
+        if (newRun) RunTracker.startRun(server);
         Net.CHANNEL.send(PacketDistributor.ALL.noArg(), new Packets.PhaseMsg(RewindPhase.PLAYING, 0));
     }
 
@@ -500,10 +564,18 @@ public final class RewindServer {
     @SubscribeEvent
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent e) {
         if (server == null || !(e.getEntity() instanceof ServerPlayer p) || p instanceof FakePlayer) return;
+        RunTracker.sendTo(p); // historique + run en cours
         if (phase == RewindPhase.PLAYING) return;
 
         // Arrive en plein replay / vote / attente : spectateur, barre, etat courant.
-        p.setGameMode(GameType.SPECTATOR);
+        boolean inReplay = phase == RewindPhase.DEAD || phase == RewindPhase.RESTARTING;
+        if (inReplay) {
+            freeze(p); // garde son mode de jeu d'avant pour le lui rendre apres un abort
+            gather(p);
+            ReplaySession.sendTo(p); // avant PhaseMsg : l'annonce de la mort remet la phase du client sur DEAD
+        } else {
+            p.setGameMode(GameType.SPECTATOR);
+        }
         if (bossBar != null) bossBar.addPlayer(p);
         Net.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new Packets.PhaseMsg(phase, Math.max(0, restartTicks / 20)));
 
@@ -551,6 +623,11 @@ public final class RewindServer {
                 }))
                 .then(Commands.literal("abort").requires(s -> s.hasPermission(2)).executes(ctx -> {
                     abort(null);
+                    return 1;
+                }))
+                .then(Commands.literal("resetstats").requires(s -> s.hasPermission(3)).executes(ctx -> {
+                    RunTracker.clearHistory(ctx.getSource().getServer());
+                    ctx.getSource().sendSuccess(() -> Component.translatable("teamrewind.chat.stats_reset"), true);
                     return 1;
                 })));
     }

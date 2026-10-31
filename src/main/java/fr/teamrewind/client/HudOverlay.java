@@ -1,6 +1,11 @@
 package fr.teamrewind.client;
 
+import fr.teamrewind.Config;
 import fr.teamrewind.RewindPhase;
+import fr.teamrewind.stats.PlayerStats;
+import fr.teamrewind.stats.RunRecord;
+import fr.teamrewind.stats.Scoring;
+import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -8,82 +13,105 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraftforge.client.gui.overlay.ForgeGui;
 
+/**
+ * Affichages hors des écrans : suivi de la run en haut à gauche pendant la partie
+ * (temps, PV perdus, note de chacun, bulles de dégâts) et attente des joueurs dans le nouveau monde.
+ * Le replay, le vote et le compte à rebours sont dans {@link ReplayScreen}.
+ */
 public final class HudOverlay {
     private HudOverlay() {}
 
+    private static final int WIDTH = 124;
+    private static final long POPUP_NANOS = 1_800_000_000L;
+
     public static void render(ForgeGui gui, GuiGraphics g, float partialTick, int w, int h) {
-        if (ClientState.phase == RewindPhase.PLAYING) return;
-
         Minecraft mc = Minecraft.getInstance();
-        Font font = mc.font;
-        int cx = w / 2;
-
-        // Nouveau monde : on attend que tout le monde soit reconnecte
         if (ClientState.phase == RewindPhase.WAITING) {
-            int cy = h / 2;
-            g.fill(0, cy - 26, w, cy + 26, 0x99000000);
-            g.drawCenteredString(font,
-                    Component.translatable("teamrewind.hud.waiting").withStyle(ChatFormatting.YELLOW, ChatFormatting.BOLD),
-                    cx, cy - 15, 0xFFFFFF);
-            g.drawCenteredString(font,
-                    Component.translatable("teamrewind.hud.players", ClientState.votes, ClientState.needed),
-                    cx, cy + 3, 0xFFFFFF);
-            return;
+            renderWaiting(g, mc.font, w, h);
+        } else if (ClientState.phase == RewindPhase.PLAYING) {
+            renderRun(g, mc, mc.font);
+        }
+    }
+
+    // ------------------------------------------------------------------ suivi de run
+
+    private static void renderRun(GuiGraphics g, Minecraft mc, Font font) {
+        RunRecord r = ClientStats.current;
+        if (r == null || !Config.SHOW_HUD.get() || mc.options.hideGui || mc.options.renderDebug) return;
+
+        List<PlayerStats> ranking = ClientStats.ranking();
+        int rows = Math.min(ranking.size(), 8);
+        int x = 6;
+        int y = 6;
+        int height = 24 + rows * 11 + 3;
+
+        Ui.round(g, x, y, WIDTH, height, 5, Ui.PANEL);
+        g.fill(x, y + 5, x + 2, y + height - 5, Ui.ACCENT);
+
+        // Ligne 1 : numéro de run + temps
+        g.drawString(font, Component.translatable("teamrewind.stats.run", r.number).withStyle(ChatFormatting.BOLD),
+                x + 8, y + 5, Ui.TEXT, false);
+        String time = Scoring.time((int) ClientStats.liveTicks());
+        g.drawString(font, time, x + WIDTH - 6 - font.width(time), y + 5, Ui.MUTED, false);
+
+        // Ligne 2 : PV perdus
+        Ui.heart(g, x + 8, y + 15, 2);
+        g.drawString(font, "-" + Scoring.hp(r.totalTaken()), x + 20, y + 16, Ui.ACCENT, false);
+
+        // Une ligne par joueur : tête, nom, PV perdus, note
+        for (int i = 0; i < rows; i++) {
+            PlayerStats p = ranking.get(i);
+            int ry = y + 27 + i * 11;
+            Ui.face(g, p.id, x + 8, ry, 8);
+            g.drawString(font, font.plainSubstrByWidth(p.name, 48), x + 19, ry, Ui.TEXT, false);
+            String lost = Scoring.hp(p.taken);
+            g.drawString(font, lost, x + WIDTH - 22 - font.width(lost), ry, Ui.MUTED, false);
+            String grade = Scoring.grade(p.score);
+            g.drawString(font, grade, x + WIDTH - 12, ry, Scoring.color(grade), false);
         }
 
-        // Bandeau du haut : titre + cause de la mort
-        boolean replay = ReplayPlayer.isActive();
-        g.fill(0, 0, w, replay ? 50 : 40, 0x99000000);
+        renderPopups(g, font, x + WIDTH + 6, y);
+    }
+
+    /** Bulles "-3.5 PV Alex" qui montent et s'effacent. */
+    private static void renderPopups(GuiGraphics g, Font font, int x, int y) {
+        long now = System.nanoTime();
+        while (!ClientStats.POPUPS.isEmpty() && now - ClientStats.POPUPS.peekFirst().at() > POPUP_NANOS) {
+            ClientStats.POPUPS.pollFirst();
+        }
+        for (ClientStats.Popup p : ClientStats.POPUPS) {
+            double age = (now - p.at()) / (double) POPUP_NANOS;
+            double a = age < 0.15 ? age / 0.15 : 1.0 - Math.max(0.0, (age - 0.55) / 0.45);
+            int color = Ui.alpha(Ui.ACCENT, a);
+            if (((color >>> 24) & 0xFF) < 12) continue; // trop transparent : le jeu le dessinerait opaque
+            int py = y + 4 + (int) (Ui.ease(age) * -6.0);
+            Ui.heart(g, x, py - 1, 2);
+            g.drawString(font, "-" + Scoring.hp(p.amount()) + "  " + p.name(), x + 11, py, color, false);
+            y += 12;
+        }
+    }
+
+    // ------------------------------------------------------------------ attente des joueurs
+
+    private static void renderWaiting(GuiGraphics g, Font font, int w, int h) {
+        int cardW = Math.min(w - 24, 280);
+        int cardH = 56;
+        int x = (w - cardW) / 2;
+        int y = h / 2 - cardH / 2;
+
+        Ui.round(g, x, y, cardW, cardH, 6, Ui.PANEL);
         g.drawCenteredString(font,
-                Component.translatable("teamrewind.hud.title").withStyle(ChatFormatting.RED, ChatFormatting.BOLD),
-                cx, 8, 0xFFFFFF);
-        g.drawCenteredString(font, ClientState.deathMessage, cx, 22, 0xFFFFFF);
-        if (replay) {
-            g.drawCenteredString(font,
-                    Component.translatable("teamrewind.hud.camera", ReplayPlayer.cameraLabel()).withStyle(ChatFormatting.GRAY),
-                    cx, 36, 0xFFFFFF);
-        }
+                Component.translatable("teamrewind.hud.waiting").withStyle(ChatFormatting.BOLD),
+                w / 2, y + 10, Ui.AMBER);
 
-        // Panneau du bas
-        int baseY = h - 58;
-        g.fill(0, baseY, w, h, 0x99000000);
+        int barX = x + 14;
+        int barW = cardW - 28;
+        Ui.round(g, barX, y + 27, barW, 6, 3, Ui.TRACK);
+        int filled = ClientState.needed <= 0 ? 0 : (int) (barW * Math.min(1.0, ClientState.votes / (double) ClientState.needed));
+        if (filled >= 2) Ui.round(g, barX, y + 27, filled, 6, 3, Ui.GREEN);
 
-        if (ClientState.phase == RewindPhase.RESTARTING) {
-            g.drawCenteredString(font,
-                    Component.translatable("teamrewind.hud.restarting", ClientState.restartSeconds).withStyle(ChatFormatting.YELLOW),
-                    cx, baseY + 22, 0xFFFFFF);
-            return;
-        }
-
-        if (ReplayPlayer.isActive()) {
-            int bw = Math.min(200, w - 40);
-            int bx = cx - bw / 2;
-            int by = baseY + 6;
-            g.fill(bx, by, bx + bw, by + 4, 0xFF444444);
-            g.fill(bx, by, bx + (int) (bw * ReplayPlayer.progress()), by + 4, 0xFFE04040);
-        } else {
-            g.drawCenteredString(font,
-                    Component.translatable("teamrewind.hud.no_replay").withStyle(ChatFormatting.GRAY),
-                    cx, baseY + 4, 0xFFFFFF);
-        }
-
-        Component voteLine = ClientState.voted
-                ? Component.translatable("teamrewind.hud.voted").withStyle(ChatFormatting.GREEN)
-                : Component.translatable("teamrewind.hud.vote", Keys.VOTE.getTranslatedKeyMessage()).withStyle(ChatFormatting.YELLOW);
-        g.drawCenteredString(font, voteLine, cx, baseY + 16, 0xFFFFFF);
         g.drawCenteredString(font,
-                Component.translatable("teamrewind.hud.votes", ClientState.votes, ClientState.needed),
-                cx, baseY + 28, 0xFFFFFF);
-
-        if (ReplayPlayer.isActive()) {
-            double s = ReplayPlayer.speed();
-            String speed = s == Math.rint(s) ? String.valueOf((int) s) : String.valueOf(s);
-            g.drawCenteredString(font,
-                    Component.translatable("teamrewind.hud.help",
-                            Keys.REPLAY.getTranslatedKeyMessage(),
-                            Keys.SLOWMO.getTranslatedKeyMessage(), speed,
-                            Keys.CAMERA.getTranslatedKeyMessage()).withStyle(ChatFormatting.GRAY),
-                    cx, baseY + 42, 0xFFFFFF);
-        }
+                Component.translatable("teamrewind.hud.players", ClientState.votes, ClientState.needed),
+                w / 2, y + 39, Ui.MUTED);
     }
 }

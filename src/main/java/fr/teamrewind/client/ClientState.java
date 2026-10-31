@@ -18,6 +18,10 @@ public final class ClientState {
     public static UUID victim;
     public static String victimName = "";
     public static Component deathMessage = CommonComponents.EMPTY;
+    /** Lieu de la mort (point de depart de la camera si personne n'est a l'image). */
+    public static double deathX;
+    public static double deathY;
+    public static double deathZ;
 
     public static void resetVotes() {
         votes = 0;

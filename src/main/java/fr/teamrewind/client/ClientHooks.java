@@ -2,7 +2,6 @@ package fr.teamrewind.client;
 
 import fr.teamrewind.RewindPhase;
 import fr.teamrewind.net.Packets;
-import java.util.List;
 import net.minecraft.client.Minecraft;
 
 /** Appele par les gestionnaires de paquets (thread principal client). */
@@ -15,8 +14,10 @@ public final class ClientHooks {
         switch (msg.phase()) {
             case PLAYING -> {
                 ReplayPlayer.stop();
-                Recorder.clear();
+                ReplayClient.reset();
                 ClientState.resetVotes();
+                Minecraft mc = Minecraft.getInstance();
+                if (mc.screen instanceof ReplayScreen) mc.setScreen(null);
             }
             case RESTARTING -> ReconnectManager.arm(Minecraft.getInstance().getCurrentServer());
             case DEAD, WAITING -> { }
@@ -28,11 +29,26 @@ public final class ClientHooks {
         ClientState.victim = msg.victim();
         ClientState.victimName = msg.victimName();
         ClientState.deathMessage = msg.message();
+        ClientState.deathX = msg.x();
+        ClientState.deathY = msg.y();
+        ClientState.deathZ = msg.z();
         ClientState.resetVotes();
 
-        // On fige le buffer et on lance la lecture locale.
-        List<Recorder.Frame> frames = Recorder.snapshot();
-        ReplayPlayer.start(frames);
+        // Le replay arrive en morceaux juste apres ce message (voir ReplayClient).
+        ReplayPlayer.stop();
+        ReplayClient.begin(msg);
+    }
+
+    public static void onReplayChunk(Packets.ReplayChunkMsg msg) {
+        ReplayClient.onChunk(msg);
+    }
+
+    public static void onReplayState(Packets.ReplayStateMsg msg) {
+        ReplayClient.onState(msg);
+    }
+
+    public static void onStats(Packets.StatsMsg msg) {
+        ClientStats.onMessage(msg.data());
     }
 
     public static void onVotes(Packets.VotesMsg msg) {

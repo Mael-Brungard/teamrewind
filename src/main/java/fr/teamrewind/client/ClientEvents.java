@@ -1,14 +1,15 @@
 package fr.teamrewind.client;
 
+import fr.teamrewind.Config;
 import fr.teamrewind.RewindPhase;
 import fr.teamrewind.TeamRewind;
-import fr.teamrewind.net.Net;
-import fr.teamrewind.net.Packets;
 import net.minecraft.client.Minecraft;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.InputEvent;
+import net.minecraftforge.client.event.RenderGuiOverlayEvent;
 import net.minecraftforge.client.event.RenderLivingEvent;
+import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -26,25 +27,40 @@ public final class ClientEvents {
         ReconnectManager.tick(mc);
         if (mc.level == null || mc.player == null) return;
 
-        handleKeys();
+        // Touches de la partie (avec un écran ouvert, c'est l'écran qui les gère).
+        while (Keys.STATS.consumeClick()) {
+            if (mc.screen == null) mc.setScreen(new StatsScreen(null, 0));
+        }
+        while (Keys.HUD.consumeClick()) {
+            try {
+                Config.SHOW_HUD.set(!Config.SHOW_HUD.get());
+                Config.SHOW_HUD.save();
+            } catch (RuntimeException ignored) {
+                // la config client n'est pas encore chargée : tant pis
+            }
+        }
 
-        if (ClientState.phase == RewindPhase.PLAYING) {
-            Recorder.tick(mc);
-        } else {
+        RewindPhase phase = ClientState.phase;
+        if (phase == RewindPhase.DEAD || phase == RewindPhase.RESTARTING) {
+            // L'interface du replay reste a l'ecran (on la rouvre apres le chat ou le menu pause).
+            if (mc.screen == null) mc.setScreen(new ReplayScreen());
             ReplayPlayer.tick();
         }
     }
 
-    private static void handleKeys() {
-        while (Keys.VOTE.consumeClick()) {
-            if (ClientState.phase == RewindPhase.DEAD && !ClientState.voted) {
-                ClientState.voted = true;
-                Net.CHANNEL.sendToServer(new Packets.VoteMsg());
-            }
+    /** Chaque image, avant le rendu : place la camera a la 3e personne. */
+    @SubscribeEvent
+    public static void onRenderTick(TickEvent.RenderTickEvent e) {
+        if (e.phase != TickEvent.Phase.START) return;
+        OrbitCamera.render(Minecraft.getInstance(), e.renderTickTime);
+    }
+
+    /** Pas de viseur au milieu de l'ecran pendant le replay. */
+    @SubscribeEvent
+    public static void onRenderOverlay(RenderGuiOverlayEvent.Pre e) {
+        if (OrbitCamera.isActive() && e.getOverlay() == VanillaGuiOverlay.CROSSHAIR.type()) {
+            e.setCanceled(true);
         }
-        while (Keys.REPLAY.consumeClick()) ReplayPlayer.restart();
-        while (Keys.SLOWMO.consumeClick()) ReplayPlayer.cycleSpeed();
-        while (Keys.CAMERA.consumeClick()) ReplayPlayer.cycleCamera();
     }
 
     /**
@@ -74,13 +90,14 @@ public final class ClientEvents {
     public static void onLoggingIn(ClientPlayerNetworkEvent.LoggingIn e) {
         ReconnectManager.disarm();
         ClientState.reset();
-        Recorder.clear();
+        ReplayClient.reset();
     }
 
     @SubscribeEvent
     public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut e) {
         ReplayPlayer.stop();
-        Recorder.clear();
+        ReplayClient.reset();
         ClientState.reset();
+        ClientStats.reset();
     }
 }

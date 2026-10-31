@@ -9,7 +9,14 @@ public final class Config {
     public static final ForgeConfigSpec COMMON_SPEC;
     public static final ForgeConfigSpec CLIENT_SPEC;
 
+    // ---- Client (config/teamrewind-client.toml) ----
+    public static final ForgeConfigSpec.BooleanValue SHOW_HUD;
+
     // ---- Serveur (config/teamrewind-common.toml) ----
+    public static final ForgeConfigSpec.BooleanValue SHARED_HEALTH;
+    public static final ForgeConfigSpec.DoubleValue SHARED_MAX_HEALTH;
+    public static final ForgeConfigSpec.BooleanValue SCALE_REGEN;
+    public static final ForgeConfigSpec.IntValue MIN_RUN_SECONDS;
     public static final ForgeConfigSpec.BooleanValue ENABLE_WORLD_RESET;
     public static final ForgeConfigSpec.BooleanValue ARCHIVE_OLD_WORLD;
     public static final ForgeConfigSpec.ConfigValue<List<? extends String>> PRESERVED_FOLDERS;
@@ -18,10 +25,10 @@ public final class Config {
     public static final ForgeConfigSpec.BooleanValue WAIT_FOR_PLAYERS;
     public static final ForgeConfigSpec.IntValue WAIT_TIMEOUT_SECONDS;
 
-    // ---- Client (config/teamrewind-client.toml) ----
-    public static final ForgeConfigSpec.IntValue BUFFER_SECONDS;
+    public static final ForgeConfigSpec.IntValue REPLAY_SECONDS;
     public static final ForgeConfigSpec.IntValue RECORD_RADIUS;
-    public static final ForgeConfigSpec.IntValue END_HOLD_TICKS;
+    public static final ForgeConfigSpec.IntValue END_HOLD_SECONDS;
+    public static final ForgeConfigSpec.IntValue MAX_REPLAY_KILOBYTES;
 
     static {
         ForgeConfigSpec.Builder common = new ForgeConfigSpec.Builder();
@@ -57,20 +64,49 @@ public final class Config {
                 .defineInRange("waitTimeoutSeconds", 90, 10, 600);
         common.pop();
 
+        common.push("health");
+        SHARED_HEALTH = common
+                .comment("Si true : ce mod gere la barre de vie PARTAGEE (tous les joueurs ont les memes PV).",
+                        "Mets false si tu gardes ton autre mod de synchro des PV (sinon les deux se battent).")
+                .define("enableSharedHealth", true);
+        SHARED_MAX_HEALTH = common
+                .comment("PV de la barre partagee (20 = 10 coeurs).")
+                .defineInRange("sharedMaxHealth", 20.0, 2.0, 200.0);
+        SCALE_REGEN = common
+                .comment("Si true : la regeneration naturelle est divisee par le nombre de joueurs,",
+                        "sinon 4 joueurs regenereraient 4 fois plus vite qu'un seul.")
+                .define("scaleRegenByPlayers", true);
+        common.pop();
+
+        common.push("stats");
+        MIN_RUN_SECONDS = common
+                .comment("Une run plus courte que ca (tests avec /rewind test...) est marquee \"essai\" :",
+                        "visible dans l'historique mais exclue des classements.")
+                .defineInRange("minRunSeconds", 30, 0, 600);
+        common.pop();
+
+        common.push("replay");
+        REPLAY_SECONDS = common
+                .comment("Duree (secondes) du replay : le serveur garde ce temps en memoire avant la mort.")
+                .defineInRange("replaySeconds", 15, 5, 60);
+        RECORD_RADIUS = common
+                .comment("Rayon (blocs) autour de chaque joueur dans lequel les entites sont enregistrees.")
+                .defineInRange("recordRadius", 64, 16, 128);
+        END_HOLD_SECONDS = common
+                .comment("Pause (secondes) sur la derniere image avant que le replay reboucle tout seul.")
+                .defineInRange("endHoldSeconds", 3, 0, 20);
+        MAX_REPLAY_KILOBYTES = common
+                .comment("Taille maximale (Ko, compresse) du replay envoye a chaque joueur.",
+                        "Si c'est trop gros, le debut du replay est raccourci.")
+                .defineInRange("maxReplayKilobytes", 3072, 256, 16384);
+        common.pop();
+
         COMMON_SPEC = common.build();
 
         ForgeConfigSpec.Builder client = new ForgeConfigSpec.Builder();
-        client.push("replay");
-        BUFFER_SECONDS = client
-                .comment("Duree (secondes) gardee en memoire avant la mort.")
-                .defineInRange("bufferSeconds", 15, 5, 60);
-        RECORD_RADIUS = client
-                .comment("Rayon (blocs) autour de toi dans lequel les entites sont enregistrees.")
-                .defineInRange("recordRadius", 64, 16, 128);
-        END_HOLD_TICKS = client
-                .comment("Pause (ticks) sur la derniere image avant que le replay reboucle.")
-                .defineInRange("endHoldTicks", 60, 0, 400);
-        client.pop();
+        SHOW_HUD = client
+                .comment("Affiche le suivi de run (temps, PV perdus, notes) en haut a gauche pendant la partie.")
+                .define("showHud", true);
         CLIENT_SPEC = client.build();
     }
 }

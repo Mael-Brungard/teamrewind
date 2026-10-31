@@ -8,7 +8,7 @@ import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class Net {
-    private static final String PROTOCOL = "1";
+    private static final String PROTOCOL = "3";
 
     /** Canal strict : un client sans le mod (ou avec une autre version) ne peut pas rejoindre. */
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
@@ -24,6 +24,18 @@ public final class Net {
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         CHANNEL.registerMessage(id++, Packets.TeamDeathMsg.class,
                 Packets.TeamDeathMsg::encode, Packets.TeamDeathMsg::decode, Packets.TeamDeathMsg::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(id++, Packets.ReplayChunkMsg.class,
+                Packets.ReplayChunkMsg::encode, Packets.ReplayChunkMsg::decode, Packets.ReplayChunkMsg::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(id++, Packets.ReplayStateMsg.class,
+                Packets.ReplayStateMsg::encode, Packets.ReplayStateMsg::decode, Packets.ReplayStateMsg::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(id++, Packets.ReplayControlMsg.class,
+                Packets.ReplayControlMsg::encode, Packets.ReplayControlMsg::decode, Packets.ReplayControlMsg::handle,
+                Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CHANNEL.registerMessage(id++, Packets.StatsMsg.class,
+                Packets.StatsMsg::encode, Packets.StatsMsg::decode, Packets.StatsMsg::handle,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         CHANNEL.registerMessage(id++, Packets.VotesMsg.class,
                 Packets.VotesMsg::encode, Packets.VotesMsg::decode, Packets.VotesMsg::handle,

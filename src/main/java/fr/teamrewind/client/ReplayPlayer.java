@@ -1,34 +1,32 @@
 package fr.teamrewind.client;
 
 import com.mojang.authlib.GameProfile;
-import fr.teamrewind.Config;
 import fr.teamrewind.TeamRewind;
+import fr.teamrewind.replay.ReplayData;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Lecteur de replay : rejoue les frames du {@link Recorder} avec des entites "fantomes" ajoutees
- * dans le monde client (jamais envoyees au serveur).
+ * Lecteur de replay : rejoue les images recues du serveur avec des entites "fantomes" ajoutees dans le
+ * monde client (jamais envoyees au serveur). La position de lecture vient de l'horloge PARTAGEE
+ * ({@link ReplayClient#position()}), donc tous les joueurs voient la meme image au meme moment.
  *
- * - interpolation entre frames => ralenti fluide
- * - boucle automatique avec une pause sur la derniere image
- * - cameras : point de vue de chaque joueur enregistre (la victime d'abord), ou camera libre
+ * La camera (3e personne, orbite autour d'un joueur) est geree par {@link OrbitCamera}.
  */
 public final class ReplayPlayer {
     private ReplayPlayer() {}
@@ -36,11 +34,11 @@ public final class ReplayPlayer {
     /** Les fantomes ont l'id (GHOST_BASE + id d'origine) pour ne jamais entrer en conflit avec le vrai monde. */
     public static final int GHOST_BASE = 1_000_000_000;
 
-    private static final double[] SPEEDS = {1.0, 0.5, 0.25};
-    private static final EquipmentSlot[] SLOTS = EquipmentSlot.values();
+    /** Un joueur filme, que l'on peut suivre avec la camera. */
+    public record Target(UUID uuid, String name) {}
 
     private static final class Ghost {
-        final Recorder.EntityMeta meta;
+        final ReplayData.Meta meta;
         final Entity entity;
         List<SynchedEntityData.DataValue<?>> lastData;
         ItemStack[] lastEquip;
@@ -51,22 +49,22 @@ public final class ReplayPlayer {
         float pYRot;
         float pXRot;
 
-        Ghost(Recorder.EntityMeta meta, Entity entity) {
+        Ghost(ReplayData.Meta meta, Entity entity) {
             this.meta = meta;
             this.entity = entity;
         }
     }
 
     private static final Map<Integer, Ghost> GHOSTS = new HashMap<>();
+    private static final List<Target> TARGETS = new ArrayList<>();
 
-    private static List<Recorder.Frame> frames = List.of();
+    private static List<ReplayData.Frame> frames = List.of();
     private static ClientLevel playLevel;
     private static boolean active;
     private static boolean snap;
-    private static double cursor;
-    private static int speedIndex;
-    private static int holdTicks;
-    private static Entity cameraEntity; // null = camera libre (le joueur spectateur)
+    private static UUID targetUuid;
+    private static Vec3 lastFocus = Vec3.ZERO;
+    private static float lastYaw;
     private static boolean dataErrorLogged;
 
     // ================================================================== API publique
@@ -79,20 +77,55 @@ public final class ReplayPlayer {
         return e.getId() >= GHOST_BASE;
     }
 
-    public static float progress() {
-        return frames.size() <= 1 ? 0.0F : (float) (cursor / (frames.size() - 1));
+    public static List<Target> targets() {
+        return TARGETS;
     }
 
-    public static double speed() {
-        return SPEEDS[speedIndex];
+    @Nullable
+    public static UUID target() {
+        return targetUuid;
     }
 
-    public static Component cameraLabel() {
-        if (cameraEntity == null) return Component.translatable("teamrewind.hud.camera_free");
-        return cameraEntity.getName();
+    public static void setTarget(UUID uuid) {
+        targetUuid = uuid;
     }
 
-    public static void start(List<Recorder.Frame> recorded) {
+    /** Joueur suivant (dir = 1) ou precedent (dir = -1). */
+    public static void cycleTarget(int dir) {
+        if (TARGETS.isEmpty()) return;
+        int idx = -1;
+        for (int i = 0; i < TARGETS.size(); i++) {
+            if (TARGETS.get(i).uuid().equals(targetUuid)) idx = i;
+        }
+        targetUuid = TARGETS.get(Math.floorMod(idx + dir, TARGETS.size())).uuid();
+    }
+
+    /** Point que la camera regarde (centre du joueur suivi, interpole pour l'image en cours). */
+    public static Vec3 focus(float partial) {
+        Ghost g = targetGhost();
+        if (g != null && !g.entity.isRemoved()) {
+            Vec3 p = g.entity.getPosition(partial);
+            lastFocus = new Vec3(p.x, p.y + g.entity.getBbHeight() * 0.7, p.z);
+            lastYaw = g.entity.getYRot();
+        }
+        return lastFocus;
+    }
+
+    /** Direction dans laquelle regardait le joueur suivi : la camera demarre derriere lui. */
+    public static float targetYaw() {
+        return lastYaw;
+    }
+
+    @Nullable
+    private static Ghost targetGhost() {
+        if (targetUuid == null) return null;
+        for (Ghost g : GHOSTS.values()) {
+            if (g.meta.player && g.meta.uuid.equals(targetUuid)) return g;
+        }
+        return null;
+    }
+
+    public static void start(List<ReplayData.Frame> recorded) {
         stop();
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || recorded.size() < 2) return;
@@ -100,19 +133,19 @@ public final class ReplayPlayer {
         frames = recorded;
         playLevel = mc.level;
         active = true;
-        speedIndex = 0;
-        restart();
-        apply(mc, 0.0);
-        chooseInitialCamera(mc);
+        snap = true;
+        lastFocus = new Vec3(ClientState.deathX, ClientState.deathY + 1.0, ClientState.deathZ);
+        buildTargets();
+        chooseInitialTarget(mc);
+
+        apply(mc, ReplayClient.position());
+        focus(1.0F); // lit la position et la direction du joueur suivi
+        OrbitCamera.start(lastYaw);
     }
 
     public static void stop() {
+        OrbitCamera.stop();
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player != null && mc.getCameraEntity() != mc.player) {
-            mc.setCameraEntity(mc.player);
-        }
-        cameraEntity = null;
-
         ClientLevel level = mc.level;
         if (level != null && level == playLevel) {
             for (Ghost g : GHOSTS.values()) {
@@ -120,45 +153,11 @@ public final class ReplayPlayer {
             }
         }
         GHOSTS.clear();
+        TARGETS.clear();
         frames = List.of();
         playLevel = null;
         active = false;
-        holdTicks = 0;
-        cursor = 0.0;
-    }
-
-    /** Revient au debut du replay. */
-    public static void restart() {
-        if (!active) return;
-        cursor = 0.0;
-        holdTicks = 0;
-        snap = true; // pas d'interpolation entre la fin et le debut
-    }
-
-    public static void cycleSpeed() {
-        speedIndex = (speedIndex + 1) % SPEEDS.length;
-    }
-
-    /** Camera suivante : joueur 1 -> joueur 2 -> ... -> camera libre -> joueur 1. */
-    public static void cycleCamera() {
-        if (!active) return;
-        Minecraft mc = Minecraft.getInstance();
-        List<Ghost> players = playerGhosts();
-
-        int idx = -1;
-        for (int i = 0; i < players.size(); i++) {
-            if (players.get(i).entity == cameraEntity) idx = i;
-        }
-
-        Entity next;
-        if (cameraEntity == null) {
-            next = players.isEmpty() ? null : players.get(0).entity;
-        } else if (idx < 0 || idx + 1 >= players.size()) {
-            next = null;
-        } else {
-            next = players.get(idx + 1).entity;
-        }
-        setCamera(mc, next);
+        targetUuid = null;
     }
 
     // ================================================================== boucle
@@ -166,31 +165,17 @@ public final class ReplayPlayer {
     public static void tick() {
         if (!active) return;
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null || mc.level != playLevel) { // changement de dimension / deconnexion
-            stop();
-            return;
+        if (mc.level == null) return;
+        if (mc.level != playLevel) { // changement de dimension : les anciens fantomes ont disparu avec l'ancien monde
+            GHOSTS.clear();
+            playLevel = mc.level;
+            snap = true;
         }
-
-        if (cameraEntity != null && cameraEntity.isRemoved()) setCamera(mc, null);
-
-        if (holdTicks > 0) {
-            if (--holdTicks == 0) restart();
-            return; // on garde la derniere image affichee
-        }
-
-        cursor += speed();
-        double max = frames.size() - 1;
-        if (cursor >= max) {
-            cursor = max;
-            apply(mc, cursor);
-            holdTicks = Config.END_HOLD_TICKS.get();
-            if (holdTicks == 0) restart();
-            return;
-        }
-        apply(mc, cursor);
+        if (ReplayClient.consumeJump()) snap = true;
+        apply(mc, ReplayClient.position());
     }
 
-    // ================================================================== application d'une frame
+    // ================================================================== application d'une image
 
     private static void apply(Minecraft mc, double pos) {
         ClientLevel level = mc.level;
@@ -199,35 +184,28 @@ public final class ReplayPlayer {
         int last = frames.size() - 1;
         int i = Mth.clamp((int) Math.floor(pos), 0, last);
         double t = Mth.clamp(pos - i, 0.0, 1.0);
-        Recorder.Frame a = frames.get(i);
-        Recorder.Frame b = frames.get(Math.min(i + 1, last));
+        ReplayData.Frame a = frames.get(i);
+        ReplayData.Frame b = frames.get(Math.min(i + 1, last));
 
-        // 0) retour au debut : on recree les fantomes de zero, sinon un etat de fin de replay (en feu,
-        //    accroupi...) resterait applique car les donnees "par defaut" ne sont jamais reappliquees.
-        UUID keepCamera = null;
-        if (snap && !GHOSTS.isEmpty()) {
-            keepCamera = cameraUuid();
-            for (Ghost g : GHOSTS.values()) removeGhost(mc, level, g);
-            GHOSTS.clear();
-        }
-
-        // 1) retire les fantomes dont l'entite n'existe plus dans cette frame
+        // 1) retire les fantomes dont l'entite n'existe plus dans cette image, ou dont un etat est revenu a sa
+        //    valeur par defaut (accroupi -> debout...) : les valeurs par defaut ne sont jamais reappliquees,
+        //    on recree donc le fantome.
         Iterator<Map.Entry<Integer, Ghost>> it = GHOSTS.entrySet().iterator();
         while (it.hasNext()) {
             Map.Entry<Integer, Ghost> en = it.next();
-            Recorder.EntityFrame fa = a.entities.get(en.getKey().intValue());
+            ReplayData.EntityFrame fa = a.entities.get(en.getKey().intValue());
             Ghost g = en.getValue();
-            if (fa == null || !fa.meta.uuid.equals(g.meta.uuid) || g.entity.isRemoved()) {
-                removeGhost(mc, level, g);
+            if (fa == null || !fa.meta.uuid.equals(g.meta.uuid) || g.entity.isRemoved() || dropsData(g.lastData, fa.data)) {
+                removeGhost(level, g);
                 it.remove();
             }
         }
 
         // 2) cree / met a jour les fantomes
-        for (Int2ObjectMap.Entry<Recorder.EntityFrame> en : a.entities.int2ObjectEntrySet()) {
+        for (Int2ObjectMap.Entry<ReplayData.EntityFrame> en : a.entities.int2ObjectEntrySet()) {
             int id = en.getIntKey();
-            Recorder.EntityFrame fa = en.getValue();
-            Recorder.EntityFrame fb = b.entities.get(id);
+            ReplayData.EntityFrame fa = en.getValue();
+            ReplayData.EntityFrame fb = b.entities.get(id);
             if (fb == null || !fb.meta.uuid.equals(fa.meta.uuid)) fb = fa;
 
             Ghost g = GHOSTS.get(id);
@@ -241,30 +219,29 @@ public final class ReplayPlayer {
             update(g, fa, fb, t, first);
         }
         snap = false;
+    }
 
-        if (keepCamera != null) {
-            for (Ghost g : GHOSTS.values()) {
-                if (g.meta.player && g.meta.uuid.equals(keepCamera)) {
-                    setCamera(mc, g.entity);
+    /** Vrai si une valeur presente avant a disparu (= est revenue a sa valeur par defaut). */
+    private static boolean dropsData(@Nullable List<SynchedEntityData.DataValue<?>> old,
+                                     @Nullable List<SynchedEntityData.DataValue<?>> now) {
+        if (old == null || old.isEmpty() || old == now) return false;
+        if (now == null || now.isEmpty()) return true;
+        for (SynchedEntityData.DataValue<?> o : old) {
+            boolean found = false;
+            for (SynchedEntityData.DataValue<?> n : now) {
+                if (n.id() == o.id()) {
+                    found = true;
                     break;
                 }
             }
+            if (!found) return true;
         }
-    }
-
-    /** UUID (d'origine) du joueur dont on regarde la vue, ou null en camera libre. */
-    @Nullable
-    private static UUID cameraUuid() {
-        if (cameraEntity == null) return null;
-        for (Ghost g : GHOSTS.values()) {
-            if (g.entity == cameraEntity) return g.meta.uuid;
-        }
-        return null;
+        return false;
     }
 
     @Nullable
-    private static Ghost spawn(ClientLevel level, Recorder.EntityFrame f) {
-        Recorder.EntityMeta m = f.meta;
+    private static Ghost spawn(ClientLevel level, ReplayData.EntityFrame f) {
+        ReplayData.Meta m = f.meta;
         Entity e;
         try {
             if (m.player) {
@@ -286,7 +263,7 @@ public final class ReplayPlayer {
         return new Ghost(m, e);
     }
 
-    private static void update(Ghost g, Recorder.EntityFrame a, Recorder.EntityFrame b, double t, boolean first) {
+    private static void update(Ghost g, ReplayData.EntityFrame a, ReplayData.EntityFrame b, double t, boolean first) {
         Entity e = g.entity;
         float ft = (float) t;
         double x = Mth.lerp(t, a.x, b.x);
@@ -328,8 +305,8 @@ public final class ReplayPlayer {
             le.hurtTime = a.hurtTime;
 
             if (a.equip != null && a.equip != g.lastEquip) {
-                for (int i = 0; i < SLOTS.length; i++) {
-                    le.setItemSlot(SLOTS[i], a.equip[i].copy());
+                for (int i = 0; i < ReplayData.SLOTS.length; i++) {
+                    le.setItemSlot(ReplayData.SLOTS[i], a.equip[i].copy());
                 }
                 g.lastEquip = a.equip;
             }
@@ -371,50 +348,41 @@ public final class ReplayPlayer {
         }
     }
 
-    private static void removeGhost(Minecraft mc, ClientLevel level, Ghost g) {
-        if (g.entity == cameraEntity) setCamera(mc, null);
+    private static void removeGhost(ClientLevel level, Ghost g) {
         level.removeEntity(g.entity.getId(), Entity.RemovalReason.DISCARDED);
     }
 
-    // ================================================================== cameras
+    // ================================================================== joueurs suivables
 
-    private static List<Ghost> playerGhosts() {
-        List<Ghost> list = new ArrayList<>();
-        for (Ghost g : GHOSTS.values()) {
-            if (g.meta.player) list.add(g);
+    private static void buildTargets() {
+        TARGETS.clear();
+        Map<UUID, String> seen = new LinkedHashMap<>();
+        for (ReplayData.Frame f : frames) {
+            for (ReplayData.EntityFrame ef : f.entities.values()) {
+                if (ef.meta.player) seen.putIfAbsent(ef.meta.uuid, ef.meta.name);
+            }
         }
-        list.sort((x, y) -> {
-            boolean vx = x.meta.uuid.equals(ClientState.victim);
-            boolean vy = y.meta.uuid.equals(ClientState.victim);
+        for (Map.Entry<UUID, String> en : seen.entrySet()) {
+            TARGETS.add(new Target(en.getKey(), en.getValue()));
+        }
+        TARGETS.sort((x, y) -> {
+            boolean vx = x.uuid().equals(ClientState.victim);
+            boolean vy = y.uuid().equals(ClientState.victim);
             if (vx != vy) return vx ? -1 : 1;
-            return x.meta.name.compareToIgnoreCase(y.meta.name);
+            return x.name().compareToIgnoreCase(y.name());
         });
-        return list;
     }
 
-    private static void chooseInitialCamera(Minecraft mc) {
-        Entity chosen = null;
-        for (Ghost g : playerGhosts()) {
-            if (g.meta.uuid.equals(ClientState.victim)) {
-                chosen = g.entity;
-                break;
+    private static void chooseInitialTarget(Minecraft mc) {
+        targetUuid = null;
+        for (Target t : TARGETS) {
+            if (t.uuid().equals(ClientState.victim)) targetUuid = t.uuid();
+        }
+        if (targetUuid == null && mc.player != null) {
+            for (Target t : TARGETS) {
+                if (t.uuid().equals(mc.player.getUUID())) targetUuid = t.uuid();
             }
         }
-        if (chosen == null && mc.player != null) {
-            for (Ghost g : playerGhosts()) {
-                if (g.meta.uuid.equals(mc.player.getUUID())) {
-                    chosen = g.entity;
-                    break;
-                }
-            }
-        }
-        setCamera(mc, chosen);
-    }
-
-    private static void setCamera(Minecraft mc, @Nullable Entity e) {
-        cameraEntity = e;
-        if (mc.player != null) {
-            mc.setCameraEntity(e != null ? e : mc.player);
-        }
+        if (targetUuid == null && !TARGETS.isEmpty()) targetUuid = TARGETS.get(0).uuid();
     }
 }
