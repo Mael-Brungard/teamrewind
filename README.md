@@ -40,7 +40,7 @@ Ce dossier contient le **code source** : le `.jar` s'obtient en compilant. Deux 
 
 1. Crée un dépôt GitHub (gratuit, privé si tu veux) et envoie-y **tout le contenu de ce dossier**, y compris le dossier caché `.github`.
 2. Ouvre l'onglet **Actions** du dépôt. Le workflow « Build du mod » se lance tout seul (sinon : *Run workflow*).
-3. Quand il est vert, ouvre l'exécution et télécharge l'artefact **teamrewind-jar** : c'est un zip qui contient `teamrewind-0.4.0.jar`. Si le workflow est rouge, ouvre le journal et envoie-moi l'erreur.
+3. Quand il est vert, ouvre l'exécution et télécharge l'artefact **teamrewind-jar** : c'est un zip qui contient `teamrewind-0.4.1.jar`. Si le workflow est rouge, ouvre le journal et envoie-moi l'erreur.
 
 ### Option B : sur ton PC
 
@@ -50,7 +50,7 @@ Prérequis : **JDK 17** pour lancer Gradle (ForgeGradle 6 n'est garanti qu'avec 
    ```
    ./gradlew build          (Windows : gradlew.bat build)
    ```
-2. Le mod est dans `build/libs/teamrewind-0.4.0.jar`.
+2. Le mod est dans `build/libs/teamrewind-0.4.1.jar`.
 
 Pour développer : `./gradlew genEclipseRuns` ou `genIntellijRuns`, puis ouvre le dossier dans ton IDE.
 
@@ -203,6 +203,12 @@ Le mod intercepte `LivingDeathEvent` avec la priorité la plus haute, donc la mo
 - `restart.flag` : demande de relance, lu et supprimé par le script de boucle ;
 - `rewind-expected.txt` : joueurs à attendre dans le nouveau monde, lu puis supprimé au démarrage (ignoré s'il a plus de 15 minutes) ;
 - `teamrewind/` : l'historique des runs (voir plus haut), à sauvegarder si tu y tiens.
+
+## Nouveautés de la 0.4.1
+
+- **Dégâts « infinis » corrigés** : `/kill` (et le vide) infligent `Float.MAX_VALUE` de dégâts ; le mod les comptait tels quels, d'où des « -340282346638528860000… PV » qui écrasaient les tableaux. Il ne compte maintenant que les **PV réellement perdus**.
+- **Anciennes runs réparées automatiquement** : au chargement de l'historique, les valeurs aberrantes sont ramenées à la vie max de la run (les tirs amis, soins et dégâts infligés aberrants passent à 0) et la note est recalculée. Rien à supprimer à la main ; `/rewind resetstats` reste possible si tu préfères repartir de zéro.
+- Les nombres affichés sont plafonnés à 9999.9 : plus jamais de nombre à 40 chiffres dans l'interface.
 
 ## Nouveautés de la 0.4.0
 

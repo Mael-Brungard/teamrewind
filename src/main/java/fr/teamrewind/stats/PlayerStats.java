@@ -36,4 +36,31 @@ public final class PlayerStats {
     public List<String> awards = new ArrayList<>();
 
     public PlayerStats() {}
+
+    /** Aucune valeur de jeu realiste n'approche ce seuil : au-dela, c'est un degat "infini" (commande /kill = Float.MAX_VALUE). */
+    private static boolean absurd(float v) {
+        return Float.isNaN(v) || Math.abs(v) >= 1.0e6F;
+    }
+
+    /**
+     * Repare les valeurs aberrantes d'une ancienne run (avant que le mod ne plafonne les degats) :
+     * les PV perdus / degats subis retombent a {@code cap}, les autres compteurs (soins, tirs amis...) a 0.
+     *
+     * @return true si quelque chose a ete modifie
+     */
+    public boolean sanitize(float cap) {
+        boolean changed = false;
+        if (absurd(taken)) { taken = cap; changed = true; }
+        if (absurd(friendly)) { friendly = 0.0F; changed = true; } // dans le doute, on n'accuse personne
+        if (absurd(biggest)) { biggest = cap; changed = true; }
+        if (absurd(healed)) { healed = 0.0F; changed = true; }
+        if (absurd(dealt)) { dealt = 0.0F; changed = true; }
+        if (absurd(distance)) { distance = 0.0F; changed = true; }
+        if (causes != null) {
+            for (int i = 0; i < causes.length; i++) {
+                if (absurd(causes[i])) { causes[i] = cap; changed = true; }
+            }
+        }
+        return changed;
+    }
 }

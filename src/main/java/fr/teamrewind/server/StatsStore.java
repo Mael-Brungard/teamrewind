@@ -32,7 +32,9 @@ final class StatsStore {
         if (!Files.isRegularFile(file)) return new ArrayList<>();
         try {
             StatsPayload p = StatsCodec.fromJson(Files.readString(file, StandardCharsets.UTF_8), StatsPayload.class);
-            return p.runs == null ? new ArrayList<>() : new ArrayList<>(p.runs);
+            List<RunRecord> runs = p.runs == null ? new ArrayList<>() : new ArrayList<>(p.runs);
+            for (RunRecord r : runs) r.sanitize();
+            return runs;
         } catch (IOException | RuntimeException ex) {
             TeamRewind.LOGGER.error("[Team Rewind] Historique illisible ({}), copie conservee en .broken : {}", file, ex.toString());
             try {
@@ -57,7 +59,9 @@ final class StatsStore {
         try {
             long age = System.currentTimeMillis() - Files.getLastModifiedTime(file).toMillis();
             if (age > 24L * 3600L * 1000L) return null; // trop vieux : c'etait une autre session
-            return StatsCodec.fromJson(Files.readString(file, StandardCharsets.UTF_8), RunRecord.class);
+            RunRecord r = StatsCodec.fromJson(Files.readString(file, StandardCharsets.UTF_8), RunRecord.class);
+            if (r != null) r.sanitize();
+            return r;
         } catch (IOException | RuntimeException ex) {
             TeamRewind.LOGGER.warn("[Team Rewind] Run en cours illisible, on repart de zero : {}", ex.toString());
             return null;

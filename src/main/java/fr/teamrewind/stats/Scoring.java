@@ -149,17 +149,18 @@ public final class Scoring {
 
     /** 12.5 (une décimale, jamais d'exposant). */
     public static String hp(double v) {
-        return String.format(Locale.ROOT, "%.1f", v);
+        double c = Double.isNaN(v) ? 0.0 : Math.max(-9999.9, Math.min(9999.9, v)); // jamais de nombre a 40 chiffres
+        return String.format(Locale.ROOT, "%.1f", c);
     }
 
     /** PV perdus : "-12.5", ou simplement "0" quand il n'y a rien (plus jamais de "-0.0"). */
     public static String lost(double v) {
-        return v < 0.05 ? "0" : "-" + hp(v);
+        return !(v >= 0.05) ? "0" : "-" + hp(v);
     }
 
     /** Une quantité de PV : "12.5", ou "0" quand elle est nulle. */
     public static String amount(double v) {
-        return v < 0.05 ? "0" : hp(v);
+        return !(v >= 0.05) ? "0" : hp(v);
     }
 
     private static double clamp(double v, double lo, double hi) {

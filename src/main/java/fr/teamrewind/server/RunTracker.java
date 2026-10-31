@@ -200,10 +200,12 @@ public final class RunTracker {
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onDamage(LivingDamageEvent e) {
-        float amount = e.getAmount();
-        if (run == null || amount <= 0.0F || RewindServer.phase() != RewindPhase.PLAYING) return;
+        if (run == null || e.getAmount() <= 0.0F || RewindServer.phase() != RewindPhase.PLAYING) return;
 
         LivingEntity target = e.getEntity();
+        // On ne compte que les PV reellement perdus : /kill, le vide... infligent Float.MAX_VALUE de degats.
+        float amount = Math.min(e.getAmount(), Math.max(0.0F, target.getHealth()));
+        if (amount <= 0.0F) return;
         DamageSource source = e.getSource();
         Entity attacker = source.getEntity();
 

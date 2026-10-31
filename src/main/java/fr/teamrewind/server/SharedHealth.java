@@ -67,7 +67,7 @@ public final class SharedHealth {
         float amount = e.getAmount();
         if (amount <= 0.0F) return;
         if (pool < 0.0F) pool = p.getHealth(); // avant que le jeu ne retire les PV
-        pool -= amount;
+        pool -= Math.min(amount, 1.0e6F); // /kill = Float.MAX_VALUE : evite -infini apres deux coups
     }
 
     /** Les soins vont à la réserve, pas au joueur : sinon chacun se soignerait pour tout le monde. */

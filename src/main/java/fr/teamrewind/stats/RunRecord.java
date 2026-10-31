@@ -30,6 +30,17 @@ public final class RunRecord {
 
     public RunRecord() {}
 
+    /**
+     * Repare une run enregistree avec des degats aberrants (ex. /kill = Float.MAX_VALUE dans les versions
+     * precedentes) et recalcule ses notes si besoin.
+     */
+    public void sanitize() {
+        float cap = hpMax > 0.0F && hpMax < 1.0e6F ? hpMax : 20.0F;
+        boolean changed = false;
+        for (PlayerStats p : players) changed |= p.sanitize(cap);
+        if (changed && finished) Scoring.apply(this);
+    }
+
     public float totalTaken() {
         float t = 0.0F;
         for (PlayerStats p : players) t += p.taken;
