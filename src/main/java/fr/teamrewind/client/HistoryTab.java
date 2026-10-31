@@ -91,10 +91,11 @@ final class HistoryTab extends StatsTab {
             int ry = listY + i * ROW - scroll;
             if (ry + ROW < listY || ry > listY + listH) continue;
 
-            boolean hover = inList && Ui.in(mx, my, bx, ry, bw, ROW - 2);
+            boolean rowHover = inList && Ui.in(mx, my, bx, ry, bw, ROW - 2);
+            if (rowHover) this.hover = "run" + i;
             boolean selected = r == screen.selectedRun();
-            Ui.round(g, bx, ry, bw, ROW - 2, 5, hover ? Ui.PANEL_HOVER : (selected ? Ui.PANEL_HI : Ui.PANEL));
-            if (selected) g.fill(bx, ry + 4, bx + 2, ry + ROW - 6, Ui.ACCENT);
+            Ui.round(g, bx, ry, bw, ROW - 2, 5, rowHover ? Ui.PANEL_HOVER : (selected ? Ui.PANEL_HI : Ui.PANEL));
+            if (selected) g.fill(bx, ry + 4, bx + 2, ry + ROW - 6, Fx.BLOOD_BRIGHT);
 
             int dim = 0xFF7C8494; // runs d'essai : grisées
             int text = r.practice ? dim : Ui.TEXT;
@@ -132,15 +133,26 @@ final class HistoryTab extends StatsTab {
         int maxH = CHART_H - 14;
 
         g.fill(bx + 8, base - (int) (maxH * 0.6) , bx + bw - 8, base - (int) (maxH * 0.6) + 1, 0x30FFFFFF); // repère "C" (60)
+        g.fill(bx + 6, base, bx + bw - 6, base + 1, Ui.alpha(Fx.BLOOD, 0.8)); // le sol
 
         for (int i = 0; i < count; i++) {
             RunRecord r = runs.get(first + i);
             int h = Math.max(2, (int) (maxH * Math.min(100.0F, r.score) / 100.0F * anim));
             int x = left + i * slot;
             int color = r.practice ? 0xFF4A5160 : Scoring.color(r.score);
-            g.fill(x, base - h, x + width, base, color);
+            // une petite pierre tombale par run : sommet arrondi, croix gravee sur les plus hautes
+            g.fill(x, base - h + 2, x + width, base, color);
+            g.fill(x + 1, base - h + 1, x + width - 1, base - h + 2, color);
+            if (width >= 6) g.fill(x + 2, base - h, x + width - 2, base - h + 1, color);
+            if (width >= 8 && h >= 12) {
+                int cx = x + width / 2;
+                int dark = Ui.shade(color, -0.6);
+                g.fill(cx, base - h + 4, cx + 1, base - h + 9, dark);
+                g.fill(cx - 1, base - h + 5, cx + 2, base - h + 6, dark);
+            }
             barHits.add(new int[] {x - 1, by, slot, CHART_H, first + i});
             if (Ui.in(mx, my, x - 1, by, slot, CHART_H)) {
+                hover = "bar" + i;
                 g.fill(x - 1, by + 3, x + width + 1, base + 2, 0x30FFFFFF);
                 tip = List.of(
                         Component.translatable("teamrewind.stats.run", r.number).withStyle(ChatFormatting.BOLD),

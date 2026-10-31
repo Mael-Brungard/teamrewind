@@ -18,6 +18,10 @@ abstract class StatsTab {
     @Nullable
     List<Component> tip;
 
+    /** Element survole (cle quelconque) : l'ecran en tire un petit son de survol. Remis a null a chaque image. */
+    @Nullable
+    Object hover;
+
     /** Zone de contenu, renseignée à chaque image avant {@link #render}. */
     int bx;
     int by;

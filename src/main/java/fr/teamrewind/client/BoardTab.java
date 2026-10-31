@@ -59,8 +59,10 @@ final class BoardTab extends StatsTab {
             if (ry + ROW < listY || ry > listY + listH) continue;
             ClientStats.Career c = careers.get(i);
             boolean mine = c.id.equals(me);
-            Ui.round(g, bx, ry, bw, ROW - 2, 5, mine ? Ui.PANEL_HOVER : (i % 2 == 0 ? Ui.PANEL : Ui.PANEL_HI));
-            if (mine) g.fill(bx, ry + 4, bx + 2, ry + ROW - 6, Ui.ACCENT);
+            boolean rowHover = my >= listY && my < listY + listH && Ui.in(mx, my, bx, ry, bw, ROW - 2);
+            if (rowHover) hover = "row" + i;
+            Ui.round(g, bx, ry, bw, ROW - 2, 5, mine || rowHover ? Ui.PANEL_HOVER : (i % 2 == 0 ? Ui.PANEL : Ui.PANEL_HI));
+            if (mine) g.fill(bx, ry + 4, bx + 2, ry + ROW - 6, Fx.BLOOD_BRIGHT);
 
             if (i < 3) {
                 Icons.item(g, Icons.MEDALS[i], bx + 5, ry + 2, 0.8F);

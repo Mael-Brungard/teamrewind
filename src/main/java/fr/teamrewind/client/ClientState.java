@@ -22,6 +22,8 @@ public final class ClientState {
     public static double deathX;
     public static double deathY;
     public static double deathZ;
+    /** Instant (System.nanoTime) du message de mort : sert a la cinematique du replay. 0 = pas de mort. */
+    public static long deathAt;
 
     public static void resetVotes() {
         votes = 0;
@@ -34,6 +36,7 @@ public final class ClientState {
         restartSeconds = 0;
         victim = null;
         victimName = "";
+        deathAt = 0L;
         deathMessage = CommonComponents.EMPTY;
         resetVotes();
     }

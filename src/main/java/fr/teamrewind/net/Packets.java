@@ -168,6 +168,34 @@ public final class Packets {
         }
     }
 
+    /**
+     * Serveur -> client : une frayeur du Directeur de la Peur (purement visuelle ; les sons arrivent a part,
+     * en positionnel). {@code param} sert a choisir une variante (ex. quel chuchotement).
+     */
+    public record ScareMsg(int type, int param) {
+        public static final int FLICKER = 0; // la lumiere vacille
+        public static final int STATIC = 1;  // neige de camescope
+        public static final int EYES = 2;    // deux yeux rouges dans le noir
+        public static final int WHISPER = 3; // une phrase qui s'efface
+        public static final int JUMP = 4;    // l'image-choc
+        public static final int SHAKE = 5;   // secousse + grondement
+
+        public void encode(FriendlyByteBuf buf) {
+            buf.writeVarInt(type);
+            buf.writeVarInt(param);
+        }
+
+        public static ScareMsg decode(FriendlyByteBuf buf) {
+            return new ScareMsg(buf.readVarInt(), buf.readVarInt());
+        }
+
+        public static void handle(ScareMsg msg, Supplier<NetworkEvent.Context> ctx) {
+            NetworkEvent.Context c = ctx.get();
+            c.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> ClientHooks.onScare(msg)));
+            c.setPacketHandled(true);
+        }
+    }
+
     /** Client -> serveur : "je veux recommencer". */
     public record VoteMsg() {
         public void encode(FriendlyByteBuf buf) {}

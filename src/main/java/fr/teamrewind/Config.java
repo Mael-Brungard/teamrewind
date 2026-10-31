@@ -11,6 +11,15 @@ public final class Config {
 
     // ---- Client (config/teamrewind-client.toml) ----
     public static final ForgeConfigSpec.BooleanValue SHOW_HUD;
+    public static final ForgeConfigSpec.DoubleValue UI_VOLUME;
+    public static final ForgeConfigSpec.DoubleValue AMBIENCE_VOLUME;
+    public static final ForgeConfigSpec.DoubleValue HEARTBEAT_VOLUME;
+    public static final ForgeConfigSpec.BooleanValue LOW_HEALTH_FX;
+    public static final ForgeConfigSpec.BooleanValue BLOOD_OVERLAY;
+    public static final ForgeConfigSpec.BooleanValue SCREEN_SHAKE;
+    public static final ForgeConfigSpec.BooleanValue VHS_NOISE;
+    public static final ForgeConfigSpec.BooleanValue JUMPSCARES;
+    public static final ForgeConfigSpec.BooleanValue REDUCE_FLASHING;
 
     // ---- Serveur (config/teamrewind-common.toml) ----
     public static final ForgeConfigSpec.BooleanValue SHARED_HEALTH;
@@ -25,6 +34,14 @@ public final class Config {
     public static final ForgeConfigSpec.IntValue VOTE_TIMEOUT_SECONDS;
     public static final ForgeConfigSpec.BooleanValue WAIT_FOR_PLAYERS;
     public static final ForgeConfigSpec.IntValue WAIT_TIMEOUT_SECONDS;
+
+    public static final ForgeConfigSpec.BooleanValue SCARES_ENABLED;
+    public static final ForgeConfigSpec.IntValue SCARE_MIN_SECONDS;
+    public static final ForgeConfigSpec.IntValue SCARE_MAX_SECONDS;
+    public static final ForgeConfigSpec.IntValue SCARE_INTENSITY;
+    public static final ForgeConfigSpec.BooleanValue SCARE_DARKNESS;
+    public static final ForgeConfigSpec.BooleanValue SCARE_FAKE_CHAT;
+    public static final ForgeConfigSpec.BooleanValue SCARE_SOUNDS;
 
     public static final ForgeConfigSpec.IntValue REPLAY_SECONDS;
     public static final ForgeConfigSpec.IntValue RECORD_RADIUS;
@@ -93,6 +110,34 @@ public final class Config {
                         o -> o instanceof String s && s.indexOf('=') > 0);
         common.pop();
 
+        common.push("horror");
+        SCARES_ENABLED = common
+                .comment("Le Directeur de la Peur : pendant la partie, de petites frayeurs surviennent au hasard",
+                        "(pas dans le dos, coups sur une porte, boite a musique, noirceur, faux messages, ecran qui gresille...).",
+                        "Aucune ne fait de degats. false = aucune frayeur.")
+                .define("enableScares", true);
+        SCARE_MIN_SECONDS = common
+                .comment("Delai minimum (secondes) entre deux frayeurs pour un joueur.")
+                .defineInRange("scareMinSeconds", 150, 20, 3600);
+        SCARE_MAX_SECONDS = common
+                .comment("Delai maximum (secondes) entre deux frayeurs pour un joueur. Plus la vie de l'equipe est basse,",
+                        "plus ca se rapproche du minimum.")
+                .defineInRange("scareMaxSeconds", 420, 30, 7200);
+        SCARE_INTENSITY = common
+                .comment("1 = discret (sons lointains), 2 = normal, 3 = cauchemar (flashs, cris, noirceur plus longue).")
+                .defineInRange("scareIntensity", 2, 1, 3);
+        SCARE_DARKNESS = common
+                .comment("Autorise l'effet Noirceur (ecran qui s'assombrit comme face au Warden) pendant quelques secondes.",
+                        "Jamais declenche quand un monstre hostile est proche.")
+                .define("scareDarkness", true);
+        SCARE_FAKE_CHAT = common
+                .comment("Autorise les faux messages dans le chat (\"???\" : \"Je vous vois.\").")
+                .define("scareFakeChat", true);
+        SCARE_SOUNDS = common
+                .comment("Autorise les sons dans le dos du joueur (pas, grattements, coups, boite a musique).")
+                .define("scareSounds", true);
+        common.pop();
+
         common.push("stats");
         MIN_RUN_SECONDS = common
                 .comment("Une run plus courte que ca (tests avec /rewind test...) est marquee \"essai\" :",
@@ -122,6 +167,39 @@ public final class Config {
         SHOW_HUD = client
                 .comment("Affiche le suivi de run (temps, PV perdus, notes) en haut a gauche pendant la partie.")
                 .define("showHud", true);
+        client.push("audio");
+        UI_VOLUME = client
+                .comment("Volume des sons d'interface (clics, survol, tampon, cloche...). 0 = muet.")
+                .defineInRange("uiVolume", 1.0, 0.0, 2.0);
+        AMBIENCE_VOLUME = client
+                .comment("Volume de la nappe sonore angoissante pendant le replay et les statistiques. 0 = aucune.")
+                .defineInRange("ambienceVolume", 0.45, 0.0, 1.0);
+        HEARTBEAT_VOLUME = client
+                .comment("Volume du battement de coeur quand la vie de l'equipe est basse. 0 = aucun.")
+                .defineInRange("heartbeatVolume", 0.8, 0.0, 1.0);
+        client.pop();
+
+        client.push("fx");
+        LOW_HEALTH_FX = client
+                .comment("Vignette rouge qui pulse et ecran qui se ternit quand la vie de l'equipe est basse.")
+                .define("lowHealthEffects", true);
+        BLOOD_OVERLAY = client
+                .comment("Eclaboussures de sang sur l'ecran quand l'equipe encaisse un coup.")
+                .define("bloodOverlay", true);
+        SCREEN_SHAKE = client
+                .comment("Tremblement de camera quand l'equipe encaisse un coup ou pendant une frayeur.")
+                .define("screenShake", true);
+        VHS_NOISE = client
+                .comment("Neige, lignes de balayage et vignette sur l'ecran de replay (style camescope).")
+                .define("vhsNoise", true);
+        JUMPSCARES = client
+                .comment("Rares surprises-chocs (une image qui surgit avec un cri) dans les menus. Tres occasionnel.")
+                .define("jumpscares", true);
+        REDUCE_FLASHING = client
+                .comment("Accessibilite : supprime les flashs, le clignotement, le tremblement et les jumpscares.")
+                .define("reduceFlashing", false);
+        client.pop();
+
         CLIENT_SPEC = client.build();
     }
 }

@@ -1,6 +1,7 @@
 package fr.teamrewind.client;
 
 import com.google.gson.JsonParseException;
+import fr.teamrewind.ModSounds;
 import fr.teamrewind.stats.PlayerStats;
 import fr.teamrewind.stats.RunRecord;
 import fr.teamrewind.stats.Scoring;
@@ -15,11 +16,17 @@ import net.minecraft.util.FormattedCharSequence;
 /** Onglet "Récap" : le bilan d'une run (la dernière par défaut) avec podium, tableau et récompenses. */
 final class RecapTab extends StatsTab {
     private static final int[] MEDAL = {0xFFFFD43B, 0xFFC9D1DC, 0xFFCD7F32};
-    private static final int[] PODIUM_H = {32, 22, 16};
+    private static final int[] PODIUM_H = {46, 38, 32};
+    private static final String LETTERS = "SABCDEF";
+    private static final double REVEAL = 1.1;
     private static final int ROW = 26;
 
     private final StatsScreen screen;
     private int scroll;
+
+    private long openedAt;
+    private boolean lockSounded;
+    private boolean stampSounded;
 
     private RunRecord deathOf;
     private Component deathText = Component.empty();
@@ -31,6 +38,9 @@ final class RecapTab extends StatsTab {
     @Override
     void opened() {
         scroll = 0;
+        openedAt = System.nanoTime();
+        lockSounded = false;
+        stampSounded = false;
     }
 
     @Override
@@ -54,6 +64,7 @@ final class RecapTab extends StatsTab {
 
     private void left(GuiGraphics g, Font f, RunRecord r, int x, int y, int w, double anim) {
         Ui.round(g, x, y, w, bh, 5, Ui.PANEL);
+        g.fill(x, y + 6, x + 2, y + bh - 6, Fx.BLOOD);
         g.enableScissor(x, y, x + w, y + bh);
 
         g.drawString(f, Component.translatable("teamrewind.stats.run", r.number).withStyle(ChatFormatting.BOLD),
@@ -65,8 +76,31 @@ final class RecapTab extends StatsTab {
         g.drawString(f, f.plainSubstrByWidth(date(r), w - 20), x + 10, y + 19, Ui.MUTED, false);
 
         String grade = Scoring.grade(r.score);
-        Ui.badge(g, f, x + (w - 48) / 2, y + 32, 48, grade);
+        double since = (System.nanoTime() - openedAt) / 1.0e9;
+        String letter = grade;
+        if (since < REVEAL && !Fx.calm()) {
+            // la note defile comme un compteur de machine avant de se figer
+            letter = String.valueOf(LETTERS.charAt((int) (Fx.rnd((int) (since * 30) * 7 + 3) * LETTERS.length()) % LETTERS.length()));
+        } else if (!lockSounded) {
+            lockSounded = true;
+            boolean good = r.score >= 60.0F;
+            UiSound.play(good ? ModSounds.UI_GRADE_GOOD : ModSounds.UI_GRADE_BAD, 1.0F, 1.0F);
+        }
+        Ui.badge(g, f, x + (w - 48) / 2, y + 32, 48, letter);
         Ui.big(g, f, Scoring.hp(r.score * anim) + " / 100", x + w / 2, y + 85, 1.1F, Scoring.color(grade));
+
+        // tampon de dossier d'autopsie, une fois la note figee
+        double stampT = since - (REVEAL + 0.25);
+        if (stampT >= 0.0 && w >= 130) {
+            if (!stampSounded) {
+                stampSounded = true;
+                UiSound.play(ModSounds.UI_STAMP, 0.9F, 1.0F);
+            }
+            float slam = Fx.calm() ? 1.0F : 1.0F + (float) (2.0 * Math.max(0.0, 1.0 - stampT / 0.12));
+            String text = Component.translatable("teamrewind.cinema.pronounced").getString();
+            float sc = Math.min(0.85F, (w - 8) / (float) (f.width(text) + 12));
+            Fx.stamp(g, f, text, x + w / 2 + 6, y + 36, sc * slam, -13.0F, Fx.BLOOD_BRIGHT, 0.55F);
+        }
 
         // Tout s'empile de haut en bas selon la place réellement prise par chaque bloc :
         // un verdict sur 3 lignes ne passe plus par-dessus les stats.
@@ -130,26 +164,31 @@ final class RecapTab extends StatsTab {
         int slotW = Math.min(76, w / 3);
         int total = count * slotW + (count - 1) * 6;
         int sx = x + (w - total) / 2;
-        int baseY = y + 78;
+        int baseY = y + 80;
 
         for (int k = 0; k < count; k++) {
             int rank = order[k];
             PlayerStats p = ranking.get(rank);
-            int h = Math.max(2, (int) (PODIUM_H[rank] * anim));
+            int full = PODIUM_H[rank];
+            int tw = Math.max(12, (Math.min(36, slotW - 6)) & ~1);
             int px = sx + k * (slotW + 6);
-            int top = baseY - h;
+            int tx = px + (slotW - tw) / 2;
+            int top = baseY - full + (int) ((1.0 - anim) * full); // la pierre monte du sol
             int medal = MEDAL[rank];
 
-            Ui.round(g, px, top, slotW, h, 3, Ui.alpha(medal, 0.30));
-            g.fill(px + 2, top, px + slotW - 2, top + 2, medal);
+            g.enableScissor(px, y, px + slotW, baseY);
+            Fx.tomb(g, tx, top, tw, full, Ui.shade(medal, -0.58), Ui.shade(medal, -0.80), true);
             String grade = Scoring.grade(p.score);
-            if (h >= 16) Ui.big(g, f, grade, px + slotW / 2, top + (h - 8) / 2 + 1, 1.3F, Scoring.color(grade));
+            Ui.big(g, f, grade, px + slotW / 2, top + tw / 2 + 6, 1.3F, Scoring.color(grade));
+            g.fill(tx + 2, top + full - 4, tx + tw - 2, top + full - 3, Ui.alpha(medal, 0.5));
+            g.disableScissor();
 
             Ui.face(g, p.id, px + (slotW - 20) / 2, top - 23, 20);
             String name = f.plainSubstrByWidth(p.name, slotW);
             g.drawString(f, name, px + (slotW - f.width(name)) / 2, top - 33, rank == 0 ? Ui.GOLD : Ui.TEXT, false);
 
-            if (Ui.in(mx, my, px, top - 34, slotW, h + 34)) {
+            if (Ui.in(mx, my, px, top - 34, slotW, full + 34)) {
+                hover = "pod" + rank;
                 tip = List.of(Component.literal(p.name).withStyle(ChatFormatting.BOLD),
                         Component.translatable("teamrewind.stats.score_line", grade, Scoring.hp(p.score))
                                 .withStyle(ChatFormatting.GRAY));
@@ -205,7 +244,9 @@ final class RecapTab extends StatsTab {
             int ry = listY + i * ROW - scroll;
             if (ry + ROW < listY || ry > listY + listH) continue;
             PlayerStats p = ranking.get(i);
-            Ui.round(g, x, ry, w, ROW - 2, 5, i % 2 == 0 ? Ui.PANEL : Ui.PANEL_HI);
+            boolean rowHover = inList && Ui.in(mx, my, x, ry, w, ROW - 2);
+            if (rowHover) hover = "row" + i;
+            Ui.round(g, x, ry, w, ROW - 2, 5, rowHover ? Ui.PANEL_HOVER : (i % 2 == 0 ? Ui.PANEL : Ui.PANEL_HI));
 
             Ui.face(g, p.id, x + 8, ry + 4, 16);
             g.drawString(f, f.plainSubstrByWidth(p.name, free - nameX), nameX, ry + 4, Ui.TEXT, false);

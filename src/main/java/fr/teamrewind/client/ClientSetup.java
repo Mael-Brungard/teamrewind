@@ -19,6 +19,7 @@ public final class ClientSetup {
         e.register(Keys.SLOWMO);
         e.register(Keys.CAMERA);
         e.register(Keys.STATS);
+        e.register(Keys.FILTER);
         e.register(Keys.HUD);
     }
 

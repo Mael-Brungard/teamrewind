@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils;
 import fr.teamrewind.net.Net;
 import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.fml.config.ModConfig;
 import org.slf4j.Logger;
 
@@ -20,6 +21,7 @@ public class TeamRewind {
         ModLoadingContext ctx = ModLoadingContext.get();
         ctx.registerConfig(ModConfig.Type.COMMON, Config.COMMON_SPEC);
         ctx.registerConfig(ModConfig.Type.CLIENT, Config.CLIENT_SPEC);
+        ModSounds.REGISTER.register(FMLJavaModLoadingContext.get().getModEventBus());
         Net.init();
     }
 }

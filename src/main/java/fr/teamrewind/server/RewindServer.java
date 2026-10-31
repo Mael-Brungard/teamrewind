@@ -26,6 +26,7 @@ import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
+import fr.teamrewind.ModSounds;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
@@ -123,6 +124,7 @@ public final class RewindServer {
         gatherPos = null;
         ServerRecorder.clear();
         ReplaySession.clear();
+        FearDirector.reset();
         deadTicks = 0;
         restartTicks = 0;
         waitTicks = 0;
@@ -260,6 +262,7 @@ public final class RewindServer {
         ServerRecorder.clear();
 
         phase = RewindPhase.DEAD;
+        FearDirector.reset();
         votes.clear();
         deadTicks = 0;
         lastVotes = -1;
@@ -286,6 +289,9 @@ public final class RewindServer {
         bossBar.setProgress(0.0F);
         for (ServerPlayer p : players) bossBar.addPlayer(p);
 
+        for (ServerPlayer p : players) {
+            p.playNotifySound(ModSounds.DEATH_STINGER.get(), SoundSource.MASTER, 1.0F, 1.0F);
+        }
         ReplaySession.start(server, victim, message, recorded); // annonce de la mort + replay + horloge
         server.getPlayerList().broadcastSystemMessage(message, false);
         broadcastVotes(true);
@@ -329,6 +335,7 @@ public final class RewindServer {
         switch (phase) {
             case PLAYING -> {
                 SharedHealth.tick(server);
+                FearDirector.tick(server);
                 RunTracker.tick(server);
                 ServerRecorder.tick(server);
                 // Filet de securite : un autre mod a mis les PV a 0 sans passer par die().
@@ -455,6 +462,9 @@ public final class RewindServer {
             bossBar.setProgress(1.0F);
         }
         Net.CHANNEL.send(PacketDistributor.ALL.noArg(), new Packets.PhaseMsg(RewindPhase.RESTARTING, seconds));
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+            p.playNotifySound(ModSounds.WORLD_RUMBLE.get(), SoundSource.MASTER, 1.0F, 1.0F);
+        }
     }
 
     private static void doRestart() {
@@ -524,6 +534,7 @@ public final class RewindServer {
         gatherDim = null;
         gatherPos = null;
         if (newRun) {
+            FearDirector.reset();
             WorldRules.apply(server); // nouvelle run : les regles de la config s'appliquent aussi sans reset du monde
             RunTracker.startRun(server);
         }
@@ -559,7 +570,7 @@ public final class RewindServer {
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             p.connection.send(new ClientboundSetTitlesAnimationPacket(5, 40, 15));
             p.connection.send(new ClientboundSetTitleTextPacket(Component.translatable("teamrewind.title.go")));
-            p.playNotifySound(SoundEvents.PLAYER_LEVELUP, SoundSource.MASTER, 1.0F, 1.0F);
+            p.playNotifySound(ModSounds.WORLD_AWAKEN.get(), SoundSource.MASTER, 1.0F, 1.0F);
         }
     }
 

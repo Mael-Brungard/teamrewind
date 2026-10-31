@@ -13,5 +13,6 @@ public final class Keys {
     public static final KeyMapping SLOWMO = new KeyMapping("key.teamrewind.slowmo", GLFW.GLFW_KEY_B, CATEGORY);
     public static final KeyMapping CAMERA = new KeyMapping("key.teamrewind.camera", GLFW.GLFW_KEY_C, CATEGORY);
     public static final KeyMapping STATS = new KeyMapping("key.teamrewind.stats", GLFW.GLFW_KEY_H, CATEGORY);
+    public static final KeyMapping FILTER = new KeyMapping("key.teamrewind.filter", GLFW.GLFW_KEY_V, CATEGORY);
     public static final KeyMapping HUD = new KeyMapping("key.teamrewind.hud", GLFW.GLFW_KEY_G, CATEGORY);
 }

@@ -15,17 +15,17 @@ final class Ui {
 
     static final double[] SPEEDS = {0.25, 0.5, 1.0, 2.0};
 
-    // Palette (ARGB)
-    static final int PANEL = 0xD0101319;
-    static final int PANEL_HI = 0xD01C212B;
-    static final int PANEL_HOVER = 0xE0262C39;
-    static final int TRACK = 0xFF343A47;
-    static final int ACCENT = 0xFFFF5A5F;
-    static final int GREEN = 0xFF3DD68C;
-    static final int AMBER = 0xFFFFB84D;
-    static final int GOLD = 0xFFFFD43B;
-    static final int TEXT = 0xFFF2F4F8;
-    static final int MUTED = 0xFF9AA3B2;
+    // Palette horreur (ARGB) : noirs teintes de violet, sang, os, bougie, vert malade
+    static final int PANEL = 0xD40B080C;
+    static final int PANEL_HI = 0xD4181118;
+    static final int PANEL_HOVER = 0xE02B151C;
+    static final int TRACK = 0xFF2A2026;
+    static final int ACCENT = 0xFFD92D38;
+    static final int GREEN = 0xFF8FB35A;
+    static final int AMBER = 0xFFE39A3A;
+    static final int GOLD = 0xFFD9B95B;
+    static final int TEXT = 0xFFEDE4D0;
+    static final int MUTED = 0xFF9C93A0;
 
     private static final ResourceLocation ICONS = new ResourceLocation("textures/gui/icons.png");
 

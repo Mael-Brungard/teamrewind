@@ -29,7 +29,7 @@ public final class ReplaySession {
     private static final int CHUNK_SIZE = 30_000;
     private static final int MIN_FRAMES = 2;
     /** Delai avant le debut de la lecture, pour laisser le temps a tous les clients de decoder le replay. */
-    private static final int START_DELAY_TICKS = 30;
+    private static final int START_DELAY_TICKS = 100;
     private static final long TICK_NANOS = 50_000_000L;
 
     private static boolean active;

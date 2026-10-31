@@ -1,4 +1,4 @@
-# Team Rewind (Forge 1.20.1)
+# Team Rewind (Forge 1.20.1) · Édition Horreur
 
 Un mod de **vie partagée** avec un esprit de compétition : toute l'équipe partage une seule barre de PV, chaque run est chronométrée et notée, et chaque joueur reçoit sa **note (S à F)**, ses stats et ses récompenses fun (MVP, Boulet, Traître...). Le but : faire la meilleure note, et se chambrer sur le classement.
 
@@ -7,15 +7,30 @@ Un mod de **vie partagée** avec un esprit de compétition : toute l'équipe par
 - **interface** (touche `H`) : en direct, récap avec podium, historique avec courbe des notes, classement général et records ;
 - **suivi de run à l'écran** (touche `G` pour l'afficher/masquer) avec des bulles « -3.5 PV Alex » à chaque coup.
 
+### Édition Horreur (0.4.0)
+
+Pensée pour un modpack d'horreur : tout le mod est habillé en **cassette VHS retrouvée dans un cimetière**.
+
+- **Direction artistique** : noirs teintés de violet, sang qui coule des cadres, fissures, bougies, pierres tombales, neige de magnétoscope, lignes de balayage, texte qui glitche. Tout est dessiné par le mod (textures générées, aucun asset externe).
+- **Sons dans l'interface** : survol, clic, onglets, tampon, cloche de vote, compte à rebours, note qui se fige (bonne ou mauvaise), plus une **nappe angoissante** pendant le replay et les stats. 34 sons synthétisés, voir `tools/gen_sounds.py`.
+- **Mort de l'équipe = cinématique** : écran noir, électrocardiogramme qui s'aplatit, tampon « DÉCÈS CONSTATÉ », nom de la victime, épitaphe. Un clic passe la cinématique. Le replay démarre juste après (≈ 5 s).
+- **Replay « images retrouvées »** : indicateur REC qui clignote, timecode, **filtres de caméra** sur la touche `V` (Net, Cassette, Vision nocturne, Sang, Cendres).
+- **Vote = bougies** : une bougie par joueur, qui s'allume à chaque vote. Au compte à rebours, l'écran rougit et le chiffre tremble.
+- **En jeu** : du sang gicle à l'écran à chaque coup, la caméra tremble, et quand la vie de l'équipe est basse l'écran pulse en rouge avec **battements de cœur** et respiration.
+- **Le Directeur de la Peur** : de petites frayeurs au hasard, de plus en plus fréquentes quand la vie baisse (voir `[horror]`) : pas et coups dans le dos, boîte à musique, grattements, lumière qui vacille, neige, **deux yeux rouges** dans le noir, chuchotements à l'écran, faux messages « ??? » dans le chat, noirceur du Warden. **Aucune ne fait de dégâts.**
+- **Stats** : « Survie », « Autopsie » (la note défile puis se fige, tampon), « Cimetière » (une pierre tombale par run), « Panthéon » (podium en pierres tombales).
+- **Surprises** : cinq clics rapides sur le crâne du titre des stats, et le code Konami (`↑ ↑ ↓ ↓ ← → ← → B A`) dans l'écran des stats. À toi de voir ce qui se passe.
+- **Accessibilité** : `reduceFlashing = true` supprime d'un coup flashs, clignotements, tremblements et jumpscares ; chaque effet a aussi son interrupteur (section `[fx]`).
+
 Quand la vie partagée de l'équipe tombe à 0 :
 
 1. la mort est annulée (pas d'écran de mort), tout le monde passe en spectateur et les mobs sont figés ;
 2. le **serveur** enregistre en permanence les 15 dernières secondes et, à la mort, envoie **la même vidéo à tout le monde** : tous les joueurs regardent le replay **en même temps, à la même seconde**, comme une vidéo regardée ensemble. N'importe qui peut mettre en pause, changer la vitesse ou cliquer sur un instant précis de la timeline : tout le monde suit. Chacun choisit librement son joueur à suivre, avec une caméra à la 3e personne qui tourne autour de lui (pas de caméra libre) ;
 3. tout le monde vote pour recommencer (bouton, touche `K`, ou `/rewind vote`) ;
 4. quand tout le monde a voté : compte à rebours, le serveur s'arrête, **vide le dossier du monde** (blocs, structures, Nether, End, inventaires, advancements...) et redémarre avec un monde neuf ;
-5. les clients se reconnectent tout seuls ; le nouveau monde reste figé jusqu'à ce que **tous les joueurs soient revenus**, puis tout le monde démarre **en même temps** (titre « C'est parti ! »).
+5. les clients se reconnectent tout seuls ; le nouveau monde reste figé jusqu'à ce que **tous les joueurs soient revenus**, puis tout le monde démarre **en même temps** (titre « ÉVEILLEZ-VOUS »).
 
-> Le mod doit être installé sur le **serveur ET chez chaque joueur** (le serveur enregistre et envoie le replay, chaque client l'affiche), **dans la même version** : la 0.3.x ne se connecte pas avec la 0.2 ni avec une version plus ancienne. Mets à jour le serveur **et** les clients.
+> Le mod doit être installé sur le **serveur ET chez chaque joueur** (le serveur enregistre et envoie le replay, chaque client l'affiche), **dans la même version** : la 0.4 ne se connecte pas avec la 0.3 ni avec une version plus ancienne. Mets à jour le serveur **et** les clients.
 
 ## Obtenir le .jar
 
@@ -25,7 +40,7 @@ Ce dossier contient le **code source** : le `.jar` s'obtient en compilant. Deux 
 
 1. Crée un dépôt GitHub (gratuit, privé si tu veux) et envoie-y **tout le contenu de ce dossier**, y compris le dossier caché `.github`.
 2. Ouvre l'onglet **Actions** du dépôt. Le workflow « Build du mod » se lance tout seul (sinon : *Run workflow*).
-3. Quand il est vert, ouvre l'exécution et télécharge l'artefact **teamrewind-jar** : c'est un zip qui contient `teamrewind-0.3.1.jar`. Si le workflow est rouge, ouvre le journal et envoie-moi l'erreur.
+3. Quand il est vert, ouvre l'exécution et télécharge l'artefact **teamrewind-jar** : c'est un zip qui contient `teamrewind-0.4.0.jar`. Si le workflow est rouge, ouvre le journal et envoie-moi l'erreur.
 
 ### Option B : sur ton PC
 
@@ -35,7 +50,7 @@ Prérequis : **JDK 17** pour lancer Gradle (ForgeGradle 6 n'est garanti qu'avec 
    ```
    ./gradlew build          (Windows : gradlew.bat build)
    ```
-2. Le mod est dans `build/libs/teamrewind-0.3.1.jar`.
+2. Le mod est dans `build/libs/teamrewind-0.4.0.jar`.
 
 Pour développer : `./gradlew genEclipseRuns` ou `genIntellijRuns`, puis ouvre le dossier dans ton IDE.
 
@@ -93,6 +108,20 @@ rules = ["naturalRegeneration=false"]
 
 Par défaut la **régénération naturelle est coupée** : on ne récupère de la vie qu'avec des **pommes dorées, des potions** (Soin instantané, Régénération), etc. Tu peux en ajouter d'autres, par exemple `rules = ["naturalRegeneration=false", "doInsomnia=false", "playersSleepingPercentage=0"]`. Une liste vide `[]` n'impose rien (et tu retrouves la régénération naturelle). Une règle inconnue ou mal écrite est signalée dans les logs du serveur (`[Team Rewind] Règle ... refusée`) et ignorée. Les règles sont posées par la commande vanilla `/gamerule` : si tu changes une règle à la main en jeu, elle sera remise comme dans la config au prochain démarrage de serveur ou au prochain reset.
 
+Section `[horror]` (le Directeur de la Peur) :
+
+| Option | Défaut | Rôle |
+|---|---|---|
+| `enableScares` | `true` | `false` = aucune frayeur |
+| `scareMinSeconds` | `150` | délai minimum entre deux frayeurs pour un joueur |
+| `scareMaxSeconds` | `420` | délai maximum (plus la vie de l'équipe est basse, plus on se rapproche du minimum) |
+| `scareIntensity` | `2` | `1` discret (sons lointains), `2` normal, `3` cauchemar (flashs, cris, noirceur plus longue, jumpscare) |
+| `scareDarkness` | `true` | autorise l'effet Noirceur ; jamais déclenché quand un monstre hostile est à moins de 24 blocs |
+| `scareFakeChat` | `true` | autorise les faux messages `<???>` dans le chat |
+| `scareSounds` | `true` | autorise les sons dans le dos du joueur |
+
+La première frayeur n'arrive jamais dans la minute qui suit le départ de la run, et jamais deux fois la même de suite.
+
 Section `[replay]` :
 
 | Option | Défaut | Rôle |
@@ -103,6 +132,18 @@ Section `[replay]` :
 | `maxReplayKilobytes` | `3072` | taille maximale (Ko, compressé) envoyée à chaque joueur ; au-delà, le début du replay est raccourci |
 
 `config/teamrewind-client.toml` (chaque joueur) : `showHud` (`true`) affiche le suivi de run en haut à gauche ; la touche `G` le bascule.
+
+| Section | Option | Défaut | Rôle |
+|---|---|---|---|
+| `[audio]` | `uiVolume` | `1.0` | volume des sons d'interface (`0` = muet) |
+| `[audio]` | `ambienceVolume` | `0.45` | volume de la nappe angoissante du replay et des stats (`0` = aucune) |
+| `[audio]` | `heartbeatVolume` | `0.8` | volume du battement de cœur quand la vie est basse (`0` = aucun) |
+| `[fx]` | `lowHealthEffects` | `true` | vignette rouge qui pulse quand la vie est basse |
+| `[fx]` | `bloodOverlay` | `true` | éclaboussures de sang à chaque coup |
+| `[fx]` | `screenShake` | `true` | tremblements de caméra |
+| `[fx]` | `vhsNoise` | `true` | neige, lignes de balayage et « tracking » sur le replay |
+| `[fx]` | `jumpscares` | `true` | rares images-chocs dans les menus (au plus une par quart d'heure) |
+| `[fx]` | `reduceFlashing` | `false` | **accessibilité** : coupe flashs, clignotements, tremblements et jumpscares |
 
 ## Commandes et touches
 
@@ -116,6 +157,7 @@ Section `[replay]` :
 | `H` | ouvre les statistiques (partout, aussi pendant la partie) |
 | `G` | affiche / masque le suivi de run à l'écran |
 | `K` | voter |
+| `V` | change le filtre de caméra du replay |
 | `R` / `B` / `C` | revoir depuis le début / changer de vitesse (×0.25, ×0.5, ×1, ×2) / joueur suivant (`Maj`+`C` : précédent) |
 | `Espace` | lecture / pause (pour tout le monde) |
 | `←` / `→` | reculer / avancer d'1 seconde (`Maj` : 5 secondes) |
@@ -162,20 +204,24 @@ Le mod intercepte `LivingDeathEvent` avec la priorité la plus haute, donc la mo
 - `rewind-expected.txt` : joueurs à attendre dans le nouveau monde, lu puis supprimé au démarrage (ignoré s'il a plus de 15 minutes) ;
 - `teamrewind/` : l'historique des runs (voir plus haut), à sauvegarder si tu y tiens.
 
-## Nouveautés de la 0.3.1
+## Nouveautés de la 0.4.0
 
-- **Interface (ATH) corrigée** : dans l'onglet « En direct », le nombre de PV perdus ne passe plus par-dessus la ligne « kills · blocs · soins » ; chaque ligne est maintenant répartie de droite à gauche d'après la largeur réelle des textes (la barre de dégâts rétrécit, puis disparaît, puis le texte est coupé avec une infobulle : plus rien ne se chevauche, même avec une petite fenêtre ou un grand « GUI scale »). Le tableau du Récap, l'Historique (la colonne date saute en premier) et le Classement retirent leurs dernières colonnes quand la place manque ; les en-têtes sont raccourcis (« FF » = tirs amis) avec une infobulle ; le texte du verdict ne recouvre plus les stats. Les « -0.0 » sont remplacés par « 0 ».
-- **Régénération naturelle coupée sur chaque nouveau monde** : nouvelle section `[world] rules` (voir *Configuration*). Les pommes dorées et les potions de régénération ne sont plus divisées par le nombre de joueurs.
-- Le workflow GitHub installe Gradle lui-même : il n'a plus besoin de `gradle-wrapper.jar` (cause de l'erreur « Unable to access jarfile »).
+- **Édition Horreur** : refonte graphique complète, sons d'interface, cinématique de mort, filtres de caméra, bougies de vote, sang à l'écran, battements de cœur, Directeur de la Peur, surprises (voir plus haut).
+- **Nouvelle version du protocole** : mets à jour le serveur **et** tous les clients en même temps.
+- **Nouvelles options** : `[horror]` côté serveur, `[audio]` et `[fx]` côté client ; nouvelle touche `V`.
+- **Assets générés** : les sons (`tools/gen_sounds.py`, numpy/scipy + ffmpeg) et les textures (`tools/gen_textures.py`, Pillow/numpy) sont fabriqués par des scripts fournis ; tu peux les relancer pour les régénérer ou les modifier. Les fichiers générés sont déjà dans le jar.
+- Le replay démarre environ **5 s** après la mort (au lieu de 1,5 s) pour laisser place à la cinématique.
+- (0.3.1 : ATH corrigé, régénération naturelle coupée sur chaque nouveau monde via `[world] rules`, workflow GitHub indépendant de `gradle-wrapper.jar`.)
 
-## Limites de cette version (0.3.1)
+## Limites de cette version (0.4.0)
 
 - Les **blocs** ne sont pas rejoués : pendant le replay, le monde est dans son état final (un bloc posé juste avant la mort est déjà là).
-- Pas de particules ni de sons dans le replay.
+- Pas de particules ni de sons du jeu dans le replay (les sons ajoutés par le mod, eux, jouent dans l'interface).
+- Les frayeurs sont de simples sons, effets d'écran et un effet de Noirceur : elles ne font pas apparaître de monstre. Les « yeux » et le jumpscare sont dessinés à l'écran du joueur concerné, pas dans le monde.
 - Un joueur à cheval ou en bateau est rejoué debout à côté de sa monture.
 - Le serveur n'enregistre que les entités à moins de `recordRadius` blocs d'**un** des joueurs (au plus 600 par image). Les joueurs sont toujours enregistrés.
 - À la mort, les spectateurs qui sont à plus de 48 blocs (ou dans une autre dimension) du lieu de la mort sont téléportés dessus, pour que le replay se joue sur le vrai décor ; `/rewind abort` les remet où ils étaient. Seules les entités de la dimension de la victime sont rejouées.
-- Le replay est encodé une fois à la mort (quelques dizaines de ms sur le thread du serveur) puis envoyé en morceaux à chaque joueur ; la lecture démarre 1,5 s plus tard pour que tout le monde soit prêt. Un joueur qui se connecte pendant le vote reçoit le replay aussi.
+- Le replay est encodé une fois à la mort (quelques dizaines de ms sur le thread du serveur) puis envoyé en morceaux à chaque joueur ; la lecture démarre environ 5 s plus tard (cinématique de mort, et pour que tout le monde soit prêt). Un joueur qui se connecte pendant le vote reçoit le replay aussi.
 - L'horloge partagée tient compte du décalage réseau seulement à ~1 image près : deux joueurs peuvent être décalés de quelques dizaines de ms (la position est resynchronisée toutes les 2 s).
 - Les entités qui ne sont pas des êtres vivants (flèches, objets au sol, TNT...) continuent de bouger côté serveur pendant le vote ; seuls les mobs sont figés. Leurs copies « réelles » restent visibles à leur position finale pendant le replay.
 - Les **soins** sont comptés pour le joueur dont la régénération (ou la potion) a agi ; la régénération naturelle (désactivée par défaut, voir `[world] rules`) est partagée entre tous (voir `scaleRegenByPlayers`). Les PV d'absorption (pomme dorée) restent personnels et ne comptent pas comme « PV perdus ».
@@ -192,6 +238,10 @@ Le projet n'a **jamais été compilé** (le workspace où il a été écrit n'a 
 - `client/OrbitCamera.java` : `Marker` utilisé comme entité-caméra (`Minecraft#setCameraEntity`), `Options#setCameraType` ;
 - `client/Ui.java` : `PlayerInfo#getSkinLocation` et `GuiGraphics#blit` à 11 paramètres (têtes des joueurs) ;
 - `client/Ui.java` / `client/Icons.java` : textures de cœurs `textures/gui/icons.png`, `GuiGraphics#renderItem` à l'échelle (icônes des récompenses) ;
+- `client/Fx.java` : `GuiGraphics#setColor` et `GuiGraphics#blit` à 11 paramètres avec répétition de texture (neige, lignes de balayage, éclaboussures), `Axis.ZP` (rotations) ;
+- `client/UiSound.java` : `AbstractTickableSoundInstance` (nappe en boucle), `SimpleSoundInstance#forUI` ;
+- `client/HorrorFx.java` : `ViewportEvent.ComputeCameraAngles` (secousses) ;
+- `server/FearDirector.java` : `ClientboundSoundPacket` (constructeur à 8 paramètres, `Holder.direct`) ;
 - `server/RunTracker.java` : les tags de dégâts `DamageTypeTags.IS_FALL / IS_FIRE / IS_EXPLOSION / IS_PROJECTILE / IS_DROWNING` ;
 - `replay/ReplayData.java` : `SynchedEntityData.DataValue#write` / `#read` (copie du format des paquets vanilla).
 

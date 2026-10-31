@@ -1,5 +1,6 @@
 {
   "key.categories.teamrewind": "Team Rewind",
+
   "key.teamrewind.vote": "Voter pour recommencer",
   "key.teamrewind.replay": "Relancer le replay",
   "key.teamrewind.slowmo": "Vitesse du replay",
@@ -9,27 +10,28 @@
 
   "teamrewind.ui.title": "L'ÉQUIPE EST TOMBÉE",
   "teamrewind.ui.camera": "CAMÉRA",
-  "teamrewind.ui.vote": "Voter pour recommencer  [%s]",
-  "teamrewind.ui.voted": "Vote enregistré · en attente des autres",
-  "teamrewind.ui.restarting": "Nouvelle partie dans %s s…",
+  "teamrewind.ui.vote": "Allumer ma bougie pour recommencer  [%s]",
+  "teamrewind.ui.voted": "Bougie allumée · on attend les autres",
+  "teamrewind.ui.restarting": "Le monde se referme dans %s s…",
   "teamrewind.ui.loading": "Chargement du replay… %s %%",
   "teamrewind.ui.no_replay": "Aucun replay disponible",
   "teamrewind.ui.hint": "Glisser : tourner · Molette : zoom · Espace : lecture/pause · ← → : ±1 s",
-  "teamrewind.ui.recap": "Récap de la run  [%s]",
+  "teamrewind.ui.recap": "Dossier d'autopsie  [%s]",
+
   "teamrewind.toast.play": "%s a relancé la lecture",
   "teamrewind.toast.pause": "%s a mis en pause",
   "teamrewind.toast.speed": "%s a choisi la vitesse ×%s",
   "teamrewind.toast.seek": "%s a sauté à %s",
 
-  "teamrewind.tab.live": "EN DIRECT",
-  "teamrewind.tab.recap": "RÉCAP",
-  "teamrewind.tab.history": "HISTORIQUE",
-  "teamrewind.tab.board": "CLASSEMENT",
+  "teamrewind.tab.live": "SURVIE",
+  "teamrewind.tab.recap": "AUTOPSIE",
+  "teamrewind.tab.history": "CIMETIÈRE",
+  "teamrewind.tab.board": "PANTHÉON",
 
   "teamrewind.stats.title": "TEAM REWIND",
   "teamrewind.stats.run": "Run #%s",
   "teamrewind.stats.run_short": "Run",
-  "teamrewind.stats.run_end": "FIN DE RUN",
+  "teamrewind.stats.run_end": "CAUSE DU DÉCÈS",
   "teamrewind.stats.practice": "essai",
   "teamrewind.stats.time": "TEMPS",
   "teamrewind.stats.hp_lost": "PV PERDUS",
@@ -107,17 +109,18 @@
   "teamrewind.award.boom": "Le Kamikaze",
   "teamrewind.award.boom.desc": "Le plus de dégâts d'explosion.",
 
-  "teamrewind.verdict.S": "Sans faute. Insolent.",
-  "teamrewind.verdict.A": "Propre et efficace.",
-  "teamrewind.verdict.B": "Solide. On voit le niveau.",
-  "teamrewind.verdict.C": "Correct, sans plus.",
-  "teamrewind.verdict.D": "Ça pique un peu.",
+  "teamrewind.verdict.S": "Intouchable. Presque suspect.",
+  "teamrewind.verdict.A": "Propre. Les ténèbres sont déçues.",
+  "teamrewind.verdict.B": "Solide. Elles ont dû se donner du mal.",
+  "teamrewind.verdict.C": "Correct. Les ombres s'ennuient.",
+  "teamrewind.verdict.D": "Ça saigne un peu.",
   "teamrewind.verdict.E": "Douloureux. Très douloureux.",
-  "teamrewind.verdict.F": "Catastrophe. Le replay va être drôle.",
+  "teamrewind.verdict.F": "Boucherie. Le replay va être gore.",
 
-  "teamrewind.bossbar.votes": "Recommencer ? Votes : %s/%s",
+  "teamrewind.bossbar.votes": "Recommencer ? Bougies : %s/%s",
   "teamrewind.bossbar.restarting": "Nouvelle partie dans %s s",
   "teamrewind.bossbar.waiting": "En attente des joueurs : %s/%s",
+
   "teamrewind.chat.voted": "%s a voté pour recommencer (%s/%s)",
   "teamrewind.chat.no_vote": "Aucun vote en cours.",
   "teamrewind.chat.reset_unavailable": "Reset du monde indisponible (serveur intégré ou désactivé dans la config). Retour au jeu.",
@@ -125,8 +128,56 @@
   "teamrewind.chat.run_end": "Run #%s terminée · %s · %s PV perdus · note d'équipe %s (%s/100)",
   "teamrewind.chat.run_mvp": "MVP : %s (%s, %s) · Boulet : %s (%s, %s)",
   "teamrewind.chat.stats_reset": "Historique des runs effacé.",
+
   "teamrewind.death.unknown": "%s est tombé",
-  "teamrewind.hud.waiting": "Nouveau monde : en attente des autres joueurs…",
+
+  "teamrewind.hud.waiting": "Le nouveau monde dort… on attend les autres âmes",
   "teamrewind.hud.players": "Joueurs connectés : %s/%s",
-  "teamrewind.title.go": "C'est parti !"
+
+  "teamrewind.title.go": "ÉVEILLEZ-VOUS",
+
+  "key.teamrewind.filter": "Changer le filtre de caméra",
+
+  "teamrewind.ui.filter": "[%s] Filtre : %s",
+  "teamrewind.ui.world_closing": "LE MONDE SE REFERME",
+
+  "teamrewind.toast.filter": "Filtre : %s",
+
+  "teamrewind.filter.clean": "Net",
+  "teamrewind.filter.vhs": "Cassette",
+  "teamrewind.filter.night": "Vision nocturne",
+  "teamrewind.filter.blood": "Sang",
+  "teamrewind.filter.ash": "Cendres",
+
+  "teamrewind.cinema.pronounced": "DÉCÈS CONSTATÉ",
+  "teamrewind.cinema.skip": "Clic ou touche : passer",
+
+  "teamrewind.epitaph.0": "Repose en pièces.",
+  "teamrewind.epitaph.1": "Il avait pourtant promis de faire attention.",
+  "teamrewind.epitaph.2": "Les ténèbres l'ont accueilli.",
+  "teamrewind.epitaph.3": "Ses derniers mots : « ça va, je gère ».",
+  "teamrewind.epitaph.4": "Mort pour rien. Mort quand même.",
+  "teamrewind.epitaph.5": "On ne l'oubliera pas. Peut-être.",
+  "teamrewind.epitaph.6": "La nuit a toujours le dernier mot.",
+  "teamrewind.epitaph.7": "Il aurait dû écouter les chuchotements.",
+
+  "teamrewind.whisper.0": "Derrière toi.",
+  "teamrewind.whisper.1": "Ne te retourne pas.",
+  "teamrewind.whisper.2": "Ils sont encore là.",
+  "teamrewind.whisper.3": "Tu as entendu ?",
+  "teamrewind.whisper.4": "Il fait si froid ici…",
+  "teamrewind.whisper.5": "Reste avec moi.",
+  "teamrewind.whisper.6": "Je vois tes lumières.",
+  "teamrewind.whisper.7": "Chhhut… écoute.",
+  "teamrewind.whisper.8": "Ce n'est pas fini.",
+  "teamrewind.whisper.9": "Il y a quelqu'un d'autre.",
+
+  "teamrewind.scare.chat.0": "Je vous vois.",
+  "teamrewind.scare.chat.1": "Vous n'êtes pas seuls.",
+  "teamrewind.scare.chat.2": "Retournez-vous.",
+  "teamrewind.scare.chat.3": "Encore un peu…",
+  "teamrewind.scare.chat.4": "Il manque quelqu'un.",
+  "teamrewind.scare.chat.5": "Regardez derrière vous.",
+  "teamrewind.scare.chat.6": "Il fait si noir.",
+  "teamrewind.scare.chat.7": "Je vous attendais."
 }

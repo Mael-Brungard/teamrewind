@@ -48,7 +48,7 @@ final class LiveTab extends StatsTab {
         tile(g, f, bx, by, tileW, Icons.CLOCK, "teamrewind.stats.time",
                 Scoring.time((int) ClientStats.liveTicks()), Ui.TEXT);
         tile(g, f, bx + tileW + gap, by, tileW, null, "teamrewind.stats.hp_lost",
-                Scoring.lost(r.totalTaken() * Ui.ease(anim)), Ui.ACCENT);
+                Scoring.lost(r.totalTaken() * Ui.ease(anim)), Fx.BLOOD_BRIGHT);
         tile(g, f, bx + 2 * (tileW + gap), by, tileW, Icons.SHIELD, "teamrewind.stats.no_hit",
                 Scoring.time(r.noHit), Ui.GREEN);
 
@@ -59,8 +59,12 @@ final class LiveTab extends StatsTab {
         String hp = Scoring.hp(r.hp) + " / " + Scoring.hp(r.hpMax);
         int hpX = bx + f.width(sharedLabel) + 8;
         g.drawString(f, hp, hpX, y + 1, Ui.TEXT, false);
-        int heartsX = bx + bw - 81;
-        if (heartsX >= hpX + f.width(hp) + 10) Ui.hearts(g, heartsX, y, r.hp, r.hpMax);
+        int barW = Math.min(170, bx + bw - (hpX + f.width(hp) + 14));
+        if (barW >= 40 && r.hpMax > 0.0F) {
+            float frac = Math.max(0.0F, Math.min(1.0F, r.hp / r.hpMax));
+            int color = frac < 0.3F ? Ui.shade(Fx.BLOOD_BRIGHT, 0.25 * Fx.pulse(0.8)) : Fx.BLOOD;
+            Fx.bloodBar(g, bx + bw - barW, y + 1, barW, 8, frac, color);
+        }
 
         // --- joueurs
         List<PlayerStats> ranking = ClientStats.ranking();
@@ -89,6 +93,7 @@ final class LiveTab extends StatsTab {
     private void tile(GuiGraphics g, Font f, int x, int y, int w, ItemStack icon,
                       String labelKey, String value, int color) {
         Ui.round(g, x, y, w, 38, 5, Ui.PANEL);
+        Fx.drips(g, x + 4, y, w - 8, x, Ui.alpha(Fx.BLOOD, 0.8), 7);
         if (icon != null) {
             Icons.item(g, icon, x + 8, y + 11, 1.0F);
         } else {
@@ -152,6 +157,7 @@ final class LiveTab extends StatsTab {
     private void row(GuiGraphics g, Font f, PlayerStats p, int rank, int ry, Cols c, float maxTaken,
                      int mx, int my, double anim, boolean listHover) {
         boolean hover = listHover && Ui.in(mx, my, bx, ry, bw, ROW - 2);
+        if (hover) this.hover = "p" + rank;
         Ui.round(g, bx, ry, bw, ROW - 2, 5, hover ? Ui.PANEL_HOVER : Ui.PANEL_HI);
 
         g.drawString(f, "#" + (rank + 1), bx + 7, ry + 9, rank == 0 ? Ui.GOLD : Ui.MUTED, false);

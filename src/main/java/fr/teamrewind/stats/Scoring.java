@@ -122,13 +122,13 @@ public final class Scoring {
 
     public static int color(String grade) {
         return switch (grade) {
-            case "S" -> 0xFFFFD43B;
-            case "A" -> 0xFF3DD68C;
-            case "B" -> 0xFF2EC4B6;
-            case "C" -> 0xFF4DABF7;
-            case "D" -> 0xFFFFB84D;
-            case "E" -> 0xFFFF7A45;
-            default -> 0xFFFF4D4F;
+            case "S" -> 0xFFE8C65A;
+            case "A" -> 0xFF8FB35A;
+            case "B" -> 0xFF4FA3A0;
+            case "C" -> 0xFF7A8FC4;
+            case "D" -> 0xFFE39A3A;
+            case "E" -> 0xFFD9632B;
+            default -> 0xFFE0303A;
         };
     }
 

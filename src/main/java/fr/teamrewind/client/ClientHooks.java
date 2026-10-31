@@ -32,7 +32,9 @@ public final class ClientHooks {
         ClientState.deathX = msg.x();
         ClientState.deathY = msg.y();
         ClientState.deathZ = msg.z();
+        ClientState.deathAt = System.nanoTime();
         ClientState.resetVotes();
+        HorrorFx.reset();
 
         // Le replay arrive en morceaux juste apres ce message (voir ReplayClient).
         ReplayPlayer.stop();
@@ -49,6 +51,10 @@ public final class ClientHooks {
 
     public static void onStats(Packets.StatsMsg msg) {
         ClientStats.onMessage(msg.data());
+    }
+
+    public static void onScare(Packets.ScareMsg msg) {
+        HorrorFx.scare(msg);
     }
 
     public static void onVotes(Packets.VotesMsg msg) {

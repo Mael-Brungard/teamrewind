@@ -112,12 +112,15 @@ public final class ClientStats {
         Map<String, Float> old = new HashMap<>();
         for (PlayerStats p : before.players) old.put(p.id, p.taken);
         long t = System.nanoTime();
+        float worst = 0.0F;
         for (PlayerStats p : now.players) {
             float prev = old.getOrDefault(p.id, p.taken);
             if (p.taken - prev >= 0.05F) {
                 POPUPS.addLast(new Popup(p.taken - prev, p.name, t));
+                worst = Math.max(worst, p.taken - prev);
             }
         }
+        if (worst > 0.0F) HorrorFx.onDamage(worst);
         while (POPUPS.size() > 6) POPUPS.pollFirst();
     }
 

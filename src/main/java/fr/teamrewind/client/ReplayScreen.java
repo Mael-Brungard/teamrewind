@@ -1,5 +1,7 @@
 package fr.teamrewind.client;
 
+import fr.teamrewind.Config;
+import fr.teamrewind.ModSounds;
 import fr.teamrewind.RewindPhase;
 import java.util.List;
 import net.minecraft.ChatFormatting;
@@ -14,20 +16,48 @@ import net.minecraft.util.Mth;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * Interface du replay : timeline cliquable (partagee avec tous les joueurs), lecture/pause, vitesses,
- * choix du joueur suivi, vote. Glisser dans le decor tourne la camera, la molette zoome.
+ * Interface du replay, en "images retrouvees" : un camescope qui rejoue la mort de l'equipe.
+ * Cinematique de deces (electrocardiogramme qui s'aplatit, tampon), filtres de camera (touche V),
+ * timeline en sang, bougies pour le vote, compte a rebours dramatique, sons partout.
+ * La timeline reste partagee avec tous les joueurs ; glisser dans le decor tourne la camera, la molette zoome.
  */
 public final class ReplayScreen extends Screen {
     private enum Drag { NONE, TIMELINE, ORBIT }
+
+    /** Filtres de "camera" : de simples voiles et textures posees sur l'image. */
+    private enum Filter {
+        CLEAN("clean"), VHS("vhs"), NIGHT("night"), BLOOD("blood"), ASH("ash");
+
+        final String key;
+
+        Filter(String key) {
+            this.key = key;
+        }
+
+        Filter next() {
+            return values()[(ordinal() + 1) % values().length];
+        }
+    }
 
     private static final int PANEL_H = 92;
     private static final int LIST_W = 124;
     private static final int ROW_H = 20;
     private static final int PILL_W = 36;
 
+    private static final double CINEMA_END = 4.8;
+    private static final double CINEMA_FADE = 3.7;
+    private static final double EKG_SPAN = 2.6;
+    private static final double EKG_FLAT = 1.5;
+    private static final double STAMP_AT = 1.65;
+
+    private static Filter filter = Filter.VHS;
+    private static long skippedFor;
+    private static long soundedFor;
+    private static long stampedFor;
+
     private Drag drag = Drag.NONE;
 
-    // bouton "Récap" et position de la souris (pour le survol)
+    // bouton "Recap" et position de la souris (pour le survol)
     private int recapX;
     private int recapY;
     private int recapW;
@@ -50,8 +80,25 @@ public final class ReplayScreen extends Screen {
     private int voteW;
     private int listX;
 
+    // petits etats d'ambiance
+    private boolean ambience;
+    private int lastVotes;
+    private int lastSecond = -1;
+    private long secondAt;
+    private long ownVoteAt;
+    private Component lastToast;
+    private Component filterToast;
+    private long filterToastUntil;
+
     public ReplayScreen() {
         super(Component.translatable("teamrewind.ui.title"));
+    }
+
+    @Override
+    protected void init() {
+        super.init();
+        lastVotes = ClientState.votes;
+        Jumpscare.maybe(30);
     }
 
     @Override
@@ -67,13 +114,37 @@ public final class ReplayScreen extends Screen {
     @Override
     public void tick() {
         RewindPhase p = ClientState.phase;
-        if (p == RewindPhase.PLAYING || p == RewindPhase.WAITING) onClose();
+        if (p == RewindPhase.PLAYING || p == RewindPhase.WAITING) {
+            onClose();
+            return;
+        }
+        if (!ambience && cinemaTime() > 3.2) {
+            ambience = true;
+            UiSound.startAmbience();
+        }
+        // chaque bougie qui s'allume : un petit rituel sonore (sauf notre propre clic, deja joue)
+        if (ClientState.votes > lastVotes) {
+            if (System.nanoTime() - ownVoteAt > 1_200_000_000L) UiSound.play(ModSounds.UI_VOTE, 0.9F, UiSound.jitter(0.05F));
+            if (ClientState.needed > 0 && ClientState.votes >= ClientState.needed) {
+                UiSound.play(ModSounds.UI_VOTE_ALL, 1.0F, 1.0F);
+            }
+        }
+        lastVotes = ClientState.votes;
+        // compte a rebours : un coup sourd par seconde, de plus en plus aigu
+        if (p == RewindPhase.RESTARTING && ClientState.restartSeconds != lastSecond) {
+            lastSecond = ClientState.restartSeconds;
+            secondAt = System.nanoTime();
+            float k = 1.0F - Math.min(1.0F, lastSecond / 6.0F);
+            UiSound.play(ModSounds.UI_COUNTDOWN, 1.0F, 0.8F + 0.5F * k);
+        }
     }
 
     @Override
     public void removed() {
         ReplayClient.cancelScrub();
         drag = Drag.NONE;
+        UiSound.resetHover();
+        UiSound.stopAmbience();
     }
 
     // ================================================================== mise en page
@@ -104,6 +175,152 @@ public final class ReplayScreen extends Screen {
         return Math.max(0, Math.min(ReplayPlayer.targets().size(), (panelY - 40) / (ROW_H + 2)));
     }
 
+    // ================================================================== cinematique de deces
+
+    /** Secondes depuis la mort ; tres grand si la cinematique est finie, passee ou sans objet. */
+    private static double cinemaTime() {
+        if (ClientState.deathAt == 0L || ClientState.phase != RewindPhase.DEAD) return 1.0e9;
+        if (skippedFor == ClientState.deathAt) return 1.0e9;
+        return (System.nanoTime() - ClientState.deathAt) / 1.0e9;
+    }
+
+    private static boolean cinemaActive() {
+        return cinemaTime() < CINEMA_END;
+    }
+
+    private static void skipCinema() {
+        skippedFor = ClientState.deathAt;
+    }
+
+    private static double gauss(double x, double c, double w, double a) {
+        double d = (x - c) / w;
+        return a * Math.exp(-d * d);
+    }
+
+    /** Un battement de coeur d'electrocardiogramme (P, QRS, T), puis plus rien. */
+    private static double beat(double tt) {
+        if (tt >= EKG_FLAT) return 0.0;
+        double p = (tt % 0.62) / 0.62;
+        return gauss(p, 0.14, 0.035, 0.14) + gauss(p, 0.27, 0.008, -0.14) + gauss(p, 0.30, 0.011, 1.0)
+                + gauss(p, 0.335, 0.010, -0.28) + gauss(p, 0.58, 0.05, 0.22);
+    }
+
+    private void drawCinema(GuiGraphics g, Font f) {
+        double t = cinemaTime();
+        if (t >= CINEMA_END) return;
+        if (soundedFor != ClientState.deathAt) {
+            soundedFor = ClientState.deathAt;
+            UiSound.play(ModSounds.DEATH_FLATLINE, 0.9F, 1.0F);
+        }
+        float cover = t < CINEMA_FADE ? 1.0F : (float) (1.0 - (t - CINEMA_FADE) / (CINEMA_END - CINEMA_FADE));
+        g.fill(0, 0, width, height, Ui.alpha(0xFF000000, 0.97 * cover));
+        Fx.vignette(g, width, height, 0.5F, 0.0F, 0.02F, 0.9F * cover);
+
+        // electrocardiogramme
+        int midY = (int) (height * 0.40);
+        int amp = Math.max(18, height / 9);
+        int head = (int) Math.min(width, t / EKG_SPAN * width);
+        int prev = midY;
+        int line = Ui.alpha(Fx.BLOOD_BRIGHT, cover);
+        int glow = Ui.alpha(Fx.BLOOD, 0.35 * cover);
+        for (int x = 0; x <= head && x < width; x++) {
+            int y = midY - (int) Math.round(beat(x / (double) width * EKG_SPAN) * amp);
+            int lo = Math.min(prev, y);
+            int hi = Math.max(prev, y);
+            g.fill(x, lo - 1, x + 1, hi + 2, glow);
+            g.fill(x, lo, x + 1, hi + 1, line);
+            prev = y;
+        }
+        if (head < width) {
+            g.fill(head - 1, prev - 2, head + 3, prev + 3, Ui.alpha(0xFFFFE0E0, cover));
+        }
+
+        // tampon
+        int cx = width / 2;
+        int sy = midY + amp + 40;
+        if (t >= STAMP_AT) {
+            if (stampedFor != ClientState.deathAt) {
+                stampedFor = ClientState.deathAt;
+                UiSound.play(ModSounds.UI_STAMP, 1.0F, 0.9F);
+            }
+            String text = Component.translatable("teamrewind.cinema.pronounced").getString();
+            float finalScale = Mth.clamp((width - 60) / (float) (f.width(text) + 14), 1.0F, 2.4F);
+            double slam = Math.max(0.0, 1.0 - (t - STAMP_AT) / 0.14);
+            float scale = finalScale * (1.0F + (Fx.calm() ? 0.0F : (float) (2.0 * slam)));
+            Fx.stamp(g, f, text, cx, sy, scale, -6.0F, Fx.BLOOD_BRIGHT, cover);
+        }
+        // le nom, le message, l'epitaphe
+        int ty = sy + 38;
+        if (t >= 2.2) {
+            float a = (float) Math.min(1.0, (t - 2.2) / 0.5) * cover;
+            String name = ClientState.victimName.isEmpty() ? "???" : ClientState.victimName;
+            Fx.bleeding(g, f, name, cx, ty, 2.0F, Ui.alpha(Ui.TEXT, a));
+            List<FormattedCharSequence> lines = f.split(ClientState.deathMessage, Math.max(120, width - 80));
+            for (int i = 0; i < Math.min(2, lines.size()); i++) {
+                FormattedCharSequence seq = lines.get(i);
+                g.drawString(f, seq, cx - f.width(seq) / 2, ty + 24 + i * 11, Ui.alpha(Ui.MUTED, a), false);
+            }
+        }
+        if (t >= 2.9) {
+            float a = (float) Math.min(1.0, (t - 2.9) / 0.6) * cover;
+            Component epitaph = epitaph().copy().withStyle(ChatFormatting.ITALIC);
+            g.drawCenteredString(f, epitaph, cx, ty + 52, Ui.alpha(Fx.BLOOD_BRIGHT, a));
+        }
+        if (t >= 0.8 && t < CINEMA_FADE) {
+            g.drawCenteredString(f, Component.translatable("teamrewind.cinema.skip"), cx, height - 22, Ui.alpha(Ui.MUTED, 0.55));
+        }
+        Fx.noise(g, width, height, 0.10F * cover);
+        Fx.scanlines(g, width, height, 0.18F * cover);
+    }
+
+    private static Component epitaph() {
+        int n = Math.abs(ClientState.victimName.hashCode()) % 8;
+        return Component.translatable("teamrewind.epitaph." + n);
+    }
+
+    // ================================================================== filtres
+
+    private void drawFilter(GuiGraphics g) {
+        boolean vhs = Config.VHS_NOISE.get();
+        switch (filter) {
+            case CLEAN -> Fx.vignette(g, width, height, 0.0F, 0.0F, 0.0F, 0.45F);
+            case VHS -> {
+                Fx.tint(g, width, height, 0x14081A, 0.16F);
+                Fx.vignette(g, width, height, 0.0F, 0.0F, 0.02F, 0.65F);
+                if (vhs) {
+                    Fx.scanlines(g, width, height, 0.22F);
+                    Fx.noise(g, width, height, 0.13F);
+                    Fx.tracking(g, width, height, 1.0F);
+                }
+            }
+            case NIGHT -> {
+                Fx.tint(g, width, height, 0x00FF55, 0.13F);
+                Fx.vignette(g, width, height, 0.0F, 0.06F, 0.0F, 0.80F);
+                if (vhs) {
+                    Fx.scanlines(g, width, height, 0.16F);
+                    Fx.noise(g, width, height, 0.12F);
+                }
+            }
+            case BLOOD -> {
+                Fx.tint(g, width, height, 0x8A0000, 0.24F);
+                Fx.vignette(g, width, height, 0.45F, 0.0F, 0.0F, 0.70F);
+                if (vhs) Fx.noise(g, width, height, 0.08F);
+            }
+            case ASH -> {
+                Fx.tint(g, width, height, 0x14141C, 0.34F);
+                Fx.vignette(g, width, height, 0.0F, 0.0F, 0.0F, 0.75F);
+                if (vhs) Fx.noise(g, width, height, 0.10F);
+            }
+        }
+    }
+
+    private void cycleFilter() {
+        filter = filter.next();
+        filterToast = Component.translatable("teamrewind.toast.filter", Component.translatable("teamrewind.filter." + filter.key));
+        filterToastUntil = System.nanoTime() + 2_000_000_000L;
+        UiSound.play(ModSounds.UI_STATIC, 0.5F, UiSound.jitter(0.1F));
+    }
+
     // ================================================================== rendu
 
     @Override
@@ -112,15 +329,21 @@ public final class ReplayScreen extends Screen {
         lastMx = mx;
         lastMy = my;
         Font f = this.font;
+        boolean cinema = cinemaActive();
+        UiSound.hover(cinema ? null : hoverKey(mx, my));
+
+        drawFilter(g);
         drawDeathCard(g, f);
         drawTargets(g, f, mx, my);
         drawToast(g, f);
         drawHint(g, f);
+        drawOsd(g, f);
 
-        Ui.round(g, panelX, panelY, panelW, PANEL_H, 6, Ui.PANEL);
+        Fx.frame(g, panelX, panelY, panelW, PANEL_H, 7);
         if (ReplayClient.isReady()) {
             drawTimeline(g, f, mx, my);
             drawControls(g, f, mx, my);
+            drawCandles(g);
         } else {
             Component status = ReplayClient.isLoading()
                     ? Component.translatable("teamrewind.ui.loading", ReplayClient.loadPercent())
@@ -128,33 +351,56 @@ public final class ReplayScreen extends Screen {
             g.drawCenteredString(f, status.copy().withStyle(ChatFormatting.GRAY), width / 2, panelY + 34, Ui.MUTED);
         }
         drawVote(g, f, mx, my);
+        drawRestarting(g, f);
+        drawCinema(g, f);
+        Jumpscare.render(g, f, width, height);
         super.render(g, mx, my, partial);
+    }
+
+    private String hoverKey(int mx, int my) {
+        if (Ui.in(mx, my, recapX, recapY, recapW, 18)) return "recap";
+        if (ReplayClient.isReady()) {
+            if (Ui.in(mx, my, trackX, trackY - 7, trackW, 20)) return "track";
+            if (Ui.in(mx, my, restartX, btnY, 24, 18)) return "restart";
+            if (Ui.in(mx, my, playX, btnY, 30, 18)) return "play";
+            for (int i = 0; i < Ui.SPEEDS.length; i++) {
+                if (Ui.in(mx, my, pillsX + i * (PILL_W + 3), btnY, PILL_W, 18)) return "speed" + i;
+            }
+            int rows = visibleRows();
+            for (int i = 0; i < rows; i++) {
+                if (Ui.in(mx, my, listX, 26 + i * (ROW_H + 2), LIST_W, ROW_H)) return "cam" + i;
+            }
+        }
+        if (ClientState.phase == RewindPhase.DEAD && !ClientState.voted && Ui.in(mx, my, voteX, voteY, voteW, 16)) return "vote";
+        return null;
     }
 
     private void drawDeathCard(GuiGraphics g, Font f) {
         int x = 12;
         int y = 12;
-        int w = Math.max(120, Math.min(280, width - 24 - (visibleRows() > 0 ? LIST_W + 12 : 0)));
-        List<FormattedCharSequence> lines = f.split(ClientState.deathMessage, w - 28);
+        int w = Math.max(120, Math.min(290, width - 24 - (visibleRows() > 0 ? LIST_W + 12 : 0)));
+        List<FormattedCharSequence> lines = f.split(ClientState.deathMessage, w - 42);
         int shown = Math.min(2, lines.size());
-        int h = 30 + shown * 10;
+        int h = 34 + shown * 10;
 
-        Ui.round(g, x, y, w, h, 5, Ui.PANEL);
-        g.fill(x, y + 5, x + 3, y + h - 5, Ui.ACCENT);
-        g.drawString(f, Component.translatable("teamrewind.ui.title").withStyle(ChatFormatting.BOLD), x + 12, y + 9, Ui.ACCENT, false);
+        Fx.frame(g, x, y, w, h, 3);
+        Fx.tomb(g, x + 10, y + 11, 12, 17, 0xFF6C6470, 0xFF3A343C, true);
+        Component title = Component.translatable("teamrewind.ui.title");
+        Fx.glitch(g, f, title.getString(), x + 30, y + 10, 1.0F, Fx.BLOOD_BRIGHT, 0.35F);
         for (int i = 0; i < shown; i++) {
-            g.drawString(f, lines.get(i), x + 12, y + 22 + i * 10, Ui.TEXT, false);
+            g.drawString(f, lines.get(i), x + 30, y + 24 + i * 10, Ui.TEXT, false);
         }
 
-        // Bouton "Récap" sous la carte : notes et stats de la run qui vient de se terminer.
+        // Bouton "Recap" sous la carte : notes et stats de la run qui vient de se terminer.
         recapX = x;
         recapY = y + h + 6;
         recapW = w;
         Component label = Component.translatable("teamrewind.ui.recap", Keys.STATS.getTranslatedKeyMessage());
         boolean hover = Ui.in(lastMx, lastMy, recapX, recapY, recapW, 18);
         Ui.round(g, recapX, recapY, recapW, 18, 5, hover ? Ui.PANEL_HOVER : Ui.PANEL);
-        Icons.item(g, Icons.award("mvp"), recapX + 4, recapY + 1, 0.9F);
-        g.drawString(f, label, recapX + 22, recapY + 5, Ui.TEXT, false);
+        g.fill(recapX, recapY + 4, recapX + 2, recapY + 14, hover ? Fx.BLOOD_BRIGHT : Fx.BLOOD);
+        Fx.pixels(g, Fx.SKULL, recapX + 7, recapY + 3, 1, hover ? 0xFFFFF4E8 : 0xFFD8CFC0, 0xFF1A0E10, 0);
+        g.drawString(f, label, recapX + 24, recapY + 5, Ui.TEXT, false);
     }
 
     private void drawTargets(GuiGraphics g, Font f, int mx, int my) {
@@ -169,7 +415,7 @@ public final class ReplayScreen extends Screen {
             boolean selected = t.uuid().equals(ReplayPlayer.target());
             boolean hover = Ui.in(mx, my, listX, y, LIST_W, ROW_H);
             Ui.round(g, listX, y, LIST_W, ROW_H, 4, selected ? Ui.PANEL_HOVER : (hover ? Ui.PANEL_HI : Ui.PANEL));
-            if (selected) g.fill(listX, y + 4, listX + 2, y + ROW_H - 4, Ui.ACCENT);
+            if (selected) g.fill(listX, y + 4, listX + 2, y + ROW_H - 4, Fx.BLOOD_BRIGHT);
             Ui.face(g, t.uuid(), listX + 8, y + 2, 16);
             g.drawString(f, f.plainSubstrByWidth(t.name(), LIST_W - 36), listX + 30, y + 6, selected ? Ui.TEXT : Ui.MUTED, false);
         }
@@ -177,12 +423,16 @@ public final class ReplayScreen extends Screen {
 
     private void drawToast(GuiGraphics g, Font f) {
         Component t = ReplayClient.toast();
+        if (t != null && t != lastToast) UiSound.play(ModSounds.UI_TOAST, 0.7F, UiSound.jitter(0.05F));
+        lastToast = t;
+        if (t == null && filterToast != null && System.nanoTime() < filterToastUntil) t = filterToast;
         if (t == null) return;
-        int w = f.width(t) + 20;
+        int w = f.width(t) + 24;
         int x = (width - w) / 2;
         int y = panelY - 30;
         Ui.round(g, x, y, w, 16, 5, Ui.PANEL_HOVER);
-        g.drawString(f, t, x + 10, y + 4, Ui.TEXT, false);
+        g.fill(x, y + 3, x + 2, y + 13, Fx.BLOOD_BRIGHT);
+        g.drawString(f, t, x + 12, y + 4, Ui.TEXT, false);
     }
 
     private void drawHint(GuiGraphics g, Font f) {
@@ -192,17 +442,51 @@ public final class ReplayScreen extends Screen {
         g.drawString(f, hint, panelX, panelY - 12, Ui.MUTED, false);
     }
 
+    /** Indicateur de camescope en haut de l'ecran, s'il y a la place : lecture, vitesse, camera suivie. */
+    private void drawOsd(GuiGraphics g, Font f) {
+        if (!ReplayClient.isReady()) return;
+        String mode = ReplayClient.isPlaying() ? "PLAY " + Ui.speed(ReplayClient.speed()) + "×" : "PAUSE";
+        String cam = "";
+        for (ReplayPlayer.Target t : ReplayPlayer.targets()) {
+            if (t.uuid().equals(ReplayPlayer.target())) cam = "  CAM " + f.plainSubstrByWidth(t.name(), 90);
+        }
+        String text = mode + cam;
+        int tw = f.width(text);
+        int freeL = 12 + Math.max(120, Math.min(290, width - 24 - (visibleRows() > 0 ? LIST_W + 12 : 0))) + 12;
+        int freeR = (visibleRows() > 0 ? listX : width) - 12;
+        if (freeR - freeL < tw + 8) return;
+        int x = freeL + (freeR - freeL - tw) / 2;
+        boolean blink = Fx.calm() || (int) (Fx.now() * 1.6) % 2 == 0;
+        g.drawString(f, text, x, 14, blink ? Ui.TEXT : Ui.MUTED, true);
+    }
+
     private void drawTimeline(GuiGraphics g, Font f, int mx, int my) {
         double pos = ReplayClient.position();
         int len = Math.max(1, ReplayClient.length());
         String total = Ui.time(len);
-        g.drawString(f, Ui.time(pos), trackX, panelY + 10, Ui.TEXT, false);
-        g.drawString(f, total, trackX + trackW - f.width(total), panelY + 10, Ui.MUTED, false);
+        String now = Ui.time(pos);
+
+        // "REC" qui clignote + temps courant ; temps total a droite ; filtre au milieu
+        boolean on = Fx.calm() || (int) (Fx.now() * 1.2) % 2 == 0;
+        int hy = panelY + 10;
+        if (on) Ui.round(g, trackX, hy + 1, 6, 6, 3, Fx.BLOOD_BRIGHT);
+        g.drawString(f, "REC", trackX + 10, hy, Fx.BLOOD_BRIGHT, false);
+        int nowX = trackX + 10 + f.width("REC") + 8;
+        g.drawString(f, now, nowX, hy, Ui.TEXT, false);
+        g.drawString(f, total, trackX + trackW - f.width(total), hy, Ui.MUTED, false);
+        Component chip = Component.translatable("teamrewind.ui.filter", Keys.FILTER.getTranslatedKeyMessage(),
+                Component.translatable("teamrewind.filter." + filter.key));
+        int chipW = f.width(chip);
+        int chipX = trackX + (trackW - chipW) / 2;
+        if (chipX > nowX + f.width(now) + 10 && chipX + chipW < trackX + trackW - f.width(total) - 10) {
+            g.drawString(f, chip, chipX, hy, Ui.MUTED, false);
+        }
 
         boolean over = Ui.in(mx, my, trackX, trackY - 7, trackW, 20);
         boolean hot = over || drag == Drag.TIMELINE;
 
-        Ui.round(g, trackX, trackY, trackW, 6, 3, Ui.TRACK);
+        int played = (int) (trackW * Mth.clamp(pos / len, 0.0, 1.0));
+        Fx.bloodBar(g, trackX, trackY, trackW, 6, (float) Mth.clamp(pos / len, 0.0, 1.0), Fx.BLOOD);
         int seconds = len / 20;
         if (seconds > 0 && trackW / (double) seconds >= 7.0) { // un repere par seconde
             for (int s = 1; s <= seconds; s++) {
@@ -210,12 +494,13 @@ public final class ReplayScreen extends Screen {
                 if (x < trackX + trackW - 2) g.fill(x, trackY + 1, x + 1, trackY + 5, 0x40FFFFFF);
             }
         }
-        int played = (int) (trackW * Mth.clamp(pos / len, 0.0, 1.0));
-        if (played >= 2) Ui.round(g, trackX, trackY, played, 6, 3, Ui.ACCENT);
-        g.fill(trackX + trackW - 2, trackY - 3, trackX + trackW, trackY + 9, Ui.ACCENT); // l'instant de la mort
+        // l'instant de la mort : une petite croix au bout de la bande
+        g.fill(trackX + trackW - 1, trackY - 4, trackX + trackW, trackY + 10, Ui.TEXT);
+        g.fill(trackX + trackW - 4, trackY - 1, trackX + trackW + 3, trackY, Ui.TEXT);
 
         int knob = hot ? 12 : 8;
-        Ui.round(g, trackX + played - knob / 2, trackY + 3 - knob / 2, knob, knob, knob / 2, 0xFFFFFFFF);
+        Ui.round(g, trackX + played - knob / 2, trackY + 3 - knob / 2, knob, knob, knob / 2, 0xFFEDE4D0);
+        if (hot) Ui.round(g, trackX + played - 2, trackY + 1, 4, 4, 2, Fx.BLOOD);
 
         if (over && drag != Drag.TIMELINE) { // bulle avec le temps sous la souris
             String label = Ui.time(posAt(mx));
@@ -227,7 +512,8 @@ public final class ReplayScreen extends Screen {
     }
 
     private void button(GuiGraphics g, int x, int w, boolean hover, boolean selected) {
-        Ui.round(g, x, btnY, w, 18, 5, selected ? Ui.ACCENT : (hover ? Ui.PANEL_HOVER : Ui.PANEL_HI));
+        Ui.round(g, x, btnY, w, 18, 5, selected ? Fx.BLOOD : (hover ? Ui.PANEL_HOVER : Ui.PANEL_HI));
+        if (selected) g.fill(x + 4, btnY + 17, x + w - 4, btnY + 18, Fx.BLOOD_BRIGHT);
     }
 
     private void drawControls(GuiGraphics g, Font f, int mx, int my) {
@@ -245,7 +531,21 @@ public final class ReplayScreen extends Screen {
             int x = pillsX + i * (PILL_W + 3);
             boolean selected = Math.abs(ReplayClient.speed() - Ui.SPEEDS[i]) < 0.01;
             button(g, x, PILL_W, Ui.in(mx, my, x, btnY, PILL_W, 18), selected);
-            g.drawCenteredString(f, Ui.speed(Ui.SPEEDS[i]) + "×", x + PILL_W / 2, btnY + 5, selected ? 0xFF1A0E10 : Ui.TEXT);
+            g.drawCenteredString(f, Ui.speed(Ui.SPEEDS[i]) + "×", x + PILL_W / 2, btnY + 5, selected ? 0xFFFFF4E8 : Ui.TEXT);
+        }
+    }
+
+    /** Une bougie par joueur necessaire au vote : elle s'allume a chaque vote (s'il y a la place). */
+    private void drawCandles(GuiGraphics g) {
+        int n = ClientState.needed;
+        if (n <= 0) return;
+        int pitch = 14;
+        int left = trackX + trackW - (n * pitch - 4);
+        int minLeft = pillsX + Ui.SPEEDS.length * (PILL_W + 3) + 12;
+        if (left < minLeft) return;
+        boolean all = ClientState.phase == RewindPhase.RESTARTING;
+        for (int i = 0; i < n; i++) {
+            Fx.candle(g, left + i * pitch, btnY + 2, all || i < ClientState.votes, i * 7 + 3);
         }
     }
 
@@ -264,7 +564,7 @@ public final class ReplayScreen extends Screen {
             border = Ui.GREEN;
         } else {
             label = Component.translatable("teamrewind.ui.vote", Keys.VOTE.getTranslatedKeyMessage());
-            border = Ui.ACCENT;
+            border = canVote && !hover ? Ui.shade(Fx.BLOOD_BRIGHT, -0.35 + 0.35 * Fx.pulse(1.4)) : Fx.BLOOD_BRIGHT;
         }
 
         Ui.round(g, voteX, voteY, voteW, 16, 5, border);
@@ -276,7 +576,7 @@ public final class ReplayScreen extends Screen {
             fillW = ClientState.needed <= 0 ? 0 : (int) ((voteW - 2) * (ClientState.votes / (double) ClientState.needed));
         }
         if (fillW >= 4) {
-            Ui.round(g, voteX + 1, voteY + 1, fillW, 14, 4, phase == RewindPhase.RESTARTING ? 0x60FFB84D : 0x603DD68C);
+            Ui.round(g, voteX + 1, voteY + 1, fillW, 14, 4, phase == RewindPhase.RESTARTING ? 0x70FFB84D : 0x80B3121B);
         }
         g.drawString(f, label, voteX + 8, voteY + 4, Ui.TEXT, false);
         if (phase != RewindPhase.RESTARTING) {
@@ -285,46 +585,109 @@ public final class ReplayScreen extends Screen {
         }
     }
 
+    /** Compte a rebours avant la fermeture du monde : l'ecran rougit et le chiffre tremble. */
+    private void drawRestarting(GuiGraphics g, Font f) {
+        if (ClientState.phase != RewindPhase.RESTARTING) return;
+        int s = Math.max(0, ClientState.restartSeconds);
+        float k = 1.0F - Math.min(1.0F, s / 6.0F);
+        Fx.tint(g, width, height, 0x1A0000, 0.30F + 0.35F * k);
+        Fx.vignette(g, width, height, 0.55F, 0.0F, 0.0F, 0.55F + 0.45F * k);
+        Fx.noise(g, width, height, 0.08F + 0.30F * k);
+        Fx.tracking(g, width, height, k);
+
+        double since = Mth.clamp((System.nanoTime() - secondAt) / 1.0e9, 0.0, 1.0);
+        float punch = Fx.calm() ? 0.0F : (float) Math.pow(1.0 - since, 3.0);
+        float scale = 6.0F + 3.0F * punch;
+        int cx = width / 2;
+        int top = height / 2 - (int) (4 * scale) - 10;
+        Fx.glitchCentered(g, f, String.valueOf(s), cx, top, scale, Fx.BLOOD_BRIGHT, 0.4F + 0.6F * k);
+        Fx.glitchCentered(g, f, Component.translatable("teamrewind.ui.world_closing").getString(), cx,
+                top + (int) (8 * scale) + 14, 1.5F, Ui.TEXT, 0.5F + 0.5F * k);
+    }
+
+    // ================================================================== actions (avec leurs sons)
+
+    private void doRestart() {
+        UiSound.play(ModSounds.UI_PLAY, 0.8F, 1.15F);
+        ReplayClient.restart();
+    }
+
+    private void doToggle() {
+        UiSound.play(ReplayClient.isPlaying() ? ModSounds.UI_PAUSE : ModSounds.UI_PLAY, 0.9F, 1.0F);
+        ReplayClient.togglePlay();
+    }
+
+    private void doSpeed(double s) {
+        UiSound.play(ModSounds.UI_SPEED, 0.8F, 0.85F + (float) Math.min(0.5, s * 0.2));
+        ReplayClient.setSpeed(s);
+    }
+
+    private void doCycleSpeed() {
+        UiSound.play(ModSounds.UI_SPEED, 0.8F, UiSound.jitter(0.1F));
+        ReplayClient.cycleSpeed();
+    }
+
+    private void doVote() {
+        if (ClientState.phase == RewindPhase.DEAD && !ClientState.voted) {
+            UiSound.play(ModSounds.UI_VOTE, 1.0F, 1.0F);
+            ownVoteAt = System.nanoTime();
+            ReplayClient.vote();
+        } else if (ClientState.phase == RewindPhase.DEAD) {
+            UiSound.play(ModSounds.UI_ERROR, 0.5F, 1.0F);
+        }
+    }
+
+    private void openRecap() {
+        UiSound.click();
+        this.minecraft.setScreen(StatsScreen.recap(this));
+    }
+
     // ================================================================== souris
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
         layout();
+        if (cinemaActive()) {
+            skipCinema(); // un clic suffit pour passer la cinematique
+            return true;
+        }
         if (button == 0) {
             if (Ui.in(mx, my, recapX, recapY, recapW, 18)) {
-                this.minecraft.setScreen(StatsScreen.recap(this));
+                openRecap();
                 return true;
             }
             if (ReplayClient.isReady()) {
                 if (Ui.in(mx, my, trackX, trackY - 7, trackW, 20)) {
                     drag = Drag.TIMELINE;
+                    UiSound.tick();
                     ReplayClient.beginScrub(posAt(mx));
                     return true;
                 }
                 if (Ui.in(mx, my, restartX, btnY, 24, 18)) {
-                    ReplayClient.restart();
+                    doRestart();
                     return true;
                 }
                 if (Ui.in(mx, my, playX, btnY, 30, 18)) {
-                    ReplayClient.togglePlay();
+                    doToggle();
                     return true;
                 }
                 for (int i = 0; i < Ui.SPEEDS.length; i++) {
                     if (Ui.in(mx, my, pillsX + i * (PILL_W + 3), btnY, PILL_W, 18)) {
-                        ReplayClient.setSpeed(Ui.SPEEDS[i]);
+                        doSpeed(Ui.SPEEDS[i]);
                         return true;
                     }
                 }
                 int rows = visibleRows();
                 for (int i = 0; i < rows; i++) {
                     if (Ui.in(mx, my, listX, 26 + i * (ROW_H + 2), LIST_W, ROW_H)) {
+                        UiSound.tab();
                         ReplayPlayer.setTarget(ReplayPlayer.targets().get(i).uuid());
                         return true;
                     }
                 }
             }
             if (Ui.in(mx, my, voteX, voteY, voteW, 16)) {
-                ReplayClient.vote();
+                doVote();
                 return true;
             }
             if (Ui.in(mx, my, panelX, panelY, panelW, PANEL_H)) return true; // vide du panneau : ne tourne pas la camera
@@ -354,6 +717,7 @@ public final class ReplayScreen extends Screen {
     public boolean mouseReleased(double mx, double my, int button) {
         if (drag == Drag.TIMELINE) {
             layout();
+            UiSound.play(ModSounds.UI_SEEK, 0.8F, UiSound.jitter(0.05F));
             ReplayClient.endScrub(posAt(mx));
         }
         drag = Drag.NONE;
@@ -382,22 +746,31 @@ public final class ReplayScreen extends Screen {
             this.minecraft.setScreen(new ChatScreen("/"));
             return true;
         }
+        if (cinemaActive()) {
+            skipCinema();
+            return true;
+        }
 
         if (Keys.STATS.matches(keyCode, scanCode)) {
-            this.minecraft.setScreen(StatsScreen.recap(this));
+            openRecap();
         } else if (Keys.VOTE.matches(keyCode, scanCode)) {
-            ReplayClient.vote();
+            doVote();
         } else if (Keys.REPLAY.matches(keyCode, scanCode)) {
-            ReplayClient.restart();
+            doRestart();
         } else if (Keys.SLOWMO.matches(keyCode, scanCode)) {
-            ReplayClient.cycleSpeed();
+            doCycleSpeed();
         } else if (Keys.CAMERA.matches(keyCode, scanCode)) {
+            UiSound.tab();
             ReplayPlayer.cycleTarget((modifiers & GLFW.GLFW_MOD_SHIFT) != 0 ? -1 : 1);
+        } else if (Keys.FILTER.matches(keyCode, scanCode)) {
+            cycleFilter();
         } else if (keyCode == GLFW.GLFW_KEY_SPACE) {
-            ReplayClient.togglePlay();
+            doToggle();
         } else if (keyCode == GLFW.GLFW_KEY_LEFT) {
+            UiSound.tick();
             ReplayClient.seekBy((modifiers & GLFW.GLFW_MOD_SHIFT) != 0 ? -100 : -20);
         } else if (keyCode == GLFW.GLFW_KEY_RIGHT) {
+            UiSound.tick();
             ReplayClient.seekBy((modifiers & GLFW.GLFW_MOD_SHIFT) != 0 ? 100 : 20);
         } else {
             return super.keyPressed(keyCode, scanCode, modifiers);
