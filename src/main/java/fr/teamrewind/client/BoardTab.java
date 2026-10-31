@@ -12,6 +12,9 @@ import net.minecraft.network.chat.Component;
 final class BoardTab extends StatsTab {
     private static final int ROW = 22;
     private static final int RECORDS_H = 40;
+    private static final String[] COL_KEYS = {"runs", "avg", "best", "total_lost", "mvp", "boulet"};
+    /** Plus grande valeur attendue de chaque colonne : sert à calculer sa largeur. */
+    private static final String[] COL_SAMPLES = {"999", "S 100.0", "100.0", "-9999.9", "99", "99"};
     private int scroll;
 
     @Override
@@ -28,23 +31,21 @@ final class BoardTab extends StatsTab {
             return;
         }
 
-        // colonnes alignées à droite
-        int end = bx + bw - 8;
-        int cBoulet = end;
-        int cMvp = end - 42;
-        int cLost = end - 90;
-        int cBest = end - 140;
-        int cAvg = end - 188;
-        int cRuns = end - 232;
+        // colonnes alignées à droite, calculées d'après la largeur réelle des textes ;
+        // sur une fenêtre étroite on retire les dernières (boulet, MVP...) plutôt que de les écraser sur le nom
+        int nameX = bx + 50;
+        int[] widths = new int[COL_KEYS.length];
+        for (int i = 0; i < widths.length; i++) {
+            widths[i] = colWidth(f, Component.translatable("teamrewind.stats.col." + COL_KEYS[i]), COL_SAMPLES[i]);
+        }
+        int[] edges = columns(nameX + 50, bx + bw - 8, widths);
+        int free = freeRight(edges, widths, bx + bw - 8);
 
         int y = by + 2;
-        header(g, f, "teamrewind.stats.col.player", bx + 52, y, false);
-        header(g, f, "teamrewind.stats.col.runs", cRuns, y, true);
-        header(g, f, "teamrewind.stats.col.avg", cAvg, y, true);
-        header(g, f, "teamrewind.stats.col.best", cBest, y, true);
-        header(g, f, "teamrewind.stats.col.total_lost", cLost, y, true);
-        header(g, f, "teamrewind.stats.col.mvp", cMvp, y, true);
-        header(g, f, "teamrewind.stats.col.boulet", cBoulet, y, true);
+        header(g, f, "teamrewind.stats.col.player", nameX, y, false);
+        for (int i = 0; i < edges.length; i++) {
+            header(g, f, "teamrewind.stats.col." + COL_KEYS[i], edges[i], y, true);
+        }
 
         int listY = y + 12;
         int listH = by + bh - listY - RECORDS_H - 6;
@@ -67,15 +68,40 @@ final class BoardTab extends StatsTab {
                 g.drawString(f, "#" + (i + 1), bx + 8, ry + 6, Ui.MUTED, false);
             }
             Ui.face(g, c.id, bx + 28, ry + 2, 16);
-            g.drawString(f, f.plainSubstrByWidth(c.name, cRuns - bx - 72), bx + 50, ry + 6, mine ? Ui.GOLD : Ui.TEXT, false);
+            g.drawString(f, f.plainSubstrByWidth(c.name, free - nameX), nameX, ry + 6, mine ? Ui.GOLD : Ui.TEXT, false);
 
             String avgGrade = Scoring.grade(c.average());
-            right(g, f, String.valueOf(c.runs), cRuns, ry + 6, Ui.TEXT);
-            right(g, f, avgGrade + " " + Scoring.hp(c.average() * anim), cAvg, ry + 6, Scoring.color(avgGrade));
-            right(g, f, Scoring.hp(c.best), cBest, ry + 6, Scoring.color(c.best));
-            right(g, f, "-" + Scoring.hp(c.taken), cLost, ry + 6, Ui.ACCENT);
-            right(g, f, String.valueOf(c.mvp), cMvp, ry + 6, c.mvp > 0 ? Ui.GOLD : Ui.MUTED);
-            right(g, f, String.valueOf(c.boulet), cBoulet, ry + 6, c.boulet > 0 ? Ui.ACCENT : Ui.MUTED);
+            for (int k = 0; k < edges.length; k++) {
+                String text;
+                int color;
+                switch (k) {
+                    case 0 -> {
+                        text = String.valueOf(c.runs);
+                        color = Ui.TEXT;
+                    }
+                    case 1 -> {
+                        text = avgGrade + " " + Scoring.hp(c.average() * anim);
+                        color = Scoring.color(avgGrade);
+                    }
+                    case 2 -> {
+                        text = Scoring.hp(c.best);
+                        color = Scoring.color(c.best);
+                    }
+                    case 3 -> {
+                        text = Scoring.lost(c.taken);
+                        color = c.taken < 0.05F ? Ui.MUTED : Ui.ACCENT;
+                    }
+                    case 4 -> {
+                        text = String.valueOf(c.mvp);
+                        color = c.mvp > 0 ? Ui.GOLD : Ui.MUTED;
+                    }
+                    default -> {
+                        text = String.valueOf(c.boulet);
+                        color = c.boulet > 0 ? Ui.ACCENT : Ui.MUTED;
+                    }
+                }
+                right(g, f, text, edges[k], ry + 6, color);
+            }
         }
         g.disableScissor();
 

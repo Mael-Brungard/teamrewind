@@ -17,12 +17,14 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-          cache: gradle
 
-      # Un envoi depuis Windows ou depuis le navigateur perd le droit d'execution du wrapper.
-      - run: chmod +x gradlew
+      # Gradle est installe par l'action : on n'a pas besoin de gradle/wrapper/gradle-wrapper.jar,
+      # que l'envoi de fichiers depuis le navigateur perd souvent (fichier binaire).
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.8'
 
-      - run: ./gradlew build --no-daemon
+      - run: gradle build --no-daemon
 
       - uses: actions/upload-artifact@v4
         with:

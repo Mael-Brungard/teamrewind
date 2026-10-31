@@ -16,6 +16,7 @@ public final class Config {
     public static final ForgeConfigSpec.BooleanValue SHARED_HEALTH;
     public static final ForgeConfigSpec.DoubleValue SHARED_MAX_HEALTH;
     public static final ForgeConfigSpec.BooleanValue SCALE_REGEN;
+    public static final ForgeConfigSpec.ConfigValue<List<? extends String>> WORLD_RULES;
     public static final ForgeConfigSpec.IntValue MIN_RUN_SECONDS;
     public static final ForgeConfigSpec.BooleanValue ENABLE_WORLD_RESET;
     public static final ForgeConfigSpec.BooleanValue ARCHIVE_OLD_WORLD;
@@ -73,9 +74,23 @@ public final class Config {
                 .comment("PV de la barre partagee (20 = 10 coeurs).")
                 .defineInRange("sharedMaxHealth", 20.0, 2.0, 200.0);
         SCALE_REGEN = common
-                .comment("Si true : la regeneration naturelle est divisee par le nombre de joueurs,",
-                        "sinon 4 joueurs regenereraient 4 fois plus vite qu'un seul.")
+                .comment("Si true : la regeneration NATURELLE est divisee par le nombre de joueurs,",
+                        "sinon 4 joueurs regenereraient 4 fois plus vite qu'un seul.",
+                        "Sans effet quand la regeneration naturelle est coupee (gamerule naturalRegeneration=false) :",
+                        "les pommes dorees et les potions soignent alors toujours leur valeur entiere.")
                 .define("scaleRegenByPlayers", true);
+        common.pop();
+
+        common.push("world");
+        WORLD_RULES = common
+                .comment("Regles de jeu (gamerules) reappliquees a chaque demarrage du serveur et au debut de chaque run.",
+                        "Un monde neuf perd les gamerules du precedent (level.dat est supprime) : celles-ci les remettent.",
+                        "Format : \"nom=valeur\". Par defaut, la regeneration naturelle est coupee :",
+                        "on ne se soigne qu'avec des pommes dorees, des potions, etc.",
+                        "Exemples : \"naturalRegeneration=false\", \"doInsomnia=false\", \"playersSleepingPercentage=0\".",
+                        "Liste vide ([]) = n'impose rien. Une regle inconnue est signalee dans les logs et ignoree.")
+                .defineListAllowEmpty("rules", List.of("naturalRegeneration=false"),
+                        o -> o instanceof String s && s.indexOf('=') > 0);
         common.pop();
 
         common.push("stats");

@@ -151,6 +151,9 @@ public final class RewindServer {
 
         // Historique des runs ; la run elle-même ne démarre qu'au départ de la partie si on attend des joueurs.
         RunTracker.onServerStarting(e.getServer(), phase == RewindPhase.WAITING);
+
+        // Un monde neuf a perdu les gamerules du precedent : on remet celles de la config (naturalRegeneration=false...).
+        WorldRules.apply(e.getServer());
     }
 
     private static void loadExpectedPlayers(Path file) {
@@ -520,7 +523,10 @@ public final class RewindServer {
         previousPos.clear();
         gatherDim = null;
         gatherPos = null;
-        if (newRun) RunTracker.startRun(server);
+        if (newRun) {
+            WorldRules.apply(server); // nouvelle run : les regles de la config s'appliquent aussi sans reset du monde
+            RunTracker.startRun(server);
+        }
         Net.CHANNEL.send(PacketDistributor.ALL.noArg(), new Packets.PhaseMsg(RewindPhase.PLAYING, 0));
     }
 

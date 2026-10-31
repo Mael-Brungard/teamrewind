@@ -15,7 +15,7 @@ Quand la vie partagée de l'équipe tombe à 0 :
 4. quand tout le monde a voté : compte à rebours, le serveur s'arrête, **vide le dossier du monde** (blocs, structures, Nether, End, inventaires, advancements...) et redémarre avec un monde neuf ;
 5. les clients se reconnectent tout seuls ; le nouveau monde reste figé jusqu'à ce que **tous les joueurs soient revenus**, puis tout le monde démarre **en même temps** (titre « C'est parti ! »).
 
-> Le mod doit être installé sur le **serveur ET chez chaque joueur** (le serveur enregistre et envoie le replay, chaque client l'affiche), **dans la même version** : la 0.3.0 ne se connecte pas avec les versions précédentes.
+> Le mod doit être installé sur le **serveur ET chez chaque joueur** (le serveur enregistre et envoie le replay, chaque client l'affiche), **dans la même version** : la 0.3.x ne se connecte pas avec la 0.2 ni avec une version plus ancienne. Mets à jour le serveur **et** les clients.
 
 ## Obtenir le .jar
 
@@ -25,7 +25,7 @@ Ce dossier contient le **code source** : le `.jar` s'obtient en compilant. Deux 
 
 1. Crée un dépôt GitHub (gratuit, privé si tu veux) et envoie-y **tout le contenu de ce dossier**, y compris le dossier caché `.github`.
 2. Ouvre l'onglet **Actions** du dépôt. Le workflow « Build du mod » se lance tout seul (sinon : *Run workflow*).
-3. Quand il est vert, ouvre l'exécution et télécharge l'artefact **teamrewind-jar** : c'est un zip qui contient `teamrewind-0.3.0.jar`. Si le workflow est rouge, ouvre le journal et envoie-moi l'erreur.
+3. Quand il est vert, ouvre l'exécution et télécharge l'artefact **teamrewind-jar** : c'est un zip qui contient `teamrewind-0.3.1.jar`. Si le workflow est rouge, ouvre le journal et envoie-moi l'erreur.
 
 ### Option B : sur ton PC
 
@@ -35,7 +35,7 @@ Prérequis : **JDK 17** pour lancer Gradle (ForgeGradle 6 n'est garanti qu'avec 
    ```
    ./gradlew build          (Windows : gradlew.bat build)
    ```
-2. Le mod est dans `build/libs/teamrewind-0.3.0.jar`.
+2. Le mod est dans `build/libs/teamrewind-0.3.1.jar`.
 
 Pour développer : `./gradlew genEclipseRuns` ou `genIntellijRuns`, puis ouvre le dossier dans ton IDE.
 
@@ -78,8 +78,20 @@ Toujours dans `config/teamrewind-common.toml` :
 |---|---|---|
 | `[health]` `enableSharedHealth` | `true` | le mod gère la barre de vie partagée. **Mets `false` si tu gardes ton autre mod de synchro des PV** (sinon les deux se battent) |
 | `[health]` `sharedMaxHealth` | `20` | PV de la barre partagée (20 = 10 cœurs) |
-| `[health]` `scaleRegenByPlayers` | `true` | la régénération naturelle est divisée par le nombre de joueurs (sinon 4 joueurs régénèrent 4 fois plus vite) |
+| `[health]` `scaleRegenByPlayers` | `true` | la régénération **naturelle** est divisée par le nombre de joueurs (sinon 4 joueurs régénèrent 4 fois plus vite). Sans effet quand la régénération naturelle est coupée (voir `[world] rules`) : pommes dorées et potions soignent alors leur valeur entière |
+| `[world]` `rules` | `["naturalRegeneration=false"]` | règles de jeu (gamerules) **réappliquées à chaque démarrage du serveur et à chaque nouvelle run** (voir ci-dessous) |
 | `[stats]` `minRunSeconds` | `30` | une run plus courte (test avec `/rewind test`...) est marquée « essai » : visible dans l'historique, exclue des classements |
+
+#### Règles de jeu qui survivent au reset (`[world] rules`)
+
+Le reset supprime `level.dat`, donc un monde neuf repart avec les règles par défaut de Minecraft (la régénération naturelle revient). Le mod remet donc **à chaque démarrage du serveur et au début de chaque run** les règles de cette liste, au format `"nom=valeur"` :
+
+```toml
+[world]
+rules = ["naturalRegeneration=false"]
+```
+
+Par défaut la **régénération naturelle est coupée** : on ne récupère de la vie qu'avec des **pommes dorées, des potions** (Soin instantané, Régénération), etc. Tu peux en ajouter d'autres, par exemple `rules = ["naturalRegeneration=false", "doInsomnia=false", "playersSleepingPercentage=0"]`. Une liste vide `[]` n'impose rien (et tu retrouves la régénération naturelle). Une règle inconnue ou mal écrite est signalée dans les logs du serveur (`[Team Rewind] Règle ... refusée`) et ignorée. Les règles sont posées par la commande vanilla `/gamerule` : si tu changes une règle à la main en jeu, elle sera remise comme dans la config au prochain démarrage de serveur ou au prochain reset.
 
 Section `[replay]` :
 
@@ -150,7 +162,13 @@ Le mod intercepte `LivingDeathEvent` avec la priorité la plus haute, donc la mo
 - `rewind-expected.txt` : joueurs à attendre dans le nouveau monde, lu puis supprimé au démarrage (ignoré s'il a plus de 15 minutes) ;
 - `teamrewind/` : l'historique des runs (voir plus haut), à sauvegarder si tu y tiens.
 
-## Limites de cette version (0.3.0)
+## Nouveautés de la 0.3.1
+
+- **Interface (ATH) corrigée** : dans l'onglet « En direct », le nombre de PV perdus ne passe plus par-dessus la ligne « kills · blocs · soins » ; chaque ligne est maintenant répartie de droite à gauche d'après la largeur réelle des textes (la barre de dégâts rétrécit, puis disparaît, puis le texte est coupé avec une infobulle : plus rien ne se chevauche, même avec une petite fenêtre ou un grand « GUI scale »). Le tableau du Récap, l'Historique (la colonne date saute en premier) et le Classement retirent leurs dernières colonnes quand la place manque ; les en-têtes sont raccourcis (« FF » = tirs amis) avec une infobulle ; le texte du verdict ne recouvre plus les stats. Les « -0.0 » sont remplacés par « 0 ».
+- **Régénération naturelle coupée sur chaque nouveau monde** : nouvelle section `[world] rules` (voir *Configuration*). Les pommes dorées et les potions de régénération ne sont plus divisées par le nombre de joueurs.
+- Le workflow GitHub installe Gradle lui-même : il n'a plus besoin de `gradle-wrapper.jar` (cause de l'erreur « Unable to access jarfile »).
+
+## Limites de cette version (0.3.1)
 
 - Les **blocs** ne sont pas rejoués : pendant le replay, le monde est dans son état final (un bloc posé juste avant la mort est déjà là).
 - Pas de particules ni de sons dans le replay.
@@ -160,7 +178,7 @@ Le mod intercepte `LivingDeathEvent` avec la priorité la plus haute, donc la mo
 - Le replay est encodé une fois à la mort (quelques dizaines de ms sur le thread du serveur) puis envoyé en morceaux à chaque joueur ; la lecture démarre 1,5 s plus tard pour que tout le monde soit prêt. Un joueur qui se connecte pendant le vote reçoit le replay aussi.
 - L'horloge partagée tient compte du décalage réseau seulement à ~1 image près : deux joueurs peuvent être décalés de quelques dizaines de ms (la position est resynchronisée toutes les 2 s).
 - Les entités qui ne sont pas des êtres vivants (flèches, objets au sol, TNT...) continuent de bouger côté serveur pendant le vote ; seuls les mobs sont figés. Leurs copies « réelles » restent visibles à leur position finale pendant le replay.
-- Les **soins** sont comptés pour le joueur dont la régénération (ou la potion) a agi ; la régénération naturelle est partagée entre tous (voir `scaleRegenByPlayers`). Les PV d'absorption (pomme dorée) restent personnels et ne comptent pas comme « PV perdus ».
+- Les **soins** sont comptés pour le joueur dont la régénération (ou la potion) a agi ; la régénération naturelle (désactivée par défaut, voir `[world] rules`) est partagée entre tous (voir `scaleRegenByPlayers`). Les PV d'absorption (pomme dorée) restent personnels et ne comptent pas comme « PV perdus ».
 - Les stats ne comptent que les joueurs en ligne : un joueur qui arrive en cours de run est ajouté à ce moment-là (sa note tient compte du temps de la run entière).
 - Les messages de mort de l'historique sont traduits chez chaque joueur ; les noms sont ceux au moment de la run.
 - `enableWorldReset` ne fonctionne que sur un serveur dédié lancé par le script de boucle. En solo / LAN, le reset est refusé et on retourne au jeu.

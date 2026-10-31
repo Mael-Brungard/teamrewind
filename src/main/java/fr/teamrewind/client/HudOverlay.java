@@ -56,16 +56,18 @@ public final class HudOverlay {
 
         // Ligne 2 : PV perdus
         Ui.heart(g, x + 8, y + 15, 2);
-        g.drawString(font, "-" + Scoring.hp(r.totalTaken()), x + 20, y + 16, Ui.ACCENT, false);
+        g.drawString(font, Scoring.lost(r.totalTaken()), x + 20, y + 16,
+                r.totalTaken() < 0.05F ? Ui.MUTED : Ui.ACCENT, false);
 
-        // Une ligne par joueur : tête, nom, PV perdus, note
+        // Une ligne par joueur : tête, nom, PV perdus, note. Le nom prend la place que laissent les chiffres.
         for (int i = 0; i < rows; i++) {
             PlayerStats p = ranking.get(i);
             int ry = y + 27 + i * 11;
             Ui.face(g, p.id, x + 8, ry, 8);
-            g.drawString(font, font.plainSubstrByWidth(p.name, 48), x + 19, ry, Ui.TEXT, false);
-            String lost = Scoring.hp(p.taken);
-            g.drawString(font, lost, x + WIDTH - 22 - font.width(lost), ry, Ui.MUTED, false);
+            String lost = Scoring.amount(p.taken);
+            int lostX = x + WIDTH - 22 - font.width(lost);
+            g.drawString(font, font.plainSubstrByWidth(p.name, Math.max(16, lostX - (x + 19) - 4)), x + 19, ry, Ui.TEXT, false);
+            g.drawString(font, lost, lostX, ry, Ui.MUTED, false);
             String grade = Scoring.grade(p.score);
             g.drawString(font, grade, x + WIDTH - 12, ry, Scoring.color(grade), false);
         }
@@ -86,7 +88,7 @@ public final class HudOverlay {
             if (((color >>> 24) & 0xFF) < 12) continue; // trop transparent : le jeu le dessinerait opaque
             int py = y + 4 + (int) (Ui.ease(age) * -6.0);
             Ui.heart(g, x, py - 1, 2);
-            g.drawString(font, "-" + Scoring.hp(p.amount()) + "  " + p.name(), x + 11, py, color, false);
+            g.drawString(font, Scoring.lost(p.amount()) + "  " + p.name(), x + 11, py, color, false);
             y += 12;
         }
     }

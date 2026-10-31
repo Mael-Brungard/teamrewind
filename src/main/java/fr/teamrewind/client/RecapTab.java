@@ -68,24 +68,28 @@ final class RecapTab extends StatsTab {
         Ui.badge(g, f, x + (w - 48) / 2, y + 32, 48, grade);
         Ui.big(g, f, Scoring.hp(r.score * anim) + " / 100", x + w / 2, y + 85, 1.1F, Scoring.color(grade));
 
+        // Tout s'empile de haut en bas selon la place réellement prise par chaque bloc :
+        // un verdict sur 3 lignes ne passe plus par-dessus les stats.
         int ty = y + 100;
+        int shown = 0;
         for (FormattedCharSequence line : f.split(Component.translatable("teamrewind.verdict." + grade), w - 16)) {
+            if (shown++ >= 3) break;
             g.drawString(f, line, x + 8, ty, Ui.TEXT, false);
             ty += 10;
-            if (ty > y + 120) break;
         }
 
-        ty = y + 126;
+        ty += 6;
         ty = stat(g, f, x, ty, w, "teamrewind.stats.time", Scoring.time(r.ticks), Ui.TEXT);
-        ty = stat(g, f, x, ty, w, "teamrewind.stats.hp_lost", "-" + Scoring.hp(r.totalTaken() * anim), Ui.ACCENT);
+        ty = stat(g, f, x, ty, w, "teamrewind.stats.hp_lost", Scoring.lost(r.totalTaken() * anim),
+                r.totalTaken() < 0.05F ? Ui.MUTED : Ui.ACCENT);
         ty = stat(g, f, x, ty, w, "teamrewind.stats.no_hit", Scoring.time(r.noHit), Ui.GREEN);
 
         g.drawString(f, Component.translatable("teamrewind.stats.run_end"), x + 10, ty + 6, Ui.MUTED, false);
         ty += 17;
         for (FormattedCharSequence line : f.split(deathMessage(r), w - 16)) {
+            if (ty + 8 > y + bh - 4) break;
             g.drawString(f, line, x + 8, ty, Ui.TEXT, false);
             ty += 10;
-            if (ty > y + bh) break;
         }
         g.disableScissor();
     }
@@ -155,23 +159,40 @@ final class RecapTab extends StatsTab {
 
     // ------------------------------------------------------------------ tableau
 
+    private static final String[] COL_KEYS = {"score", "lost", "healed", "friendly", "kills", "blocks"};
+    /** Plus grande valeur attendue de chaque colonne : sert à calculer sa largeur. */
+    private static final String[] COL_SAMPLES = {"S 100.0", "-100.0", "100.0", "10.0", "999", "99999"};
+    private static final Component[] HEADS = new Component[COL_KEYS.length];
+    private static final Component[] HEAD_TIPS = new Component[COL_KEYS.length];
+
+    static {
+        for (int i = 0; i < COL_KEYS.length; i++) {
+            HEADS[i] = Component.translatable("teamrewind.stats.col." + COL_KEYS[i]);
+            HEAD_TIPS[i] = Component.translatable("teamrewind.stats.col." + COL_KEYS[i] + ".tip");
+        }
+    }
+
+    /**
+     * Colonnes calculées de droite à gauche d'après la largeur réelle des textes ; quand la fenêtre est étroite
+     * on retire les dernières (blocs, kills, tirs amis...) plutôt que de les écraser sur le nom.
+     */
     private void table(GuiGraphics g, Font f, List<PlayerStats> ranking, int x, int y, int w,
                        int mx, int my, double anim) {
-        int end = x + w - 6;
-        int cScore = end - 196;
-        int cLost = end - 152;
-        int cHealed = end - 112;
-        int cFriendly = end - 72;
-        int cKills = end - 38;
-        int cBlocks = end;
+        int right = x + w - 8;
+        int nameX = x + 30;
+        int[] widths = new int[COL_KEYS.length];
+        for (int i = 0; i < widths.length; i++) widths[i] = colWidth(f, HEADS[i], COL_SAMPLES[i]);
+        int[] edges = columns(nameX + 50, right, widths);
+        int free = freeRight(edges, widths, right); // le nom et les icônes s'arrêtent ici
 
         int hy = y + 2;
-        header(g, f, "teamrewind.stats.col.score", cScore + 44, hy);
-        header(g, f, "teamrewind.stats.col.lost", cLost + 44, hy);
-        header(g, f, "teamrewind.stats.col.healed", cHealed + 40, hy);
-        header(g, f, "teamrewind.stats.col.friendly", cFriendly + 40, hy);
-        header(g, f, "teamrewind.stats.col.kills", cKills + 34, hy);
-        header(g, f, "teamrewind.stats.col.blocks", cBlocks, hy);
+        boolean inHeader = my >= hy - 2 && my < hy + 11;
+        for (int i = 0; i < edges.length; i++) {
+            g.drawString(f, HEADS[i], edges[i] - f.width(HEADS[i]), hy, Ui.MUTED, false);
+            if (inHeader && Ui.in(mx, my, edges[i] - widths[i], hy - 2, widths[i], 13)) {
+                tip = List.of(HEAD_TIPS[i]);
+            }
+        }
 
         int listY = y + 14;
         int listH = by + bh - listY;
@@ -187,36 +208,61 @@ final class RecapTab extends StatsTab {
             Ui.round(g, x, ry, w, ROW - 2, 5, i % 2 == 0 ? Ui.PANEL : Ui.PANEL_HI);
 
             Ui.face(g, p.id, x + 8, ry + 4, 16);
-            g.drawString(f, f.plainSubstrByWidth(p.name, cScore - x - 36), x + 30, ry + 4, Ui.TEXT, false);
+            g.drawString(f, f.plainSubstrByWidth(p.name, free - nameX), nameX, ry + 4, Ui.TEXT, false);
 
-            // récompenses sous le nom
-            int ix = x + 30;
+            // récompenses sous le nom ; "+N" s'il n'y a pas la place pour toutes
+            int ix = nameX;
+            int shown = 0;
             for (String key : p.awards) {
-                if (ix + 11 > cScore) break;
+                if (ix + 11 > free) break;
                 Icons.item(g, Icons.award(key), ix, ry + 13, 0.6F);
                 if (inList && Ui.in(mx, my, ix, ry + 13, 10, 10)) tip = Icons.awardTip(key);
                 ix += 11;
+                shown++;
+            }
+            if (shown < p.awards.size()) {
+                String more = "+" + (p.awards.size() - shown);
+                if (ix + f.width(more) <= free) g.drawString(f, more, ix, ry + 14, Ui.MUTED, false);
             }
 
             String grade = Scoring.grade(p.score);
-            String score = grade + " " + Scoring.hp(p.score * anim);
-            g.drawString(f, score, cScore + 44 - f.width(score), ry + 9, Scoring.color(grade), false);
-            right(g, f, "-" + Scoring.hp(p.taken), cLost + 44, ry + 9, Ui.ACCENT);
-            right(g, f, Scoring.hp(p.healed), cHealed + 40, ry + 9, Ui.GREEN);
-            right(g, f, Scoring.hp(p.friendly), cFriendly + 40, ry + 9, p.friendly > 0.05F ? 0xFFE056FD : Ui.MUTED);
-            right(g, f, String.valueOf(p.kills), cKills + 34, ry + 9, Ui.TEXT);
-            right(g, f, String.valueOf(p.blocks), cBlocks, ry + 9, Ui.TEXT);
+            for (int k = 0; k < edges.length; k++) {
+                String s;
+                int color;
+                switch (k) {
+                    case 0 -> {
+                        s = grade + " " + Scoring.hp(p.score * anim);
+                        color = Scoring.color(grade);
+                    }
+                    case 1 -> {
+                        s = Scoring.lost(p.taken);
+                        color = p.taken < 0.05F ? Ui.MUTED : Ui.ACCENT;
+                    }
+                    case 2 -> {
+                        s = Scoring.amount(p.healed);
+                        color = p.healed < 0.05F ? Ui.MUTED : Ui.GREEN;
+                    }
+                    case 3 -> {
+                        s = Scoring.amount(p.friendly);
+                        color = p.friendly > 0.05F ? 0xFFE056FD : Ui.MUTED;
+                    }
+                    case 4 -> {
+                        s = String.valueOf(p.kills);
+                        color = Ui.TEXT;
+                    }
+                    default -> {
+                        s = String.valueOf(p.blocks);
+                        color = Ui.TEXT;
+                    }
+                }
+                right(g, f, s, edges[k], ry + 9, color);
+            }
 
-            if (inList && Ui.in(mx, my, cLost - 4, ry, 48, ROW - 2)) {
+            if (inList && edges.length > 1 && Ui.in(mx, my, edges[1] - widths[1] - 4, ry, widths[1] + 8, ROW - 2)) {
                 tip = causeTip(Component.translatable("teamrewind.stats.damage_sources", p.name), p.causes);
             }
         }
         g.disableScissor();
-    }
-
-    private static void header(GuiGraphics g, Font f, String key, int rightEdge, int y) {
-        Component c = Component.translatable(key);
-        g.drawString(f, c, rightEdge - f.width(c), y, Ui.MUTED, false);
     }
 
     private static void right(GuiGraphics g, Font f, String s, int rightEdge, int y, int color) {

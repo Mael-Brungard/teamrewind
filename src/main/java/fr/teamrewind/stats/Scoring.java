@@ -152,6 +152,16 @@ public final class Scoring {
         return String.format(Locale.ROOT, "%.1f", v);
     }
 
+    /** PV perdus : "-12.5", ou simplement "0" quand il n'y a rien (plus jamais de "-0.0"). */
+    public static String lost(double v) {
+        return v < 0.05 ? "0" : "-" + hp(v);
+    }
+
+    /** Une quantité de PV : "12.5", ou "0" quand elle est nulle. */
+    public static String amount(double v) {
+        return v < 0.05 ? "0" : hp(v);
+    }
+
     private static double clamp(double v, double lo, double hi) {
         return Math.max(lo, Math.min(hi, v));
     }

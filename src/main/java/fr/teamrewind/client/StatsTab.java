@@ -46,6 +46,43 @@ abstract class StatsTab {
 
     // ------------------------------------------------------------------ outils communs
 
+    /** Espace entre deux colonnes de tableau. */
+    static final int COL_GAP = 10;
+
+    /** Largeur d'une colonne : le plus large entre son en-tête et un exemple de valeur. */
+    static int colWidth(Font f, Component header, String sample) {
+        return Math.max(f.width(header), f.width(sample));
+    }
+
+    /**
+     * Place des colonnes alignées à droite entre {@code minLeft} et {@code right}.
+     * Quand tout ne tient pas, on retire les dernières colonnes (les moins importantes) :
+     * le texte ne se chevauche donc jamais, même sur une petite fenêtre.
+     *
+     * @return le bord droit de chaque colonne gardée, dans l'ordre (peut être plus court que {@code widths})
+     */
+    static int[] columns(int minLeft, int right, int[] widths) {
+        int n = widths.length;
+        while (n > 0) {
+            int total = 0;
+            for (int i = 0; i < n; i++) total += widths[i] + COL_GAP;
+            if (right - total >= minLeft) break;
+            n--;
+        }
+        int[] edges = new int[n];
+        int edge = right;
+        for (int i = n - 1; i >= 0; i--) {
+            edges[i] = edge;
+            edge -= widths[i] + COL_GAP;
+        }
+        return edges;
+    }
+
+    /** Bord gauche de la zone libre à côté de colonnes placées par {@link #columns} (le texte doit s'arrêter avant). */
+    static int freeRight(int[] edges, int[] widths, int right) {
+        return edges.length == 0 ? right : edges[0] - widths[0] - COL_GAP;
+    }
+
     static void message(GuiGraphics g, Font f, int x, int y, int w, int h, Component title, @Nullable Component hint) {
         g.drawCenteredString(f, title, x + w / 2, y + h / 2 - 8, Ui.TEXT);
         if (hint != null) g.drawCenteredString(f, hint, x + w / 2, y + h / 2 + 6, Ui.MUTED);

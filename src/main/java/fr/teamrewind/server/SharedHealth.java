@@ -5,8 +5,10 @@ import fr.teamrewind.RewindPhase;
 import fr.teamrewind.TeamRewind;
 import java.util.ArrayList;
 import java.util.List;
+import javax.annotation.Nullable;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.GameRules;
 import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.event.entity.living.LivingDamageEvent;
 import net.minecraftforge.event.entity.living.LivingHealEvent;
@@ -77,10 +79,13 @@ public final class SharedHealth {
 
         float amount = e.getAmount();
         if (amount <= 0.0F) return;
-        // Regeneration naturelle ou effet Regeneration (<= 1 PV par appel) : divisee par le nombre de joueurs.
-        // Potions, pommes... soignent plus que ca et restent entieres.
-        if (Config.SCALE_REGEN.get() && amount <= 1.0F) {
-            amount /= Math.max(1, countingPlayers(p.getServer()));
+        // Regeneration naturelle (<= 1 PV par appel) : divisee par le nombre de joueurs, sinon 4 joueurs
+        // se soigneraient 4 fois plus vite qu'un seul. On ne le fait que si la regeneration naturelle est activee :
+        // quand la gamerule naturalRegeneration est coupee, tout ce qui soigne vient d'une pomme doree ou d'une potion
+        // (effet Regeneration = 1 PV par pulsation) et doit garder sa valeur entiere.
+        MinecraftServer server = p.getServer();
+        if (Config.SCALE_REGEN.get() && amount <= 1.0F && naturalRegenOn(server)) {
+            amount /= Math.max(1, countingPlayers(server));
         }
         if (pool < 0.0F) pool = p.getHealth();
         float before = pool;
@@ -88,7 +93,11 @@ public final class SharedHealth {
         RunTracker.onHeal(p, pool - before);
     }
 
-    private static int countingPlayers(MinecraftServer server) {
+    private static boolean naturalRegenOn(@Nullable MinecraftServer server) {
+        return server == null || server.getGameRules().getBoolean(GameRules.RULE_NATURAL_REGENERATION);
+    }
+
+    private static int countingPlayers(@Nullable MinecraftServer server) {
         if (server == null) return 1;
         int n = 0;
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {

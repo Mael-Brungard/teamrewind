@@ -46,19 +46,37 @@ final class HistoryTab extends StatsTab {
 
         chart(g, f, runs, mx, my, anim);
 
-        // --- en-têtes
+        // --- colonnes : calculées d'après la largeur réelle des textes. La date saute d'abord si c'est trop étroit.
+        RunRecord latest = runs.get(runs.size() - 1);
+        int pad = 8;
+        int numW = f.width("#" + latest.number);
+        int dateW = f.width(dateFormat.format(new Date(latest.startedAt)));
+        int timeW = Math.max(f.width("0:00:00"), f.width(Component.translatable("teamrewind.stats.time")));
+        int lostW = 11 + Math.max(f.width("-999.9"), f.width(Component.translatable("teamrewind.stats.col.lost")));
+        int gradeW = 22 + Math.max(f.width("100.0"), f.width(Component.translatable("teamrewind.stats.col.score")));
+        int tagW = f.width(Component.translatable("teamrewind.stats.practice")) + 8;
+
+        boolean showDate = true;
+        int x0 = bx + pad;
+        int cDate = x0 + Math.max(numW, f.width(Component.translatable("teamrewind.stats.run_short"))) + 12;
+        int cTime = cDate + dateW + 12;
+        if (bx + bw - (cTime + timeW + 14 + lostW + 14 + gradeW + 14 + 14) - tagW < 70) {
+            showDate = false; // pas assez de place pour le nom de la victime : on retire la date
+            cTime = cDate;
+        }
+        int cHp = cTime + timeW + 14;
+        int cGrade = cHp + lostW + 14;
+        int cEnd = cGrade + gradeW + 14;
+        int cName = cEnd + 14;
+        int nameMax = Math.max(0, bx + bw - 6 - cName - tagW);
+
         int y = by + CHART_H + 8;
-        int cDate = bx + 46;
-        int cTime = bx + 150;
-        int cHp = bx + 202;
-        int cGrade = bx + 268;
-        int cEnd = bx + 318;
-        header(g, f, "teamrewind.stats.run_short", bx + 8, y);
-        header(g, f, "teamrewind.stats.col.date", cDate, y);
-        header(g, f, "teamrewind.stats.time", cTime, y);
-        header(g, f, "teamrewind.stats.col.lost", cHp, y);
-        header(g, f, "teamrewind.stats.col.score", cGrade, y);
-        header(g, f, "teamrewind.stats.run_end", cEnd, y);
+        header(g, f, "teamrewind.stats.run_short", x0, y, 0);
+        if (showDate) header(g, f, "teamrewind.stats.col.date", cDate, y, 0);
+        header(g, f, "teamrewind.stats.time", cTime, y, 0);
+        header(g, f, "teamrewind.stats.col.lost", cHp + 11, y, 0);
+        header(g, f, "teamrewind.stats.col.score", cGrade, y, 0);
+        header(g, f, "teamrewind.stats.run_end", cEnd, y, bx + bw - 6 - cEnd);
 
         // --- liste
         listY = y + 12;
@@ -82,18 +100,17 @@ final class HistoryTab extends StatsTab {
             int text = r.practice ? dim : Ui.TEXT;
             String grade = Scoring.grade(r.score);
 
-            g.drawString(f, "#" + r.number, bx + 8, ry + 8, r.practice ? dim : Ui.GOLD, false);
-            g.drawString(f, dateFormat.format(new Date(r.startedAt)), cDate, ry + 8, Ui.MUTED, false);
+            g.drawString(f, "#" + r.number, x0, ry + 8, r.practice ? dim : Ui.GOLD, false);
+            if (showDate) g.drawString(f, dateFormat.format(new Date(r.startedAt)), cDate, ry + 8, Ui.MUTED, false);
             g.drawString(f, Scoring.time(r.ticks), cTime, ry + 8, text, false);
             Ui.heart(g, cHp, ry + 7, 2);
-            g.drawString(f, "-" + Scoring.hp(r.totalTaken()), cHp + 11, ry + 8, r.practice ? dim : Ui.ACCENT, false);
+            g.drawString(f, Scoring.lost(r.totalTaken()), cHp + 11, ry + 8,
+                    r.practice ? dim : (r.totalTaken() < 0.05F ? Ui.MUTED : Ui.ACCENT), false);
             Ui.badge(g, f, cGrade, ry + 2, 18, grade);
             g.drawString(f, Scoring.hp(r.score), cGrade + 22, ry + 8, r.practice ? dim : Scoring.color(grade), false);
 
             Icons.item(g, Icons.SKULL, cEnd, ry + 5, 0.75F);
-            int nameX = cEnd + 14;
-            String victim = f.plainSubstrByWidth(r.victim, bx + bw - nameX - (r.practice ? 44 : 6));
-            g.drawString(f, victim, nameX, ry + 8, text, false);
+            g.drawString(f, f.plainSubstrByWidth(r.victim, nameMax), cName, ry + 8, text, false);
             if (r.practice) {
                 Component tag = Component.translatable("teamrewind.stats.practice");
                 g.drawString(f, tag, bx + bw - 6 - f.width(tag), ry + 8, Ui.AMBER, false);
@@ -129,14 +146,16 @@ final class HistoryTab extends StatsTab {
                         Component.translatable("teamrewind.stats.run", r.number).withStyle(ChatFormatting.BOLD),
                         Component.translatable("teamrewind.stats.score_line", Scoring.grade(r.score), Scoring.hp(r.score))
                                 .withStyle(ChatFormatting.GRAY),
-                        Component.literal(Scoring.time(r.ticks) + "  -" + Scoring.hp(r.totalTaken()))
+                        Component.literal(Scoring.time(r.ticks) + "  " + Scoring.lost(r.totalTaken()))
                                 .withStyle(ChatFormatting.GRAY));
             }
         }
     }
 
-    private static void header(GuiGraphics g, Font f, String key, int x, int y) {
-        g.drawString(f, Component.translatable(key), x, y, Ui.MUTED, false);
+    /** En-tête de colonne ; {@code maxWidth} > 0 : coupé pour ne pas déborder du panneau. */
+    private static void header(GuiGraphics g, Font f, String key, int x, int y, int maxWidth) {
+        String text = Component.translatable(key).getString();
+        g.drawString(f, maxWidth > 0 ? f.plainSubstrByWidth(text, maxWidth) : text, x, y, Ui.MUTED, false);
     }
 
     @Override
