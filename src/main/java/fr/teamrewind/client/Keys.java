@@ -1,0 +1,15 @@
+package fr.teamrewind.client;
+
+import net.minecraft.client.KeyMapping;
+import org.lwjgl.glfw.GLFW;
+
+public final class Keys {
+    private Keys() {}
+
+    public static final String CATEGORY = "key.categories.teamrewind";
+
+    public static final KeyMapping VOTE = new KeyMapping("key.teamrewind.vote", GLFW.GLFW_KEY_K, CATEGORY);
+    public static final KeyMapping REPLAY = new KeyMapping("key.teamrewind.replay", GLFW.GLFW_KEY_R, CATEGORY);
+    public static final KeyMapping SLOWMO = new KeyMapping("key.teamrewind.slowmo", GLFW.GLFW_KEY_B, CATEGORY);
+    public static final KeyMapping CAMERA = new KeyMapping("key.teamrewind.camera", GLFW.GLFW_KEY_C, CATEGORY);
+}

@@ -1,0 +1,557 @@
+package fr.teamrewind.server;
+
+import fr.teamrewind.Config;
+import fr.teamrewind.RewindPhase;
+import fr.teamrewind.TeamRewind;
+import fr.teamrewind.net.Net;
+import fr.teamrewind.net.Packets;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import javax.annotation.Nullable;
+import net.minecraft.commands.Commands;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
+import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerBossEvent;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.BossEvent;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.storage.LevelResource;
+import net.minecraftforge.common.util.FakePlayer;
+import net.minecraftforge.event.RegisterCommandsEvent;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.living.LivingAttackEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.living.LivingEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.server.ServerStartingEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
+import net.minecraftforge.event.server.ServerStoppingEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.network.PacketDistributor;
+
+/**
+ * Machine a etats cote serveur :
+ *
+ * <pre>
+ * PLAYING --(un joueur "meurt")--> DEAD --(tout le monde a vote)--> RESTARTING --> arret + suppression du monde
+ *    ^                                                                                      |
+ *    |                                                                                      v
+ *    +------------ (tous les joueurs sont reconnectes, ou delai ecoule) ------------ WAITING (nouveau monde)
+ * </pre>
+ *
+ * Hors PLAYING : les joueurs sont invulnerables et en spectateur, les mobs sont geles.
+ * Le replay est entierement gere cote client (voir fr.teamrewind.client).
+ */
+@Mod.EventBusSubscriber(modid = TeamRewind.MOD_ID)
+public final class RewindServer {
+    /** Fichiers poses a la racine du serveur, a cote de restart.flag (lu par le script de boucle). */
+    private static final String RESTART_FLAG = "restart.flag";
+    private static final String EXPECTED_FILE = "rewind-expected.txt";
+    /** Au-dela, la liste des joueurs attendus est consideree comme perimee (serveur relance a la main plus tard). */
+    private static final long EXPECTED_MAX_AGE_MS = 15L * 60L * 1000L;
+
+    private static RewindPhase phase = RewindPhase.PLAYING;
+    private static final Set<UUID> votes = new HashSet<>();
+    /** Joueurs presents avant le reset : on attend qu'ils soient tous revenus (phase WAITING). */
+    private static final Set<UUID> expected = new HashSet<>();
+    /** Mode de jeu de chacun avant le passage en spectateur, pour le rendre apres un abort / le demarrage. */
+    private static final Map<UUID, GameType> previousModes = new HashMap<>();
+
+    private static ServerBossEvent bossBar;
+    private static MinecraftServer server;
+
+    private static int deadTicks;
+    private static int restartTicks;
+    private static int waitTicks;
+    /** Dernier etat du vote envoye aux clients : on ne renvoie que s'il a change. */
+    private static int lastVotes = -1;
+    private static int lastNeeded = -1;
+
+    private static boolean wipeOnStop;
+    private static Path pendingServerDir;
+    private static Path pendingWorldDir;
+
+    private RewindServer() {}
+
+    public static RewindPhase phase() {
+        return phase;
+    }
+
+    // =====================================================================================
+    //  Cycle de vie du serveur
+    // =====================================================================================
+
+    @SubscribeEvent
+    public static void onServerStarting(ServerStartingEvent e) {
+        server = e.getServer();
+        phase = RewindPhase.PLAYING;
+        votes.clear();
+        expected.clear();
+        previousModes.clear();
+        deadTicks = 0;
+        restartTicks = 0;
+        waitTicks = 0;
+        lastVotes = -1;
+        lastNeeded = -1;
+        wipeOnStop = false;
+        pendingServerDir = null;
+        pendingWorldDir = null;
+        if (bossBar != null) {
+            bossBar.removeAllPlayers();
+            bossBar = null;
+        }
+
+        // Serveur relance apres un reset : on attend tout le monde pour demarrer ensemble.
+        loadExpectedPlayers(e.getServer().getServerDirectory().toPath().resolve(EXPECTED_FILE));
+        if (!expected.isEmpty() && Config.WAIT_FOR_PLAYERS.get()) {
+            phase = RewindPhase.WAITING;
+            bossBar = new ServerBossEvent(
+                    Component.translatable("teamrewind.bossbar.waiting", 0, expected.size()),
+                    BossEvent.BossBarColor.YELLOW, BossEvent.BossBarOverlay.PROGRESS);
+            bossBar.setProgress(0.0F);
+            TeamRewind.LOGGER.info("[Team Rewind] Nouveau monde : attente de {} joueur(s) avant de demarrer.", expected.size());
+        } else {
+            expected.clear();
+        }
+    }
+
+    private static void loadExpectedPlayers(Path file) {
+        if (!Files.isRegularFile(file)) return;
+        try {
+            long age = System.currentTimeMillis() - Files.getLastModifiedTime(file).toMillis();
+            if (age <= EXPECTED_MAX_AGE_MS) {
+                for (String line : Files.readAllLines(file)) {
+                    try {
+                        expected.add(UUID.fromString(line.trim()));
+                    } catch (IllegalArgumentException ignored) {
+                        // ligne vide ou invalide
+                    }
+                }
+            }
+            Files.delete(file);
+        } catch (IOException ex) {
+            TeamRewind.LOGGER.warn("[Team Rewind] Lecture de {} impossible : {}", file.getFileName(), ex.toString());
+        }
+    }
+
+    @SubscribeEvent
+    public static void onServerStopping(ServerStoppingEvent e) {
+        if (wipeOnStop) {
+            pendingServerDir = e.getServer().getServerDirectory().toPath();
+            pendingWorldDir = e.getServer().getWorldPath(LevelResource.ROOT);
+        }
+    }
+
+    /** Le monde est ferme a ce stade : on peut le vider sans risque. */
+    @SubscribeEvent
+    public static void onServerStopped(ServerStoppedEvent e) {
+        if (wipeOnStop && pendingWorldDir != null && pendingServerDir != null) {
+            try {
+                WorldWiper.wipe(pendingServerDir, pendingWorldDir, Config.ARCHIVE_OLD_WORLD.get(), Config.PRESERVED_FOLDERS.get());
+                TeamRewind.LOGGER.info("[Team Rewind] Monde reinitialise ({}).", pendingWorldDir);
+            } catch (Exception ex) {
+                TeamRewind.LOGGER.error("[Team Rewind] ECHEC de la suppression du monde : {}", ex.toString());
+                // On retire les fichiers : le script de boucle s'arrete et tu vois l'erreur,
+                // au lieu de relancer l'ancien monde en attendant des joueurs qui ne viendront pas.
+                deleteQuietly(pendingServerDir.resolve(RESTART_FLAG));
+                deleteQuietly(pendingServerDir.resolve(EXPECTED_FILE));
+            }
+        }
+        wipeOnStop = false;
+        server = null;
+    }
+
+    private static void deleteQuietly(Path file) {
+        try {
+            Files.deleteIfExists(file);
+        } catch (IOException ignored) {
+            // rien de plus a faire
+        }
+    }
+
+    // =====================================================================================
+    //  Interception de la mort
+    // =====================================================================================
+
+    /**
+     * Point d'entree principal : on annule TOUTE mort de joueur (HIGHEST => avant les autres mods,
+     * y compris ton mod de synchro des PV qui pourrait tuer les autres joueurs).
+     */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onLivingDeath(LivingDeathEvent e) {
+        if (!(e.getEntity() instanceof ServerPlayer player) || player instanceof FakePlayer) return;
+
+        if (phase == RewindPhase.PLAYING) {
+            trigger(player, e.getSource());
+        }
+        e.setCanceled(true);
+        player.setHealth(player.getMaxHealth());
+    }
+
+    /** Hors PLAYING, personne ne prend de degats. */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onLivingAttack(LivingAttackEvent e) {
+        if (phase != RewindPhase.PLAYING && e.getEntity() instanceof ServerPlayer) {
+            e.setCanceled(true);
+        }
+    }
+
+    /** Gele tous les mobs (tout ce qui est LivingEntity sauf les joueurs) hors PLAYING. */
+    @SubscribeEvent
+    public static void onLivingTick(LivingEvent.LivingTickEvent e) {
+        if (phase == RewindPhase.PLAYING) return;
+        LivingEntity entity = e.getEntity();
+        if (entity.level().isClientSide() || entity instanceof Player) return;
+        e.setCanceled(true);
+    }
+
+    /**
+     * API publique : declenche la "mort de l'equipe". Si ton mod de synchro des PV fait mourir
+     * les joueurs par un autre moyen que LivingDeathEvent, appelle cette methode.
+     */
+    public static void trigger(ServerPlayer victim, @Nullable DamageSource source) {
+        if (server == null || phase != RewindPhase.PLAYING) return;
+
+        phase = RewindPhase.DEAD;
+        votes.clear();
+        deadTicks = 0;
+        lastVotes = -1;
+        lastNeeded = -1;
+
+        Component message = source != null
+                ? source.getLocalizedDeathMessage(victim)
+                : Component.translatable("teamrewind.death.unknown", victim.getDisplayName());
+
+        List<ServerPlayer> players = server.getPlayerList().getPlayers();
+        for (ServerPlayer p : players) {
+            freeze(p);
+        }
+
+        if (bossBar != null) bossBar.removeAllPlayers();
+        bossBar = new ServerBossEvent(
+                Component.translatable("teamrewind.bossbar.votes", 0, players.size()),
+                BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.PROGRESS);
+        bossBar.setProgress(0.0F);
+        for (ServerPlayer p : players) bossBar.addPlayer(p);
+
+        Net.CHANNEL.send(PacketDistributor.ALL.noArg(),
+                new Packets.TeamDeathMsg(victim.getUUID(), victim.getGameProfile().getName(), message));
+        server.getPlayerList().broadcastSystemMessage(message, false);
+        broadcastVotes(true);
+
+        TeamRewind.LOGGER.info("[Team Rewind] Equipe morte (victime : {}). En attente des votes.", victim.getGameProfile().getName());
+    }
+
+    private static void freeze(ServerPlayer p) {
+        GameType current = p.gameMode.getGameModeForPlayer();
+        if (current != GameType.SPECTATOR) previousModes.put(p.getUUID(), current);
+        p.setHealth(p.getMaxHealth());
+        p.setRemainingFireTicks(0);
+        p.removeAllEffects();
+        p.setGameMode(GameType.SPECTATOR);
+    }
+
+    // =====================================================================================
+    //  Tick serveur
+    // =====================================================================================
+
+    @SubscribeEvent
+    public static void onServerTick(TickEvent.ServerTickEvent e) {
+        if (e.phase != TickEvent.Phase.END || server == null) return;
+        List<ServerPlayer> players = server.getPlayerList().getPlayers();
+
+        switch (phase) {
+            case PLAYING -> {
+                // Filet de securite : un autre mod a mis les PV a 0 sans passer par die().
+                for (ServerPlayer p : players) {
+                    if (p.getHealth() <= 0.0F) {
+                        trigger(p, p.getLastDamageSource());
+                        break;
+                    }
+                }
+            }
+            case DEAD -> {
+                healAll(players);
+                deadTicks++;
+                if (deadTicks % 20 == 0) {
+                    broadcastVotes(false); // ne renvoie que si quelqu'un s'est (de)connecte entre-temps
+                    checkAllVoted();
+                }
+                int timeout = Config.VOTE_TIMEOUT_SECONDS.get();
+                if (phase == RewindPhase.DEAD && timeout > 0 && deadTicks >= timeout * 20) {
+                    startRestart();
+                }
+            }
+            case RESTARTING -> {
+                healAll(players);
+                if (restartTicks > 0 && restartTicks % 20 == 0) {
+                    int seconds = restartTicks / 20;
+                    if (bossBar != null) {
+                        bossBar.setName(Component.translatable("teamrewind.bossbar.restarting", seconds));
+                    }
+                    Net.CHANNEL.send(PacketDistributor.ALL.noArg(), new Packets.PhaseMsg(RewindPhase.RESTARTING, seconds));
+                }
+                if (--restartTicks <= 0) {
+                    doRestart();
+                }
+            }
+            case WAITING -> {
+                waitTicks++;
+                if (waitTicks % 20 == 0) {
+                    int present = broadcastWaiting(players);
+                    if (present >= expected.size() || waitTicks >= Config.WAIT_TIMEOUT_SECONDS.get() * 20) {
+                        release();
+                    }
+                }
+            }
+        }
+    }
+
+    private static void healAll(List<ServerPlayer> players) {
+        for (ServerPlayer p : players) {
+            if (p.getHealth() < p.getMaxHealth()) p.setHealth(p.getMaxHealth());
+        }
+    }
+
+    // =====================================================================================
+    //  Vote
+    // =====================================================================================
+
+    public static void castVote(ServerPlayer p) {
+        if (server == null || phase != RewindPhase.DEAD) {
+            p.sendSystemMessage(Component.translatable("teamrewind.chat.no_vote"));
+            return;
+        }
+        if (!votes.add(p.getUUID())) return;
+
+        List<ServerPlayer> players = server.getPlayerList().getPlayers();
+        server.getPlayerList().broadcastSystemMessage(
+                Component.translatable("teamrewind.chat.voted", p.getDisplayName(), countVotes(players), players.size()),
+                false);
+        broadcastVotes(true); // le joueur doit voir son propre vote confirme
+        checkAllVoted();
+    }
+
+    private static int countVotes(List<ServerPlayer> players) {
+        int n = 0;
+        for (ServerPlayer p : players) {
+            if (votes.contains(p.getUUID())) n++;
+        }
+        return n;
+    }
+
+    /** Envoie l'etat du vote a chaque joueur. Sans {@code force}, ne fait rien si le decompte n'a pas change. */
+    private static void broadcastVotes(boolean force) {
+        if (server == null) return;
+        List<ServerPlayer> players = server.getPlayerList().getPlayers();
+        int needed = players.size();
+        int count = countVotes(players);
+        if (!force && count == lastVotes && needed == lastNeeded) return;
+        lastVotes = count;
+        lastNeeded = needed;
+
+        if (bossBar != null && phase == RewindPhase.DEAD) {
+            bossBar.setName(Component.translatable("teamrewind.bossbar.votes", count, needed));
+            bossBar.setProgress(needed == 0 ? 0.0F : (float) count / needed);
+        }
+        for (ServerPlayer p : players) {
+            Net.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p),
+                    new Packets.VotesMsg(count, needed, votes.contains(p.getUUID())));
+        }
+    }
+
+    private static void checkAllVoted() {
+        if (server == null || phase != RewindPhase.DEAD) return;
+        List<ServerPlayer> players = server.getPlayerList().getPlayers();
+        if (players.isEmpty()) return;
+        for (ServerPlayer p : players) {
+            if (!votes.contains(p.getUUID())) return;
+        }
+        startRestart();
+    }
+
+    // =====================================================================================
+    //  Redemarrage
+    // =====================================================================================
+
+    private static void startRestart() {
+        if (server == null || phase == RewindPhase.RESTARTING) return;
+        phase = RewindPhase.RESTARTING;
+        int seconds = Config.RESTART_COUNTDOWN_SECONDS.get();
+        restartTicks = Math.max(1, seconds * 20);
+        if (bossBar != null) {
+            bossBar.setName(Component.translatable("teamrewind.bossbar.restarting", seconds));
+            bossBar.setProgress(1.0F);
+        }
+        Net.CHANNEL.send(PacketDistributor.ALL.noArg(), new Packets.PhaseMsg(RewindPhase.RESTARTING, seconds));
+    }
+
+    private static void doRestart() {
+        if (server == null) return;
+
+        if (!server.isDedicatedServer() || !Config.ENABLE_WORLD_RESET.get()) {
+            abort(Component.translatable("teamrewind.chat.reset_unavailable"));
+            return;
+        }
+
+        Path dir = server.getServerDirectory().toPath();
+        try {
+            Files.writeString(dir.resolve(RESTART_FLAG), "restart");
+        } catch (IOException ex) {
+            TeamRewind.LOGGER.error("[Team Rewind] Impossible d'ecrire {} : {}", RESTART_FLAG, ex.toString());
+            abort(Component.translatable("teamrewind.chat.reset_failed"));
+            return;
+        }
+
+        // Liste des joueurs a attendre dans le nouveau monde (facultatif : sans elle, le jeu demarre directement).
+        try {
+            StringBuilder sb = new StringBuilder();
+            for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+                sb.append(p.getUUID()).append('\n');
+            }
+            Files.writeString(dir.resolve(EXPECTED_FILE), sb.toString());
+        } catch (IOException ex) {
+            TeamRewind.LOGGER.warn("[Team Rewind] Impossible d'ecrire {} (pas d'attente des joueurs) : {}", EXPECTED_FILE, ex.toString());
+        }
+
+        wipeOnStop = true;
+        TeamRewind.LOGGER.info("[Team Rewind] Arret du serveur pour reinitialiser le monde...");
+        server.halt(false);
+    }
+
+    /**
+     * Annule tout et rend la main aux joueurs : reset impossible, /rewind abort,
+     * ou fin de la phase d'attente apres un reset.
+     */
+    public static void abort(@Nullable Component reason) {
+        if (server == null) return;
+        phase = RewindPhase.PLAYING;
+        votes.clear();
+        expected.clear();
+        waitTicks = 0;
+        lastVotes = -1;
+        lastNeeded = -1;
+        if (bossBar != null) {
+            bossBar.removeAllPlayers();
+            bossBar = null;
+        }
+        GameType fallback = server.getDefaultGameType();
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+            p.setGameMode(previousModes.getOrDefault(p.getUUID(), fallback));
+            if (reason != null) p.sendSystemMessage(reason);
+        }
+        previousModes.clear();
+        Net.CHANNEL.send(PacketDistributor.ALL.noArg(), new Packets.PhaseMsg(RewindPhase.PLAYING, 0));
+    }
+
+    // =====================================================================================
+    //  Attente des joueurs apres le reset
+    // =====================================================================================
+
+    /** Met a jour la barre et les clients ; renvoie le nombre de joueurs attendus deja reconnectes. */
+    private static int broadcastWaiting(List<ServerPlayer> players) {
+        int needed = expected.size();
+        int present = 0;
+        for (ServerPlayer p : players) {
+            if (expected.contains(p.getUUID())) present++;
+        }
+        if (bossBar != null) {
+            bossBar.setName(Component.translatable("teamrewind.bossbar.waiting", present, needed));
+            bossBar.setProgress(needed == 0 ? 1.0F : (float) present / needed);
+        }
+        for (ServerPlayer p : players) {
+            Net.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new Packets.VotesMsg(present, needed, false));
+        }
+        return present;
+    }
+
+    /** Tout le monde est la (ou delai ecoule) : tous les joueurs demarrent au meme instant. */
+    private static void release() {
+        if (server == null || phase != RewindPhase.WAITING) return;
+        TeamRewind.LOGGER.info("[Team Rewind] Depart de la partie.");
+        abort(null);
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+            p.connection.send(new ClientboundSetTitlesAnimationPacket(5, 40, 15));
+            p.connection.send(new ClientboundSetTitleTextPacket(Component.translatable("teamrewind.title.go")));
+            p.playNotifySound(SoundEvents.PLAYER_LEVELUP, SoundSource.MASTER, 1.0F, 1.0F);
+        }
+    }
+
+    // =====================================================================================
+    //  Connexions
+    // =====================================================================================
+
+    @SubscribeEvent
+    public static void onLogin(PlayerEvent.PlayerLoggedInEvent e) {
+        if (server == null || !(e.getEntity() instanceof ServerPlayer p) || p instanceof FakePlayer) return;
+        if (phase == RewindPhase.PLAYING) return;
+
+        // Arrive en plein replay / vote / attente : spectateur, barre, etat courant.
+        p.setGameMode(GameType.SPECTATOR);
+        if (bossBar != null) bossBar.addPlayer(p);
+        Net.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new Packets.PhaseMsg(phase, Math.max(0, restartTicks / 20)));
+
+        if (phase == RewindPhase.WAITING) {
+            int present = broadcastWaiting(server.getPlayerList().getPlayers());
+            if (present >= expected.size()) release(); // le dernier joueur attendu vient d'arriver
+        } else {
+            broadcastVotes(true);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onLogout(PlayerEvent.PlayerLoggedOutEvent e) {
+        if (!(e.getEntity() instanceof ServerPlayer p)) return;
+        votes.remove(p.getUUID());
+        if (bossBar != null) bossBar.removePlayer(p);
+        // Le recalcul "tout le monde a vote ?" se fait au prochain tick de DEAD (toutes les secondes).
+    }
+
+    // =====================================================================================
+    //  Commandes
+    // =====================================================================================
+
+    @SubscribeEvent
+    public static void onRegisterCommands(RegisterCommandsEvent e) {
+        e.getDispatcher().register(Commands.literal("rewind")
+                .then(Commands.literal("vote").executes(ctx -> {
+                    castVote(ctx.getSource().getPlayerOrException());
+                    return 1;
+                }))
+                .then(Commands.literal("test").requires(s -> s.hasPermission(2)).executes(ctx -> {
+                    ServerPlayer p = ctx.getSource().getPlayerOrException();
+                    trigger(p, p.level().damageSources().generic());
+                    return 1;
+                }))
+                .then(Commands.literal("force").requires(s -> s.hasPermission(2)).executes(ctx -> {
+                    if (phase == RewindPhase.DEAD) {
+                        startRestart();
+                    } else if (phase == RewindPhase.WAITING) {
+                        release();
+                    } else {
+                        ctx.getSource().sendFailure(Component.translatable("teamrewind.chat.no_vote"));
+                    }
+                    return 1;
+                }))
+                .then(Commands.literal("abort").requires(s -> s.hasPermission(2)).executes(ctx -> {
+                    abort(null);
+                    return 1;
+                })));
+    }
+}

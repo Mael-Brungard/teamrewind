@@ -1,0 +1,36 @@
+package fr.teamrewind.client;
+
+import fr.teamrewind.RewindPhase;
+import java.util.UUID;
+import net.minecraft.network.chat.CommonComponents;
+import net.minecraft.network.chat.Component;
+
+/** Etat cote client, alimente par les paquets du serveur. */
+public final class ClientState {
+    private ClientState() {}
+
+    public static RewindPhase phase = RewindPhase.PLAYING;
+    public static int votes;
+    public static int needed;
+    public static boolean voted;
+    public static int restartSeconds;
+
+    public static UUID victim;
+    public static String victimName = "";
+    public static Component deathMessage = CommonComponents.EMPTY;
+
+    public static void resetVotes() {
+        votes = 0;
+        needed = 0;
+        voted = false;
+    }
+
+    public static void reset() {
+        phase = RewindPhase.PLAYING;
+        restartSeconds = 0;
+        victim = null;
+        victimName = "";
+        deathMessage = CommonComponents.EMPTY;
+        resetVotes();
+    }
+}

@@ -1,0 +1,27 @@
+package fr.teamrewind.client;
+
+import fr.teamrewind.TeamRewind;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
+import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+/** Evenements du bus "mod" (cote client uniquement). */
+@Mod.EventBusSubscriber(modid = TeamRewind.MOD_ID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+public final class ClientSetup {
+    private ClientSetup() {}
+
+    @SubscribeEvent
+    public static void onRegisterKeys(RegisterKeyMappingsEvent e) {
+        e.register(Keys.VOTE);
+        e.register(Keys.REPLAY);
+        e.register(Keys.SLOWMO);
+        e.register(Keys.CAMERA);
+    }
+
+    @SubscribeEvent
+    public static void onRegisterOverlays(RegisterGuiOverlaysEvent e) {
+        e.registerAboveAll("hud", HudOverlay::render);
+    }
+}
