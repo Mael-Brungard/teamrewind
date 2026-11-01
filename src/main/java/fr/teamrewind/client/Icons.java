@@ -55,11 +55,11 @@ final class Icons {
 
     static List<Component> awardTip(String key) {
         return List.of(
-                Component.translatable("teamrewind.award." + key).withStyle(ChatFormatting.BOLD),
-                Component.translatable("teamrewind.award." + key + ".desc").withStyle(ChatFormatting.GRAY));
+                Tr.t("teamrewind.award." + key).withStyle(ChatFormatting.BOLD),
+                Tr.t("teamrewind.award." + key + ".desc").withStyle(ChatFormatting.GRAY));
     }
 
     static Component causeName(Cause c) {
-        return Component.translatable("teamrewind.cause." + c.key);
+        return Tr.t("teamrewind.cause." + c.key);
     }
 }

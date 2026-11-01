@@ -83,7 +83,7 @@ public final class ReplayScreen extends Screen {
     private int filterKeyW;
 
     public ReplayScreen() {
-        super(Component.translatable("teamrewind.ui.title"));
+        super(Tr.t("teamrewind.ui.title"));
     }
 
     @Override
@@ -240,7 +240,7 @@ public final class ReplayScreen extends Screen {
                 stampedFor = ClientState.deathAt;
                 UiSound.play(ModSounds.UI_STAMP, 1.0F, 0.9F);
             }
-            String text = Component.translatable(ClientState.victory ? "teamrewind.cinema.victory" : "teamrewind.cinema.pronounced").getString();
+            String text = Tr.t(ClientState.victory ? "teamrewind.cinema.victory" : "teamrewind.cinema.pronounced").getString();
             float finalScale = Mth.clamp((width - 60) / (float) (f.width(text) + 14), 1.0F, 2.4F);
             double slam = Math.max(0.0, 1.0 - (t - STAMP_AT) / 0.14);
             float scale = finalScale * (1.0F + (Fx.calm() ? 0.0F : (float) (2.0 * slam)));
@@ -264,7 +264,7 @@ public final class ReplayScreen extends Screen {
             g.drawCenteredString(f, epitaph, cx, ty + 52, Ui.alpha(tone, a));
         }
         if (t >= 0.8 && t < CINEMA_FADE) {
-            g.drawCenteredString(f, Component.translatable("teamrewind.cinema.skip"), cx, height - 22, Ui.alpha(Ui.MUTED, 0.55));
+            g.drawCenteredString(f, Tr.t("teamrewind.cinema.skip"), cx, height - 22, Ui.alpha(Ui.MUTED, 0.55));
         }
         Fx.noise(g, width, height, 0.10F * cover);
         Fx.scanlines(g, width, height, 0.18F * cover);
@@ -272,7 +272,7 @@ public final class ReplayScreen extends Screen {
 
     private static Component epitaph() {
         int n = Math.abs(ClientState.victimName.hashCode()) % (ClientState.victory ? 3 : 8);
-        return Component.translatable(ClientState.victory ? "teamrewind.epitaph.v." + n : "teamrewind.epitaph." + n);
+        return Tr.t(ClientState.victory ? "teamrewind.epitaph.v." + n : "teamrewind.epitaph." + n);
     }
 
     // ================================================================== filtres
@@ -286,7 +286,7 @@ public final class ReplayScreen extends Screen {
                 if (vhs) Fx.scanlines(g, width, height, 0.08F);
             }
             case NIGHT -> {
-                Fx.tint(g, width, height, 0x00FF55, 0.10F);
+                Fx.lift(g, width, height, 0.20F, 0.33F, 0.24F); // ecrase les noirs : marche aussi avec des shaders
                 Fx.vignette(g, width, height, 0.0F, 0.06F, 0.0F, 0.75F);
                 if (vhs) {
                     Fx.scanlines(g, width, height, 0.16F);
@@ -310,8 +310,8 @@ public final class ReplayScreen extends Screen {
         if (next == ReplayFilter.current) return;
         ReplayFilter.current = next;
         ReplayPlayer.refreshFilter();
-        filterToast = Component.translatable("teamrewind.toast.filter",
-                Component.translatable(next.nameKey()), Component.translatable(next.descKey()));
+        filterToast = Tr.t("teamrewind.toast.filter",
+                Tr.t(next.nameKey()), Tr.t(next.descKey()));
         filterToastUntil = System.nanoTime() + 3_500_000_000L;
         filterHintUntil = 0L;
         UiSound.play(ModSounds.UI_FILTER, 0.9F, UiSound.jitter(0.05F));
@@ -350,14 +350,14 @@ public final class ReplayScreen extends Screen {
             Ui.round(g, x, filterBarY, pillW, 18, 5, selected ? Fx.BLOOD : (over ? Ui.PANEL_HOVER : Ui.PANEL_HI));
             if (selected) g.fill(x + 4, filterBarY + 17, x + pillW - 4, filterBarY + 18, Fx.BLOOD_BRIGHT);
             else if (hint) g.fill(x + 4, filterBarY + 17, x + pillW - 4, filterBarY + 18, Ui.alpha(Fx.BLOOD_BRIGHT, 0.3 + 0.5 * pulse));
-            String label = f.plainSubstrByWidth(Component.translatable(all[i].nameKey()).getString(), pillW - 6);
+            String label = f.plainSubstrByWidth(Tr.t(all[i].nameKey()).getString(), pillW - 6);
             g.drawCenteredString(f, label, x + pillW / 2, filterBarY + 5, selected ? 0xFFFFF4E8 : (over ? Ui.TEXT : Ui.MUTED));
             if (over && !selected) {
-                this.filterTip = Component.translatable(all[i].descKey());
+                this.filterTip = Tr.t(all[i].descKey());
             }
         }
         if (hint) {
-            Component h = Component.translatable("teamrewind.ui.filter_hint", key);
+            Component h = Tr.t("teamrewind.ui.filter_hint", key);
             int hw = f.width(h);
             if (hw + 8 < width - 24) {
                 int hx = Mth.clamp(filterBarX + filterBarW / 2 - hw / 2, 8, width - hw - 8);
@@ -406,14 +406,14 @@ public final class ReplayScreen extends Screen {
             drawCandles(g);
         } else {
             Component status = ReplayClient.isLoading()
-                    ? Component.translatable("teamrewind.ui.loading", ReplayClient.loadPercent())
-                    : Component.translatable("teamrewind.ui.no_replay");
+                    ? Tr.t("teamrewind.ui.loading", ReplayClient.loadPercent())
+                    : Tr.t("teamrewind.ui.no_replay");
             g.drawCenteredString(f, status.copy().withStyle(ChatFormatting.GRAY), width / 2, panelY + 34, Ui.MUTED);
         }
         drawVote(g, f, mx, my);
         drawRestarting(g, f);
         drawCinema(g, f);
-        DirectorPopup.render(g, f, width, height, 12, 30, visibleRows() > 0 ? listX - 10 : width - 12, panelY - 56, false);
+        DirectorPopup.render(g, f, width, height, 12, 30, visibleRows() > 0 ? listX - 10 : width - 12, panelY - 56, false, false);
         Jumpscare.render(g, f, width, height);
         super.render(g, mx, my, partial);
         if (filterTip != null && !cinemaActive()) g.renderTooltip(f, f.split(filterTip, Math.max(120, Math.min(220, width / 2))), mx, my);
@@ -451,7 +451,7 @@ public final class ReplayScreen extends Screen {
 
         Fx.frame(g, x, y, w, h, 3);
         Fx.tomb(g, x + 10, y + 11, 12, 17, 0xFF6C6470, 0xFF3A343C, true);
-        Component title = Component.translatable(ClientState.victory ? "teamrewind.ui.title.victory" : "teamrewind.ui.title");
+        Component title = Tr.t(ClientState.victory ? "teamrewind.ui.title.victory" : "teamrewind.ui.title");
         Fx.glitch(g, f, title.getString(), x + 30, y + 10, 1.0F, ClientState.victory ? Ui.GOLD : Fx.BLOOD_BRIGHT, 0.35F);
         for (int i = 0; i < shown; i++) {
             g.drawString(f, lines.get(i), x + 30, y + 24 + i * 10, Ui.TEXT, false);
@@ -461,7 +461,7 @@ public final class ReplayScreen extends Screen {
         recapX = x;
         recapY = y + h + 6;
         recapW = w;
-        Component label = Component.translatable("teamrewind.ui.recap", Keys.STATS.getTranslatedKeyMessage());
+        Component label = Tr.t("teamrewind.ui.recap", Keys.STATS.getTranslatedKeyMessage());
         boolean hover = Ui.in(lastMx, lastMy, recapX, recapY, recapW, 18);
         Ui.round(g, recapX, recapY, recapW, 18, 5, hover ? Ui.PANEL_HOVER : Ui.PANEL);
         g.fill(recapX, recapY + 4, recapX + 2, recapY + 14, hover ? Fx.BLOOD_BRIGHT : Fx.BLOOD);
@@ -472,7 +472,7 @@ public final class ReplayScreen extends Screen {
     private void drawTargets(GuiGraphics g, Font f, int mx, int my) {
         int rows = visibleRows();
         if (rows == 0 || !ReplayClient.isReady()) return;
-        g.drawString(f, Component.translatable("teamrewind.ui.camera"), listX + 4, 14, Ui.MUTED, false);
+        g.drawString(f, Tr.t("teamrewind.ui.camera"), listX + 4, 14, Ui.MUTED, false);
 
         List<ReplayPlayer.Target> targets = ReplayPlayer.targets();
         for (int i = 0; i < rows; i++) {
@@ -547,9 +547,9 @@ public final class ReplayScreen extends Screen {
         int h = 18 + Math.max(1, rows.length) * 11 + 4;
         Ui.round(g, x, y, LOG_W, h, 5, Ui.PANEL);
         g.fill(x, y + 4, x + 2, y + h - 4, Fx.BLOOD);
-        g.drawString(f, Component.translatable("teamrewind.autopsy.title", ReplayPlayer.hits().size()), x + 7, y + 5, Ui.TEXT, false);
+        g.drawString(f, Tr.t("teamrewind.autopsy.title", ReplayPlayer.hits().size()), x + 7, y + 5, Ui.TEXT, false);
         if (rows.length == 0) {
-            g.drawString(f, Component.translatable("teamrewind.autopsy.none"), x + 7, y + 17, Ui.MUTED, false);
+            g.drawString(f, Tr.t("teamrewind.autopsy.none"), x + 7, y + 17, Ui.MUTED, false);
             return;
         }
         int last = ReplayPlayer.hits().size() - 1;
@@ -596,7 +596,7 @@ public final class ReplayScreen extends Screen {
 
     private void drawHint(GuiGraphics g, Font f) {
         if (!ReplayClient.isReady()) return;
-        Component hint = Component.translatable("teamrewind.ui.hint");
+        Component hint = Tr.t("teamrewind.ui.hint");
         if (f.width(hint) + 24 > width) return;
         g.drawString(f, hint, panelX, panelY - 12, Ui.MUTED, false);
     }
@@ -619,7 +619,7 @@ public final class ReplayScreen extends Screen {
         g.drawString(f, text, x, 14, blink ? Ui.TEXT : Ui.MUTED, true);
         if (ReplayFilter.current.highlightsThreats()) { // filtre "Menaces" : combien de monstres autour du joueur suivi
             int n = ReplayPlayer.threatCount(24.0);
-            Component threat = Component.translatable("teamrewind.threat.count", n);
+            Component threat = Tr.t("teamrewind.threat.count", n);
             int w = f.width(threat);
             if (freeR - freeL >= w + 8) {
                 g.drawString(f, threat, freeL + (freeR - freeL - w) / 2, 26, n > 0 ? Fx.BLOOD_BRIGHT : Ui.MUTED, true);
@@ -718,13 +718,13 @@ public final class ReplayScreen extends Screen {
         Component label;
         int border;
         if (phase == RewindPhase.RESTARTING) {
-            label = Component.translatable("teamrewind.ui.restarting", ClientState.restartSeconds);
+            label = Tr.t("teamrewind.ui.restarting", ClientState.restartSeconds);
             border = Ui.AMBER;
         } else if (ClientState.voted) {
-            label = Component.translatable("teamrewind.ui.voted");
+            label = Tr.t("teamrewind.ui.voted");
             border = Ui.GREEN;
         } else {
-            label = Component.translatable("teamrewind.ui.vote", Keys.VOTE.getTranslatedKeyMessage());
+            label = Tr.t("teamrewind.ui.vote", Keys.VOTE.getTranslatedKeyMessage());
             border = canVote && !hover ? Ui.shade(Fx.BLOOD_BRIGHT, -0.35 + 0.35 * Fx.pulse(1.4)) : Fx.BLOOD_BRIGHT;
         }
 
@@ -762,7 +762,7 @@ public final class ReplayScreen extends Screen {
         int cx = width / 2;
         int top = height / 2 - (int) (4 * scale) - 10;
         Fx.glitchCentered(g, f, String.valueOf(s), cx, top, scale, Fx.BLOOD_BRIGHT, 0.4F + 0.6F * k);
-        Fx.glitchCentered(g, f, Component.translatable("teamrewind.ui.world_closing").getString(), cx,
+        Fx.glitchCentered(g, f, Tr.t("teamrewind.ui.world_closing").getString(), cx,
                 top + (int) (8 * scale) + 14, 1.5F, Ui.TEXT, 0.5F + 0.5F * k);
     }
 

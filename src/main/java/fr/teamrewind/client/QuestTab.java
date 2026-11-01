@@ -33,8 +33,8 @@ final class QuestTab extends StatsTab {
         RunRecord r = ClientStats.current != null ? ClientStats.current : ClientStats.last();
         if (r == null || !Quest.tracked(r)) {
             message(g, f, bx, by, bw, bh,
-                    Component.translatable("teamrewind.quest.tab.none"),
-                    Component.translatable("teamrewind.quest.tab.none_hint"));
+                    Tr.t("teamrewind.quest.tab.none"),
+                    Tr.t("teamrewind.quest.tab.none_hint"));
             return;
         }
         boolean live = r == ClientStats.current;
@@ -43,15 +43,15 @@ final class QuestTab extends StatsTab {
 
         // ---- en-tête : titre, avancée, barre de points avec un repère par acte
         Icons.item(g, DRAGON, bx + 2, by - 1, 1.0F);
-        Component title = Component.translatable(r.victory ? "teamrewind.quest.tab.title_win" : "teamrewind.quest.tab.title")
+        Component title = Tr.t(r.victory ? "teamrewind.quest.tab.title_win" : "teamrewind.quest.tab.title")
                 .withStyle(ChatFormatting.BOLD);
         g.drawString(f, title, bx + 24, by + 2, r.victory ? Ui.GOLD : Ui.TEXT, false);
-        Component sub = Component.translatable(live ? "teamrewind.quest.tab.live" : "teamrewind.quest.tab.run", r.number);
+        Component sub = Tr.t(live ? "teamrewind.quest.tab.live" : "teamrewind.quest.tab.run", r.number);
         g.drawString(f, sub, bx + 24, by + 13, Ui.MUTED, false);
 
-        String count = Component.translatable("teamrewind.quest.tab.count", done, Quest.VALUES.length, points).getString();
+        String count = Tr.t("teamrewind.quest.tab.count", done, Quest.VALUES.length, points).getString();
         g.drawString(f, count, bx + bw - f.width(count), by + 2, Ui.GOLD, false);
-        String score = Component.translatable("teamrewind.quest.tab.score", Scoring.hp(Quest.score(r)),
+        String score = Tr.t("teamrewind.quest.tab.score", Scoring.hp(Quest.score(r)),
                 Scoring.hp(r.score), Scoring.liveGrade(r, r.score)).getString();
         if (f.width(score) + f.width(title) + 40 < bw) {
             g.drawString(f, score, bx + bw - f.width(score), by + 13, Ui.MUTED, false);
@@ -116,16 +116,16 @@ final class QuestTab extends StatsTab {
         // nom + détail
         int textX = bx + 38;
         int textW = Math.max(30, right - colW - textX);
-        Component name = Component.translatable(q.nameKey());
+        Component name = Tr.t(q.nameKey());
         if (isNext) name = name.copy().withStyle(ChatFormatting.BOLD);
         g.drawString(f, f.plainSubstrByWidth(name.getString(), textW), textX, ry + 4, done || isNext ? Ui.TEXT : Ui.MUTED, false);
         String detail;
         if (done) {
             String who = nameOf(r, r.questBy[q.ordinal()]);
-            detail = Component.translatable("teamrewind.quest.row.done", who).getString();
-            if (Quest.pace(r, q) >= 0.999) detail += "  " + Component.translatable("teamrewind.quest.row.onpace").getString();
+            detail = Tr.t("teamrewind.quest.row.done", who).getString();
+            if (Quest.pace(r, q) >= 0.999) detail += "  " + Tr.t("teamrewind.quest.row.onpace").getString();
         } else {
-            detail = Component.translatable(q.hintKey()).getString();
+            detail = Tr.t(q.hintKey()).getString();
         }
         g.drawString(f, f.plainSubstrByWidth(detail, textW), textX, ry + 14, done ? Ui.MUTED : (isNext ? Ui.TEXT : Ui.MUTED), false);
         if (hover && f.width(detail) > textW) {

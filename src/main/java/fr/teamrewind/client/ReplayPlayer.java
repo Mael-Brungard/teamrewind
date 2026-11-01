@@ -17,8 +17,6 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.util.Mth;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Enemy;
@@ -67,8 +65,6 @@ public final class ReplayPlayer {
     private static final Map<Integer, Ghost> GHOSTS = new HashMap<>();
     private static final List<Target> TARGETS = new ArrayList<>();
     private static final List<Hit> HITS = new ArrayList<>();
-    /** On a donne la vision nocturne au joueur local (pour le filtre "Nuit") : c'est a nous de la retirer. */
-    private static boolean nightVisionOwned;
 
     private static List<ReplayData.Frame> frames = List.of();
     private static ClientLevel playLevel;
@@ -123,7 +119,6 @@ public final class ReplayPlayer {
         }
         GHOSTS.clear();
         snap = true;
-        syncNightVision(mc);
     }
 
     @Nullable
@@ -182,7 +177,6 @@ public final class ReplayPlayer {
         lastFocus = new Vec3(ClientState.deathX, ClientState.deathY + 1.0, ClientState.deathZ);
         buildTargets();
         buildHits();
-        syncNightVision(mc);
         chooseInitialTarget(mc);
 
         apply(mc, ReplayClient.position());
@@ -194,7 +188,6 @@ public final class ReplayPlayer {
         OrbitCamera.stop();
         Minecraft mc = Minecraft.getInstance();
         active = false;
-        syncNightVision(mc);
         ClientLevel level = mc.level;
         if (level != null && level == playLevel) {
             for (Ghost g : GHOSTS.values()) {
@@ -222,7 +215,6 @@ public final class ReplayPlayer {
             snap = true;
         }
         if (ReplayClient.consumeJump()) snap = true;
-        syncNightVision(mc);
         apply(mc, ReplayClient.position());
     }
 
@@ -432,22 +424,6 @@ public final class ReplayPlayer {
             }
         }
         g.glow = on;
-    }
-
-    /** Filtre "Nuit" : une vraie vision nocturne locale (jamais envoyee au serveur) tant que le replay est a l'ecran. */
-    private static void syncNightVision(Minecraft mc) {
-        if (mc.player == null) {
-            nightVisionOwned = false;
-            return;
-        }
-        boolean want = active && ReplayFilter.current.brightens();
-        if (want && !nightVisionOwned && !mc.player.hasEffect(MobEffects.NIGHT_VISION)) {
-            mc.player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, MobEffectInstance.INFINITE_DURATION, 0, false, false, false));
-            nightVisionOwned = true;
-        } else if (!want && nightVisionOwned) {
-            mc.player.removeEffect(MobEffects.NIGHT_VISION);
-            nightVisionOwned = false;
-        }
     }
 
     private static void removeGhost(ClientLevel level, Ghost g) {

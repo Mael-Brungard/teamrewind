@@ -27,7 +27,6 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import fr.teamrewind.ModSounds;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.BossEvent;
@@ -680,6 +679,27 @@ public final class RewindServer {
                     abort(null);
                     return 1;
                 }))
+                .then(Commands.literal("story")
+                        .executes(ctx -> {
+                            if (!DirectorBrain.story(ctx.getSource().getPlayerOrException())) {
+                                ctx.getSource().sendFailure(Component.translatable("teamrewind.director.cmd.disabled"));
+                                return 0;
+                            }
+                            return 1;
+                        })
+                        .then(Commands.literal("all").requires(s -> s.hasPermission(2)).executes(ctx -> {
+                            int n = DirectorBrain.storyAll();
+                            if (n == 0) {
+                                ctx.getSource().sendFailure(Component.translatable("teamrewind.director.cmd.disabled"));
+                                return 0;
+                            }
+                            ctx.getSource().sendSuccess(() -> Component.translatable("teamrewind.director.cmd.story_all", n), true);
+                            return n;
+                        }))
+                        .then(Commands.literal("stop").executes(ctx -> {
+                            DirectorBrain.stopStory(ctx.getSource().getPlayerOrException());
+                            return 1;
+                        })))
                 .then(Commands.literal("director")
                         .then(Commands.literal("skip").executes(ctx -> {
                             DirectorBrain.skipTutorial(ctx.getSource().getPlayerOrException());
@@ -694,7 +714,7 @@ public final class RewindServer {
                                     DirectorBrain.test(ctx.getSource().getPlayerOrException(), -1);
                                     return 1;
                                 })
-                                .then(Commands.argument("chapter", IntegerArgumentType.integer(0, 9)).executes(ctx -> {
+                                .then(Commands.argument("chapter", IntegerArgumentType.integer(0, 7)).executes(ctx -> {
                                     DirectorBrain.test(ctx.getSource().getPlayerOrException(),
                                             IntegerArgumentType.getInteger(ctx, "chapter"));
                                     return 1;
@@ -715,6 +735,17 @@ public final class RewindServer {
                                             IntegerArgumentType.getInteger(ctx, "step") - 1);
                                     return 1;
                                 }))))
+                .then(Commands.literal("resetall").requires(s -> s.hasPermission(3))
+                        .executes(ctx -> {
+                            ctx.getSource().sendFailure(Component.translatable("teamrewind.chat.resetall_warn"));
+                            return 0;
+                        })
+                        .then(Commands.literal("confirm").executes(ctx -> {
+                            RunTracker.resetAll(ctx.getSource().getServer());
+                            ctx.getSource().sendSuccess(() -> Component.translatable("teamrewind.chat.resetall_done"), true);
+                            DirectorBrain.startOver(); // l'histoire recommence : progression effacee, visite guidee pour tous
+                            return 1;
+                        })))
                 .then(Commands.literal("resetstats").requires(s -> s.hasPermission(3)).executes(ctx -> {
                     RunTracker.clearHistory(ctx.getSource().getServer());
                     ctx.getSource().sendSuccess(() -> Component.translatable("teamrewind.chat.stats_reset"), true);

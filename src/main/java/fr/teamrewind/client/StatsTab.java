@@ -120,7 +120,7 @@ abstract class StatsTab {
             any = true;
             lines.add(coloured(Cause.VALUES[i], causes[i]));
         }
-        if (!any) lines.add(Component.translatable("teamrewind.stats.no_damage"));
+        if (!any) lines.add(Tr.t("teamrewind.stats.no_damage"));
         return lines;
     }
 

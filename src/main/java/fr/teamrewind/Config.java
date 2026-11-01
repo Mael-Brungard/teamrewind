@@ -11,6 +11,8 @@ public final class Config {
 
     // ---- Client (config/teamrewind-client.toml) ----
     public static final ForgeConfigSpec.BooleanValue SHOW_HUD;
+    public static final ForgeConfigSpec.ConfigValue<String> HUD_STYLE;
+    public static final ForgeConfigSpec.ConfigValue<String> LANGUAGE;
     public static final ForgeConfigSpec.DoubleValue UI_VOLUME;
     public static final ForgeConfigSpec.DoubleValue AMBIENCE_VOLUME;
     public static final ForgeConfigSpec.DoubleValue HEARTBEAT_VOLUME;
@@ -185,18 +187,19 @@ public final class Config {
 
         common.push("director");
         DIRECTOR_ENABLED = common
-                .comment("Le Directeur : un docteur fou qui s'adresse aux joueurs dans une fenetre pixel-art.",
-                        "Il raconte le mod comme une histoire d'horreur (tutoriel), puis se moque de l'equipe quand elle souffre.",
-                        "false = il ne dit plus rien du tout.")
+                .comment("Le Directeur : un docteur fou qui s'adresse aux joueurs dans une petite bulle pixel-art.",
+                        "Il est discret : il n'intervient que pour une nouveaute ou pour se moquer d'une erreur.",
+                        "/rewind story lance sa visite guidee du mod (a la demande). false = il ne dit plus rien du tout.")
                 .define("enableDirector", true);
         DIRECTOR_TUTORIAL = common
-                .comment("Le tutoriel en chapitres (vie partagee, soins, registre, replay, vote...). Chaque joueur avance a son rythme,",
-                        "sa progression est gardee dans teamrewind/director.json (elle survit aux resets du monde).",
-                        "Un joueur peut l'arreter avec /rewind director skip, ou le revoir avec /rewind director again.")
+                .comment("Les astuces de decouverte (accueil, regle des soins, premier replay, vote, renaissance) : une seule fois par joueur,",
+                        "gardees dans teamrewind/director.json (elles survivent aux resets du monde).",
+                        "Un joueur peut les couper avec /rewind director skip, ou les revoir avec /rewind director again.",
+                        "La visite guidee /rewind story marche meme si c'est desactive.")
                 .define("tutorial", true);
         DIRECTOR_ROASTS = common
-                .comment("Les piques : quand la vie est basse, apres un gros coup, un tir ami, un jalon de survie,",
-                        "et la critique du tableau des scores a la mort de l'equipe.")
+                .comment("Les piques : quand la vie est basse, apres un gros coup ou un tir ami,",
+                        "et la critique de la run a la mort de l'equipe.")
                 .define("roasts", true);
         DIRECTOR_FREQUENCY = common
                 .comment("1 = rare (il se tait le plus souvent), 2 = normal, 3 = bavard.",
@@ -204,10 +207,10 @@ public final class Config {
                 .defineInRange("frequency", 2, 1, 3);
         DIRECTOR_GAP_SECONDS = common
                 .comment("Delai minimum (secondes) entre deux piques pour toute l'equipe.")
-                .defineInRange("roastGapSeconds", 150, 30, 3600);
+                .defineInRange("roastGapSeconds", 240, 30, 3600);
         DIRECTOR_MAX_ROASTS = common
-                .comment("Nombre maximum de piques pendant une run (hors tutoriel et critique de fin de run).")
-                .defineInRange("maxRoastsPerRun", 8, 0, 100);
+                .comment("Nombre maximum de piques pendant une run (hors astuces, actes de la quete et critique de fin de run).")
+                .defineInRange("maxRoastsPerRun", 5, 0, 100);
         common.pop();
 
         common.push("stats");
@@ -239,9 +242,20 @@ public final class Config {
         SHOW_HUD = client
                 .comment("Affiche le suivi de run (temps, PV perdus, notes) en haut a gauche pendant la partie.")
                 .define("showHud", true);
+        HUD_STYLE = client
+                .comment("Aspect du suivi de run : \"minimal\" (defaut) = une petite ligne discrete (temps, PV perdus, note) et",
+                        "l'objectif en cours ; \"full\" = le panneau complet avec une ligne par joueur.")
+                .define("hudStyle", "minimal", o -> o instanceof String s
+                        && (s.equalsIgnoreCase("minimal") || s.equalsIgnoreCase("full")));
         SHOW_QUEST = client
                 .comment("Affiche sous le suivi de run l'objectif en cours (la quete du Dragon) et les etapes deja franchies.")
                 .define("showQuest", true);
+        LANGUAGE = client
+                .comment("Langue des textes du mod (interface, Directeur, messages) : \"fr\" = francais (defaut), \"en\" = anglais,",
+                        "\"auto\" = suit la langue du jeu (francais ou anglais ; anglais pour toute autre langue).",
+                        "Les noms des touches dans Options > Controles suivent toujours la langue du jeu.")
+                .define("language", "fr", o -> o instanceof String s
+                        && (s.equalsIgnoreCase("fr") || s.equalsIgnoreCase("en") || s.equalsIgnoreCase("auto")));
         client.push("audio");
         UI_VOLUME = client
                 .comment("Volume des sons d'interface (clics, survol, tampon, cloche...). 0 = muet.")

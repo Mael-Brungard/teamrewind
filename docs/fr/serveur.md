@@ -22,7 +22,7 @@ Ce dépôt contient le **code source** ; le `.jar` s'obtient en compilant. Dans 
 
 1. Créez un dépôt GitHub (gratuit, privé si vous voulez) et envoyez-y **tout le contenu du dossier**, y compris le dossier caché `.github`.
 2. Ouvrez l'onglet **Actions** : le workflow « Build du mod » se lance tout seul (sinon *Run workflow*).
-3. Quand il est vert, ouvrez l'exécution et téléchargez l'artefact **teamrewind-jar** : un zip qui contient `teamrewind-0.6.0.jar`.
+3. Quand il est vert, ouvrez l'exécution et téléchargez l'artefact **teamrewind-jar** : un zip qui contient `teamrewind-0.6.2.jar`.
 4. Workflow rouge ? Ouvrez le journal et copiez l'erreur de compilation.
 
 ### Option B : sur votre PC
@@ -33,7 +33,7 @@ Prérequis : **JDK 17** (ForgeGradle 6 n'est garanti qu'avec Java 17 ; si vous a
 ./gradlew build            (Windows : gradlew.bat build)
 ```
 
-Le mod est dans `build/libs/teamrewind-0.6.0.jar`. Pour développer : `./gradlew genEclipseRuns` ou `genIntellijRuns`, puis ouvrez le dossier dans votre IDE.
+Le mod est dans `build/libs/teamrewind-0.6.2.jar`. Pour développer : `./gradlew genEclipseRuns` ou `genIntellijRuns`, puis ouvrez le dossier dans votre IDE.
 
 ---
 
@@ -43,7 +43,7 @@ Le mod est dans `build/libs/teamrewind-0.6.0.jar`. Pour développer : `./gradlew
 2. Dans `server.properties`, laissez `level-seed=` **vide** (une seed fixée donnerait le même monde à chaque reset). `level-name` doit rester le nom du dossier du monde (`world` par défaut).
 3. **Serveur sur votre machine** : copiez `scripts/start-loop.sh` (Linux) ou `scripts/start-loop.bat` (Windows) à la racine du serveur, ouvrez-le, mettez votre version de Forge dans `FORGE=`, et **lancez le serveur avec ce script** : il relance le serveur quand le mod a demandé un reset.
 4. Premier démarrage : le mod crée `config/teamrewind-common.toml` ; les valeurs par défaut conviennent pour jouer. Voir [Configuration](configuration.md).
-5. Testez : `/rewind test` (opérateur) simule la mort de l'équipe ; votez ; vérifiez que le serveur redémarre sur un monde neuf. Pensez à `/rewind resetstats` ensuite pour effacer cette fausse run.
+5. Testez : `/rewind test` (opérateur) simule la mort de l'équipe ; votez ; vérifiez que le serveur redémarre sur un monde neuf. Pensez à `/rewind resetall confirm` ensuite (ou `/rewind resetstats` pour seulement l'historique) pour effacer cette fausse run.
 
 ### Hébergeur avec panel (Pterodactyl, Oragon Cloud…)
 

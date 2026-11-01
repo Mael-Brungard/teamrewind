@@ -37,8 +37,8 @@ final class LiveTab extends StatsTab {
         RunRecord r = ClientStats.current;
         if (r == null) {
             message(g, f, bx, by, bw, bh,
-                    Component.translatable("teamrewind.stats.no_run"),
-                    Component.translatable("teamrewind.stats.no_run_hint"));
+                    Tr.t("teamrewind.stats.no_run"),
+                    Tr.t("teamrewind.stats.no_run_hint"));
             return;
         }
 
@@ -54,7 +54,7 @@ final class LiveTab extends StatsTab {
 
         // --- vie partagée : le texte d'abord, les coeurs seulement s'il reste de la place
         int y = by + 46;
-        Component sharedLabel = Component.translatable("teamrewind.stats.shared_hp");
+        Component sharedLabel = Tr.t("teamrewind.stats.shared_hp");
         g.drawString(f, sharedLabel, bx, y + 1, Ui.MUTED, false);
         String hp = Scoring.hp(r.hp) + " / " + Scoring.hp(r.hpMax);
         int hpX = bx + f.width(sharedLabel) + 8;
@@ -101,7 +101,7 @@ final class LiveTab extends StatsTab {
         }
         int tx = x + 32;
         int avail = Math.max(10, x + w - 6 - tx);
-        g.drawString(f, f.plainSubstrByWidth(Component.translatable(labelKey).getString(), avail), tx, y + 7, Ui.MUTED, false);
+        g.drawString(f, f.plainSubstrByWidth(Tr.t(labelKey).getString(), avail), tx, y + 7, Ui.MUTED, false);
         if (f.width(value) * 1.5F <= avail) {
             Ui.text(g, f, value, tx, y + 18, 1.5F, color);
         } else {
@@ -112,7 +112,7 @@ final class LiveTab extends StatsTab {
     // ------------------------------------------------------------------ lignes joueurs
 
     private static String fullLine(PlayerStats p) {
-        return Component.translatable("teamrewind.stats.line", p.kills, p.blocks, Scoring.hp(p.healed)).getString();
+        return Tr.t("teamrewind.stats.line", p.kills, p.blocks, Scoring.hp(p.healed)).getString();
     }
 
     /**
@@ -167,7 +167,7 @@ final class LiveTab extends StatsTab {
         String full = fullLine(p);
         String sub = full;
         if (f.width(sub) > c.textW()) {
-            sub = Component.translatable("teamrewind.stats.line_short", p.kills, p.blocks).getString();
+            sub = Tr.t("teamrewind.stats.line_short", p.kills, p.blocks).getString();
         }
         g.drawString(f, f.plainSubstrByWidth(p.name, c.textW()), c.textX(), ry + 3, Ui.TEXT, false);
         g.drawString(f, f.plainSubstrByWidth(sub, c.textW()), c.textX(), ry + 13, Ui.MUTED, false);
@@ -192,7 +192,7 @@ final class LiveTab extends StatsTab {
         }
         int zoneX = c.numRight() - c.numW();
         if (hover && Ui.in(mx, my, zoneX, ry + 4, c.zoneRight() - zoneX, ROW - 10)) {
-            tip = causeTip(Component.translatable("teamrewind.stats.damage_sources", p.name), p.causes);
+            tip = causeTip(Tr.t("teamrewind.stats.damage_sources", p.name), p.causes);
         }
     }
 

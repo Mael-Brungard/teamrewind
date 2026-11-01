@@ -11,7 +11,6 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -43,7 +42,9 @@ public final class HudOverlay {
         // Le Directeur : les ecrans de replay et de statistiques le dessinent eux-memes, par-dessus leur fond.
         if (!mc.options.hideGui && !mc.options.renderDebug
                 && !(mc.screen instanceof ReplayScreen) && !(mc.screen instanceof StatsScreen)) {
-            DirectorPopup.render(g, mc.font, w, h, 8, 40, w - 8, h - 64, true);
+            // petite bulle en haut a droite, sous les icones d'effets de potion s'il y en a
+            int top = mc.player != null && !mc.player.getActiveEffects().isEmpty() ? 56 : 8;
+            DirectorPopup.render(g, mc.font, w, h, 8, top, w - 6, h - 64, true, true);
         }
     }
 
@@ -52,6 +53,10 @@ public final class HudOverlay {
     private static void renderRun(GuiGraphics g, Minecraft mc, Font font) {
         RunRecord r = ClientStats.current;
         if (r == null || !Config.SHOW_HUD.get() || mc.options.hideGui || mc.options.renderDebug) return;
+        if (!"full".equalsIgnoreCase(Config.HUD_STYLE.get())) {
+            renderMinimal(g, font, r);
+            return;
+        }
 
         List<PlayerStats> ranking = ClientStats.ranking();
         int rows = Math.min(ranking.size(), 8);
@@ -65,7 +70,7 @@ public final class HudOverlay {
 
         // Ligne 1 : crane + numéro de run + temps
         Fx.pixels(g, Fx.SKULL, x + 8, y + 4, 1, 0xFFD8CFC0, 0xFF1A0E10, 0);
-        g.drawString(font, Component.translatable("teamrewind.stats.run", r.number).withStyle(ChatFormatting.BOLD),
+        g.drawString(font, Tr.t("teamrewind.stats.run", r.number).withStyle(ChatFormatting.BOLD),
                 x + 22, y + 5, Ui.TEXT, false);
         String time = Scoring.time((int) ClientStats.liveTicks());
         g.drawString(font, time, x + WIDTH - 6 - font.width(time), y + 5, Ui.MUTED, false);
@@ -100,6 +105,64 @@ public final class HudOverlay {
     }
 
     /**
+     * Le suivi de run par defaut : discret. Une ligne (temps, PV perdus, note) et, dessous, l'acte de la quete en cours.
+     * Texte reduit, fond leger, aucune decoration. Le detail par joueur est dans les statistiques (touche H) ;
+     * l'ancien panneau complet reste disponible avec {@code hudStyle = "full"}.
+     */
+    private static void renderMinimal(GuiGraphics g, Font font, RunRecord r) {
+        final float s = 0.75F;
+        final int x = 4;
+        final int y = 4;
+
+        String time = Scoring.time((int) ClientStats.liveTicks());
+        String lost = Scoring.lost(r.totalTaken());
+        String grade = Scoring.liveGrade(r, r.score);
+        boolean hurt = r.totalTaken() >= 0.05F;
+
+        // ligne 1, en unites "virtuelles" (avant reduction) : temps · coeur + PV perdus · note
+        int tW = font.width(time);
+        int lW = font.width(lost);
+        int gW = font.width(grade);
+        int line1 = tW + 8 + 9 + 2 + lW + 8 + gW;
+
+        // ligne 2 : l'acte en cours (si la quete est suivie)
+        String quest = null;
+        String count = "";
+        if (Config.SHOW_QUEST.get() && Quest.tracked(r)) {
+            Quest next = Quest.next(r);
+            quest = next == null
+                    ? Tr.t("teamrewind.quest.hud.complete").getString()
+                    : next.roman() + " · " + Tr.t(next.nameKey()).getString();
+            count = Quest.doneCount(r) + "/" + Quest.VALUES.length;
+            quest = font.plainSubstrByWidth(quest, 120);
+        }
+        int line2 = quest == null ? 0 : font.width(quest) + 8 + font.width(count);
+        int boxW = Math.max(line1, line2) + 10;
+        int boxH = quest == null ? 13 : 24;
+
+        var pose = g.pose();
+        pose.pushPose();
+        pose.translate(x, y, 0.0F);
+        pose.scale(s, s, 1.0F);
+        Ui.round(g, 0, 0, boxW, boxH, 3, 0x66000000);
+        int cx = 5;
+        g.drawString(font, time, cx, 3, 0xFFD8CFC0, false);
+        cx += tW + 8;
+        Ui.heart(g, cx, 2, 2);
+        cx += 11;
+        g.drawString(font, lost, cx, 3, hurt ? Fx.BLOOD_BRIGHT : Ui.MUTED, false);
+        cx += lW + 8;
+        g.drawString(font, grade, cx, 3, Scoring.color(grade), false);
+        if (quest != null) {
+            g.drawString(font, quest, 5, 14, Ui.MUTED, false);
+            g.drawString(font, count, boxW - 5 - font.width(count), 14, 0xFFB8963A, false);
+        }
+        pose.popPose();
+
+        renderPopups(g, font, x + (int) (boxW * s) + 6, y);
+    }
+
+    /**
      * L'objectif en cours (la quete du Dragon) : l'acte a accomplir, comment, et les neuf actes en pastilles.
      * C'est ce que le Directeur appelle « le seul but » : la note de la run en depend.
      */
@@ -108,7 +171,7 @@ public final class HudOverlay {
         Quest next = Quest.next(r);
         int done = Quest.doneCount(r);
         List<FormattedCharSequence> hint = next == null
-                ? List.of() : font.split(Component.translatable(next.hintKey()), WIDTH - 12);
+                ? List.of() : font.split(Tr.t(next.hintKey()), WIDTH - 12);
         int lines = Math.min(2, hint.size());
         int height = 38 + lines * 10;
 
@@ -116,13 +179,13 @@ public final class HudOverlay {
         g.fill(x, y + 5, x + 2, y + height - 5, r.victory ? Ui.GOLD : Fx.BLOOD_BRIGHT);
 
         Icons.item(g, DRAGON_HEAD, x + 5, y + 3, 0.6F);
-        g.drawString(font, Component.translatable("teamrewind.quest.hud.title"), x + 18, y + 5, Ui.GOLD, false);
+        g.drawString(font, Tr.t("teamrewind.quest.hud.title"), x + 18, y + 5, Ui.GOLD, false);
         String count = done + "/" + Quest.VALUES.length;
         g.drawString(font, count, x + WIDTH - 6 - font.width(count), y + 5, Ui.MUTED, false);
 
         String name = next == null
-                ? Component.translatable("teamrewind.quest.hud.complete").getString()
-                : next.roman() + " · " + Component.translatable(next.nameKey()).getString();
+                ? Tr.t("teamrewind.quest.hud.complete").getString()
+                : next.roman() + " · " + Tr.t(next.nameKey()).getString();
         g.drawString(font, font.plainSubstrByWidth(name, WIDTH - 12), x + 6, y + 17, Ui.TEXT, false);
         for (int i = 0; i < lines; i++) {
             g.drawString(font, hint.get(i), x + 6, y + 28 + i * 10, Ui.MUTED, false);
@@ -174,7 +237,7 @@ public final class HudOverlay {
         int lid = Fx.calm() ? 0 : (int) (Fx.smoothNoise(Fx.now() * 0.7, 4) * 2.0F);
         Fx.pixels(g, Fx.EYE, x + 12, y + 13 + lid, 1, 0xFF2A1014, 0xFFFF3A3A, 0xFFE8C65A);
         Fx.pixels(g, Fx.EYE, x + cardW - 23, y + 13 + lid, 1, 0xFF2A1014, 0xFFFF3A3A, 0xFFE8C65A);
-        Fx.glitchCentered(g, font, Component.translatable("teamrewind.hud.waiting").getString(),
+        Fx.glitchCentered(g, font, Tr.t("teamrewind.hud.waiting").getString(),
                 w / 2, y + 12, 1.2F, Ui.GOLD, 0.35F);
 
         // une bougie par joueur attendu, allumée à mesure qu'ils arrivent
@@ -186,7 +249,7 @@ public final class HudOverlay {
         }
 
         g.drawCenteredString(font,
-                Component.translatable("teamrewind.hud.players", ClientState.votes, ClientState.needed),
+                Tr.t("teamrewind.hud.players", ClientState.votes, ClientState.needed),
                 w / 2, y + cardH - 16, Ui.MUTED);
     }
 }

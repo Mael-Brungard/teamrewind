@@ -1,14 +1,22 @@
 package fr.teamrewind.client;
 
+import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.BufferUploader;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.math.Axis;
 import fr.teamrewind.Config;
 import fr.teamrewind.TeamRewind;
 import java.util.function.IntUnaryOperator;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import org.joml.Matrix4f;
 
 /**
  * Boite a outils de l'horreur : gouttes de sang, bruit de camescope, vignette, texte qui glitche, runes,
@@ -121,6 +129,30 @@ final class Fx {
     static void tint(GuiGraphics g, int w, int h, int rgb, float alpha) {
         if (alpha <= 0.004F) return;
         g.fill(0, 0, w, h, Ui.alpha(0xFF000000 | (rgb & 0xFFFFFF), alpha));
+    }
+
+    /**
+     * Eclaircit les zones sombres de l'image sans toucher aux claires (melange "ecran" : dst + src * (1 - dst)).
+     * C'est un simple calque dessine PAR-DESSUS l'image du monde : il marche donc avec ou sans shaders, contrairement
+     * a la potion de vision nocturne que beaucoup de packs de shaders ignorent ou rendent bizarre.
+     */
+    static void lift(GuiGraphics g, int w, int h, float r, float gr, float b) {
+        g.flush(); // ce qui a deja ete dessine passe avant
+        Matrix4f m = g.pose().last().pose();
+        int ri = Math.max(0, Math.min(255, (int) (r * 255.0F)));
+        int gi = Math.max(0, Math.min(255, (int) (gr * 255.0F)));
+        int bi = Math.max(0, Math.min(255, (int) (b * 255.0F)));
+        RenderSystem.enableBlend();
+        RenderSystem.blendFunc(GlStateManager.SourceFactor.ONE_MINUS_DST_COLOR, GlStateManager.DestFactor.ONE);
+        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        BufferBuilder buf = Tesselator.getInstance().getBuilder();
+        buf.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        buf.vertex(m, 0.0F, (float) h, 0.0F).color(ri, gi, bi, 255).endVertex();
+        buf.vertex(m, (float) w, (float) h, 0.0F).color(ri, gi, bi, 255).endVertex();
+        buf.vertex(m, (float) w, 0.0F, 0.0F).color(ri, gi, bi, 255).endVertex();
+        buf.vertex(m, 0.0F, 0.0F, 0.0F).color(ri, gi, bi, 255).endVertex();
+        BufferUploader.drawWithShader(buf.end());
+        RenderSystem.defaultBlendFunc();
     }
 
     /** Bande de "tracking" de cassette qui descend l'ecran, avec decalage et neige. */

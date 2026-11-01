@@ -13,7 +13,6 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.Style;
@@ -37,13 +36,17 @@ final class DirectorPopup {
     private static final int RAGE = Packets.DirectorMsg.MOOD_RAGE;
     private static final int GLEE = Packets.DirectorMsg.MOOD_GLEE;
 
-    private static final long APPEAR_NS = 450_000_000L;
-    private static final long LEAVE_NS = 380_000_000L;
-    private static final long GAP_NS = 500_000_000L;
+    private static final long APPEAR_NS = 320_000_000L;
+    private static final long LEAVE_NS = 260_000_000L;
+    private static final long GAP_NS = 350_000_000L;
     private static final long LAUGH_NS = 1_000_000_000L;
     private static final long MOUTH_NS = 150_000_000L;
     private static final int MAX_QUEUE = 3;
-    private static final int MAX_LINES = 8;
+    private static final int MAX_LINES = 5;
+    /** Largeur maximale de la bulle, en pixels d'interface : elle reste petite pour ne pas gener la partie. */
+    private static final int MAX_WIDTH = 232;
+    /** Hauteur de l'en-tete (nom du docteur). */
+    private static final int HEAD = 13;
 
     private static final IntUnaryOperator PAL = c -> DirectorArt.color((char) c);
     private static final IntUnaryOperator GHOST_RED = c -> 0x59FF2A3A;
@@ -75,7 +78,7 @@ final class DirectorPopup {
         }
 
         long holdNs() {
-            return Math.max(2_400_000_000L, text.length() * 58_000_000L);
+            return Math.max(1_800_000_000L, text.length() * 40_000_000L);
         }
 
         long totalNs() {
@@ -117,6 +120,10 @@ final class DirectorPopup {
     // ------------------------------------------------------------------ entree
 
     static void push(Packets.DirectorMsg msg) {
+        if (msg.lines().isEmpty()) { // message vide : le serveur demande le silence (histoire interrompue)
+            clear();
+            return;
+        }
         List<Beat> beats = new ArrayList<>();
         for (Packets.DirectorMsg.Line line : msg.lines()) {
             Beat b = resolve(line);
@@ -155,7 +162,7 @@ final class DirectorPopup {
     private static Beat resolve(Packets.DirectorMsg.Line line) {
         String base = line.key();
         int n = 0;
-        while (n < 64 && I18n.exists(base + "." + n)) n++;
+        while (n < 64 && Tr.has(base + "." + n)) n++;
         String key = base;
         if (n > 0) {
             int idx = Math.floorMod(line.variant(), n);
@@ -168,10 +175,10 @@ final class DirectorPopup {
         for (int i = 0; i < args.length; i++) {
             String a = line.args().get(i);
             if (a.startsWith("@key:")) args[i] = Component.keybind(a.substring(5)).getString();
-            else if (a.startsWith("@lang:")) args[i] = I18n.get(a.substring(6));
+            else if (a.startsWith("@lang:")) args[i] = Tr.get(a.substring(6));
             else args[i] = a;
         }
-        String text = I18n.get(key, args);
+        String text = Tr.get(key, args);
         int mood = Math.max(0, Math.min(3, line.mood()));
         if (text.length() >= 3 && text.charAt(0) == '[' && text.charAt(2) == ']') {
             switch (Character.toLowerCase(text.charAt(1))) {
@@ -191,7 +198,7 @@ final class DirectorPopup {
         Minecraft mc = Minecraft.getInstance();
         if (mc.gui == null) return;
         Component line = Component.empty()
-                .append(Component.translatable("teamrewind.director.name").withStyle(ChatFormatting.DARK_RED, ChatFormatting.BOLD))
+                .append(Tr.t("teamrewind.director.name").withStyle(ChatFormatting.DARK_RED, ChatFormatting.BOLD))
                 .append(Component.literal(" » ").withStyle(ChatFormatting.DARK_GRAY))
                 .append(Component.literal(b.text).withStyle(s -> s.withItalic(true).withColor(0xC9B8B8)));
         mc.gui.getChat().addMessage(line);
@@ -248,34 +255,34 @@ final class DirectorPopup {
     // ------------------------------------------------------------------ rendu
 
     /**
-     * Dessine la fenetre dans la zone donnee.
+     * Dessine la bulle dans la zone donnee : petite, translucide, sans rien capter (on joue pendant qu'il parle).
      *
-     * @param right true : collee a droite de la zone et centree en hauteur (en jeu) ;
-     *              false : collee a gauche et en bas de la zone (ecrans de replay)
+     * @param right true : collee a droite de la zone ; false : collee a gauche
+     * @param top   true : en haut de la zone ; false : en bas
      */
-    static void render(GuiGraphics g, Font f, int w, int h, int l, int t, int r, int b, boolean right) {
+    static void render(GuiGraphics g, Font f, int w, int h, int l, int t, int r, int b, boolean right, boolean top) {
         long now = System.nanoTime();
         if (!update(now) || cur == null) return;
         Speech sp = cur;
         Beat bt = sp.beats.get(Math.min(beat, sp.beats.size() - 1));
 
         int areaW = r - l;
-        int bs = areaW >= 340 ? 3 : 2;
-        int monW = DirectorArt.W * bs + 6;
-        int monH = DirectorArt.H * bs + 6;
-        int pw = Math.min(areaW, bs == 3 ? 336 : 262);
-        int textX = 6 + monW + 8;
-        int textW = pw - textX - 8;
-        if (textW < 70) return; // trop etroit : il parle quand meme (chat), mais on ne dessine rien
+        int bs = 1; // le portrait garde sa taille d'origine : 24 x 30
+        int monW = DirectorArt.W * bs + 4;
+        int monH = DirectorArt.H * bs + 4;
+        int pw = Math.min(areaW, MAX_WIDTH);
+        int textX = 4 + monW + 6;
+        int textW = pw - textX - 6;
+        if (textW < 60) return; // trop etroit : il parle quand meme (chat), mais on ne dessine rien
 
-        int maxLines = 4;
+        int maxLines = 2;
         for (Beat x : sp.beats) {
             wrap(x, f, textW);
             maxLines = Math.max(maxLines, Math.min(MAX_LINES, x.lines.size()));
         }
-        int ph = Math.max(monH + 26, 14 + maxLines * 10 + 22);
+        int ph = Math.max(monH + 8, HEAD + maxLines * 10 + 5);
         int x0 = right ? r - pw : l;
-        int y0 = right ? t + Math.max(0, (b - t - ph) / 2) : Math.max(t, b - ph);
+        int y0 = top ? t : Math.max(t, b - ph);
         boxX = x0;
         boxY = y0;
         boxW = pw;
@@ -295,11 +302,11 @@ final class DirectorPopup {
         boolean typing = now >= beatAt && now - beatAt < bt.typeNs();
         boolean calm = Fx.calm();
         int frame = (int) (Fx.now() * 30.0);
-        if (bt.mood == RAGE && typing && !calm) { // il tremble de rage
-            x0 += (int) ((Fx.rnd(frame * 3 + 1) - 0.5F) * 3.0F);
-            y0 += (int) ((Fx.rnd(frame * 5 + 2) - 0.5F) * 3.0F);
+        if (bt.mood == RAGE && typing && !calm) { // il tremble de rage, un peu
+            x0 += (int) ((Fx.rnd(frame * 3 + 1) - 0.5F) * 2.0F);
+            y0 += (int) ((Fx.rnd(frame * 5 + 2) - 0.5F) * 2.0F);
         }
-        drawBody(g, f, sp, bt, x0, y0, pw, ph, bs, monW, monH, textX, textW, now, frame);
+        drawBody(g, f, bt, x0, y0, pw, ph, bs, monW, monH, textX, now, frame);
 
         if (!calm && o2 < 0.4) { // la ligne blanche du tube cathodique
             g.fill(cx - vw / 2, cy - 1, cx + (vw + 1) / 2, cy + 1, Ui.alpha(0xFFEAF2FF, 0.9 * (1.0 - o2)));
@@ -315,58 +322,46 @@ final class DirectorPopup {
         b.wrapWidth = textW;
     }
 
-    private static void drawBody(GuiGraphics g, Font f, Speech sp, Beat bt, int x0, int y0, int pw, int ph, int bs,
-                                 int monW, int monH, int textX, int textW, long now, int frame) {
+    private static void drawBody(GuiGraphics g, Font f, Beat bt, int x0, int y0, int pw, int ph, int bs,
+                                 int monW, int monH, int textX, long now, int frame) {
         boolean calm = Fx.calm();
         boolean rage = bt.mood == RAGE;
 
-        // ---- cadre et bandeau
-        Fx.frame(g, x0, y0, pw, ph, 3 + Math.max(0, sp.chapter));
-        if (rage && !calm) {
-            Fx.border(g, x0, y0, x0 + pw, y0 + ph, 1, Ui.alpha(Fx.BLOOD_BRIGHT, 0.35 + 0.5 * Fx.pulse(0.45)));
-        }
-        g.fill(x0 + 5, y0 + 4, x0 + pw - 5, y0 + 15, 0xFF14090C);
+        // ---- fond leger (on voit la partie a travers) et filet de sang sur le cote
+        Ui.round(g, x0, y0, pw, ph, 4, 0xB00B0508);
+        int accent = rage && !calm ? Ui.alpha(Fx.BLOOD_BRIGHT, 0.55 + 0.45 * Fx.pulse(0.45)) : Ui.alpha(Fx.BLOOD, 0.85);
+        g.fill(x0 + 1, y0 + 4, x0 + 3, y0 + ph - 4, accent);
+
+        // ---- en-tete : voyant d'enregistrement, nom du docteur
+        int tx = x0 + textX;
         boolean rec = calm || (now / 600_000_000L) % 2 == 0;
-        if (rec) g.fill(x0 + 8, y0 + 7, x0 + 12, y0 + 11, Fx.BLOOD_BRIGHT);
-        Component name = Component.translatable("teamrewind.director.name").withStyle(ChatFormatting.BOLD);
-        g.drawString(f, name, x0 + 16, y0 + 5, Fx.BLOOD_BRIGHT, false);
-        Component tag = sp.chapter >= 0
-                ? Component.translatable("teamrewind.director.chapter." + sp.chapter)
-                : Component.translatable("teamrewind.director.tag");
-        int tagMax = pw - 16 - f.width(name) - 22;
-        String tagText = f.plainSubstrByWidth(tag.getString(), Math.max(0, tagMax));
-        g.drawString(f, tagText, x0 + pw - 9 - f.width(tagText), y0 + 5, Ui.MUTED, false);
-        // le sang du cadre recoule par-dessus le bandeau (memes gouttes que Fx.frame, redessinees au premier plan)
-        Fx.drips(g, x0 + 12, y0 + 1, pw - 24, 3 + Math.max(0, sp.chapter), Ui.alpha(Fx.BLOOD, 0.9), 11);
+        if (rec) g.fill(tx, y0 + 5, tx + 3, y0 + 8, Fx.BLOOD_BRIGHT);
+        Component name = Tr.t("teamrewind.director.name").withStyle(ChatFormatting.BOLD);
+        g.drawString(f, name, tx + 7, y0 + 3, Fx.BLOOD_BRIGHT, false);
 
         // ---- moniteur
-        int mx = x0 + 6;
-        int my = y0 + 18;
+        int mx = x0 + 5;
+        int my = y0 + (ph - monH) / 2;
         g.fill(mx, my, mx + monW, my + monH, 0xFF050407);
         g.fillGradient(mx + 1, my + 1, mx + monW - 1, my + monH - 1, 0xFF2A0A10, 0xFF050407);
 
         boolean laughing = now < laughUntil;
         boolean speaking = now - lastBlipAt < MOUTH_NS && leaveAt == 0L;
-        int bobX = 0;
         int bobY = 0;
         if (!calm) {
-            if (laughing) {
-                bobY = (now / 70_000_000L) % 2 == 0 ? 1 : -1;
-                bobX = (now / 110_000_000L) % 2 == 0 ? 1 : 0;
-            } else if (speaking) {
-                bobY = (int) Math.round(Math.sin(Fx.now() * 14.0) * 0.6);
-            }
+            if (laughing) bobY = (now / 70_000_000L) % 2 == 0 ? 1 : 0;
+            else if (speaking) bobY = (int) Math.round(Math.sin(Fx.now() * 14.0) * 0.5);
         }
-        int px = mx + 3 + bobX;
-        int py = my + 3 + bobY;
+        int px = mx + 2;
+        int py = my + 2 + bobY;
 
         // dechirure du signal de temps en temps (et en continu quand il hurle)
         IntUnaryOperator shear = null;
-        boolean glitch = !calm && ((Fx.now() % 4.7) < 0.14 || (rage && typing(bt, now) && Fx.rnd(frame) > 0.8F));
+        boolean glitch = !calm && ((Fx.now() % 6.3) < 0.12 || (rage && typing(bt, now) && Fx.rnd(frame) > 0.85F));
         if (glitch) {
             int band = (int) (Fx.rnd(frame * 7 + 3) * 22.0F);
             int dir = Fx.rnd(frame * 11 + 1) > 0.5F ? 1 : -1;
-            shear = row -> row >= band && row < band + 5 ? dir * (1 + (row & 1)) : 0;
+            shear = row -> row >= band && row < band + 5 ? dir : 0;
             Fx.paint(g, DirectorArt.BASE, px - 1, py, bs, GHOST_RED, shear, 1.0);
             Fx.paint(g, DirectorArt.BASE, px + 1, py, bs, GHOST_CYAN, shear, 1.0);
         }
@@ -386,25 +381,16 @@ final class DirectorPopup {
         int mouth = 0;
         if (laughing) mouth = 2 - (int) ((now / 90_000_000L) % 2);
         else if (speaking) mouth = rage ? (blips % 3 == 0 ? 1 : 2) : 1 + (blips & 1);
-        Fx.paint(g, DirectorArt.MOUTH[mouth], px, py + 0, bs, PAL, shear, 1.0);
+        Fx.paint(g, DirectorArt.MOUTH[mouth], px, py, bs, PAL, shear, 1.0);
 
         if (rage) g.fill(mx + 1, my + 1, mx + monW - 1, my + monH - 1, Ui.alpha(0xFFFF0000, 0.10 + 0.10 * Fx.pulse(0.5)));
         for (int yy = my + 1; yy < my + monH - 1; yy += 2) { // lignes de balayage
             g.fill(mx + 1, yy, mx + monW - 1, yy + 1, 0x30000000);
         }
-        if (glitch || (!calm && Fx.rnd(frame * 3 + 9) > 0.93F)) { // neige
-            for (int i = 0; i < 12; i++) {
-                int sx = mx + 1 + (int) (Fx.rnd(frame * 17 + i) * (monW - 3));
-                int sy = my + 1 + (int) (Fx.rnd(frame * 29 + i * 3) * (monH - 3));
-                g.fill(sx, sy, sx + 2, sy + 1, 0x80C8C8C8);
-            }
-        }
         Fx.border(g, mx, my, mx + monW, my + monH, 1, 0xFF3A3A30);
-        g.fill(mx + 3, my + monH - 4, mx + 5, my + monH - 3, 0xFF4CAF50); // petit voyant du moniteur
 
         // ---- texte : il s'ecrit lettre par lettre
-        int tx = x0 + textX;
-        int ty = y0 + 20;
+        int ty = y0 + HEAD + 2;
         int color = switch (bt.mood) {
             case RAGE -> 0xFFFF6A6A;
             case GLEE -> 0xFFE8C65A;
@@ -433,21 +419,9 @@ final class DirectorPopup {
             lastText = part;
             shown += s.length();
         }
-        if (lastLine >= 0 && (calm || (now / 450_000_000L) % 2 == 0)) { // curseur
+        if (lastLine >= 0 && frac < 1.0 && (calm || (now / 450_000_000L) % 2 == 0)) { // curseur, seulement pendant l'ecriture
             int cxp = tx + f.width(lastText) + 1;
-            g.fill(cxp, ty + lastLine * 10, cxp + 5, ty + lastLine * 10 + 8, Ui.alpha(color, 0.75));
-        }
-
-        // ---- electrocardiogramme : il s'emballe quand il s'enerve
-        int ey = y0 + ph - 10;
-        double speed = rage ? 2.2 : laughing ? 1.6 : 0.8;
-        int ecg = Ui.alpha(Fx.BLOOD, 0.85);
-        for (int i = 0; i < textW; i += 2) {
-            double p = (((Fx.now() * speed - i * 0.012) % 1.0) + 1.0) % 1.0;
-            int dy = p < 0.04 ? -5 : p < 0.07 ? 3 : p < 0.11 ? -1 : 0;
-            int a = Math.min(dy, 0);
-            int bb = Math.max(dy, 0);
-            g.fill(tx + i, ey + a, tx + i + 2, ey + bb + 1, ecg);
+            g.fill(cxp, ty + lastLine * 10, cxp + 4, ty + lastLine * 10 + 8, Ui.alpha(color, 0.7));
         }
     }
 

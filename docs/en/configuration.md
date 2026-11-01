@@ -74,12 +74,14 @@ The first scare never comes in the first minute of a run, and never the same one
 
 | Option | Default | Effect |
 |---|---|---|
-| `enableDirector` | `true` | `false` = he says nothing at all. |
-| `tutorial` | `true` | The 10-chapter tutorial. |
-| `roasts` | `true` | Roasts, quest commentary and the end-of-run critique. |
+| `enableDirector` | `true` | `false` = he says nothing at all (not even the guided tour). |
+| `tutorial` | `true` | The discovery tips (welcome, healing rule, first replay, vote, rebirth), once per player. The `/rewind story` guided tour works even when this is off. |
+| `roasts` | `true` | Roasts (low health, big hit, friendly fire, stalling), quest commentary and the end-of-run critique. |
 | `frequency` | `2` (1–3) | `1` rare, `2` normal, `3` chatty: chance for an event to trigger a roast. |
-| `roastGapSeconds` | `150` (30–3600) | Minimum delay between two roasts for the whole team. |
-| `maxRoastsPerRun` | `8` (0–100) | Cap of roasts per run (excluding the tutorial, act comments and end-of-run critique). |
+| `roastGapSeconds` | `240` (30–3600) | Minimum delay between two roasts for the whole team. |
+| `maxRoastsPerRun` | `5` (0–100) | Cap of roasts per run (excluding tips, act comments and the end-of-run critique). |
+
+> These are the values of a fresh configuration: an existing `teamrewind-common.toml` keeps the old ones (150 s and 8 roasts in 0.6.0). Edit them by hand if you want a more discreet Director.
 
 ### `[stats]`
 
@@ -103,7 +105,9 @@ The first scare never comes in the first minute of a run, and never the same one
 | Section | Option | Default | Effect |
 |---|---|---|---|
 | *(root)* | `showHud` | `true` | Run tracker at the top left (the `G` key toggles it). |
-| *(root)* | `showQuest` | `true` | Current-objective panel (the Dragon quest) under the run tracker. |
+| *(root)* | `hudStyle` | `"minimal"` | `"minimal"` = one small discreet line (time, HP lost, grade) plus the current act; `"full"` = the old complete panel with one row per player. |
+| *(root)* | `showQuest` | `true` | Shows the current objective (the Dragon quest) under the run tracker. |
+| *(root)* | `language` | `"fr"` | Language of the mod's texts: `"fr"` (default), `"en"`, or `"auto"` to follow the game language (English for any language other than French). Minecraft's own text (item names, key names) stays in the game language. |
 | `[audio]` | `uiVolume` | `1.0` (0–2) | UI sounds (`0` = mute). |
 | `[audio]` | `ambienceVolume` | `0.45` (0–1) | Dread drone of the replay and stats (`0` = none). |
 | `[audio]` | `heartbeatVolume` | `0.8` (0–1) | Heartbeat when health is low (`0` = none). |
@@ -126,15 +130,19 @@ The first scare never comes in the first minute of a run, and never the same one
 |---|---|---|
 | `/rewind vote` | everyone | Vote to restart. |
 | `/rewind quest` | everyone | Shows quest progress in the chat (cleared acts, times, who; remaining acts and hints). |
-| `/rewind director skip` | everyone | Ends the Director's tutorial for yourself. |
-| `/rewind director again` | everyone | The Director restarts his story from the beginning, for yourself. |
+| `/rewind story` | everyone | Starts the Director's **guided tour**: the concept and basics of the mod (≈ 2 min). |
+| `/rewind story stop` | everyone | Shuts the Director up right now. |
+| `/rewind director skip` | everyone | Turns off the Director's tips for yourself. |
+| `/rewind director again` | everyone | Brings his tips back (welcome, healing, replay, vote, rebirth), for yourself. |
 | `/rewind test` | op (level 2) | Simulates the team's death, to test without dying. |
 | `/rewind force` | op (level 2) | Forces the restart (an AFK player blocking the vote) or the start (waiting for a player). |
 | `/rewind abort` | op (level 2) | Cancels replay / vote / wait and gives the game back to the players. |
 | `/rewind quest complete <1-9>` | op (level 2) | Manually validates a quest act (test, or an undetected act), credited to the operator who types the command. Validating act IX ends the run as a victory. |
-| `/rewind director test [0-9]` | op (level 2) | Plays a Director chapter right now (without touching progress) or, with no number, a random roast. |
+| `/rewind story all` | op (level 2) | Starts the guided tour for the whole team. |
+| `/rewind director test [0-7]` | op (level 2) | Plays a tip right now (0 welcome, 2 healing, 5 replay, 6 vote, 7 rebirth) without touching progress or, with any other number or none, a random roast. |
 | `/rewind resetstats` | op (level 3) | Erases the whole run history (useful after your tests). |
-| `/rewind director reset` | op (level 3) | Everyone restarts the Director's story. |
+| `/rewind resetall confirm` | op (level 3) | **Complete reset**: erases every past run, restarts the current run at number 1 (fresh stats, quest and health bar), erases the Director's progress and restarts the guided tour for everyone. Irreversible; the world and inventories are untouched. Without `confirm` the command only prints a warning. |
+| `/rewind director reset` | op (level 3) | Erases only the Director's progress (everyone gets their tips back). |
 
 ## Keys
 
@@ -160,7 +168,7 @@ All his lines are in the language files (`assets/teamrewind/lang/fr_fr.json`, `e
 - Each line is a **list of variants**: `key.0`, `key.1`, `key.2`… The mod picks one at random without repeating the last. Just add `key.N` with the next number. Numbers must follow without gaps.
 - The text starts with a **mood tag** that sets the face and voice: `[c]` cold, `[m]` mocking, `[r]` furious, `[g]` delighted.
 - `%1$s`, `%2$s`… are replaced by values (player name, time, grade…). To write a literal `%`, double it: `%%`.
-- Key families: `ch0.1.0` to `ch9.3.0` (tutorial), `quest.<act>.N` (one comment per cleared act: `iron`, `diamond`, `nether`, `fortress`, `blaze`, `eye`, `stronghold`, `end`, `dragon`), `quest.next.N` and `quest.stall.N`, `roast.*` (roasts), `roast.end.*` (end-of-run critique, including `victory`, `q0`–`q3`).
+- Key families: `ch0`, `ch2a`, `ch2b`, `ch5`, `ch6`, `ch7` (tips), `story.*` (the guided tour: one sentence per key, in the order `intro`, `concept`, `health`, `heal.a`/`heal.b`, `quest`, `score`, `hud`, `scares`, `death`, `filters`, `vote`, `reborn`, `outro`), `quest.<act>.N` (the story step at each cleared act, and `quest.<act>.slow.N` when the team was too slow: `iron`, `diamond`, `nether`, `fortress`, `blaze`, `eye`, `stronghold`, `end`, `dragon`), `quest.next.N` and `quest.stall.N`, `roast.*` (roasts), `roast.end.*` (end-of-run critique, including `victory`, `q0`–`q3`).
 - Quest names and hints are in `teamrewind.quest.<act>` and `teamrewind.quest.<act>.hint`.
 - The portrait comes from `tools/gen_director_art.py` (24 × 30 pixels, 3 mouths).
 

@@ -29,6 +29,22 @@ Check `enableWorldReset = true`, that the `world` folder (name = `level-name`) c
 ### New worlds always have the same seed
 Leave `level-seed=` **empty** in `server.properties`.
 
+### How do I start over from zero, with all default settings?
+Stop the server (Pterodactyl: **Stop**), then in the file manager, at the server root, delete:
+
+| Delete | Effect |
+|---|---|
+| `config/teamrewind-common.toml` | all **server** settings: the file is recreated with default values at the next start |
+| the `teamrewind/` folder | run history (`history.json`), the current run (`current.json`) and the Director's progress (`director.json`) |
+| the world folder (`world` by default, the value of `level-name` in `server.properties`) | the world itself: a fresh one is generated |
+| `restart.flag`, `rewind-expected.txt`, `rewind-archive/` | possible leftovers of a reset (they may not exist) |
+
+Each player also deletes **`config/teamrewind-client.toml`** in their Minecraft instance folder (display, language, volumes, effects); for keys, *Options > Controls > Reset*.
+
+**Do not delete**: `mods/`, `ops.json`, `whitelist.json`, `server.properties` (keep `level-seed=` empty).
+
+**Without deleting anything**: `/rewind resetall confirm` erases every run and the Director's progress and restarts at number 1, but keeps your config files (and the world).
+
 ### What is kept after a reset?
 Statistics and history (`teamrewind/`), the Director's progress, your mods, configs, ops and whitelist, plus the world's `datapacks/` and `serverconfig/`. Everything else in the world (blocks, inventories, advancements…) is erased.
 
@@ -55,7 +71,7 @@ During the first 4 minutes, while no act is cleared, it is too early to judge.
 A large part of the grade (60 % for the team, 50 % for a player) comes from **progress toward the Dragon**. A very short run, or one that doesn't advance, stays low whatever the conduct. See [how the grade works](player.md#grades-and-awards).
 
 ### My old runs have odd grades?
-Runs from before 0.6 keep their old formula (conduct only). They are flagged "no quest" in the Quest tab. `/rewind resetstats` starts from zero.
+Runs from before 0.6 keep their old formula (conduct only). They are flagged "no quest" in the Quest tab. `/rewind resetstats` erases the history; `/rewind resetall confirm` really starts from zero (history, current run, Director progress) and restarts the guided tour.
 
 ---
 
@@ -83,8 +99,14 @@ They glow if they were **recorded** (within `recordRadius` blocks of a player) a
 ### The heartbeat and red screen last too long
 They fade by themselves about 4 seconds after a hit. Set `lowHealthEffectSeconds` (0 = never turn on) or disable `lowHealthEffects`. `heartbeatVolume = 0` mutes the sound.
 
-### The Director talks too much / I don't want the pop-up
-`/rewind director skip` (ends the tutorial for you). Server side: `[director] frequency = 1`, `roasts = false`, `tutorial = false` or `enableDirector = false`. Client side: `popup = false` (chat only), `voiceVolume = 0`.
+### The Director talks too much / I don't want the bubble
+Since 0.6.1 he is already discreet: something new or a mistake, never more than one roast every 4 minutes (5 per run). To silence him: `/rewind director skip` (ends his tips for you), or server side `[director] frequency = 1`, `roasts = false`, `tutorial = false`, `enableDirector = false`. Client side: `popup = false` (chat only), `voiceVolume = 0`. A `teamrewind-common.toml` created before 0.6.1 keeps the old settings (150 s, 8 roasts): edit `roastGapSeconds` and `maxRoastsPerRun`.
+
+### How do I hear the explanation of the mod again?
+`/rewind story`: the Director tells the concept and basics in two minutes. `/rewind story stop` interrupts him. An operator can start it for everyone with `/rewind story all`.
+
+### The Night filter doesn't work with my shaders
+Since 0.6.1 it no longer uses the potion effect (which shader packs ignore): the mod brightens the replay picture itself, with or without shaders.
 
 ### The scares bother me
 `[horror] enableScares = false`, or `scareIntensity = 1`. Client side, `reduceFlashing = true` removes flashes, shake and jumpscares. No scare deals damage.
@@ -109,7 +131,7 @@ Death is intercepted at the highest priority. A mod that sets health to 0 withou
 If the Dragon is replaced by another entity, act IX isn't triggered by its death: use the vanilla advancement `end/kill_dragon` if the pack keeps it, or `/rewind quest complete 9`.
 
 ### Languages
-French and English. Any other language shows English.
+French (default) and English. The client option `language` chooses: `fr`, `en`, or `auto` to follow the game language (any language other than French then shows English). Texts the server sends to the chat follow this choice too, but not Minecraft's own sentences (item names, death messages, key names).
 
 ---
 
@@ -117,13 +139,14 @@ French and English. Any other language shows English.
 
 The project is built by the provided GitHub workflow. It was written without access to Forge's and Mojang's servers: the Java syntax is checked, but some calls depend on the exact 1.20.1 signatures. If an error appears, copy it: these places are the most likely to need a one-line adjustment.
 
-- `client/ReplayPlayer.java`, `client/GhostPlayer.java`: `ClientLevel#putNonPlayerEntity`, `RemotePlayer#getPlayerInfo`, `LivingEntity#lerpTo` / `lerpHeadTo`, overriding `isSpectator()` / `isCreative()` (full body), `MobEffectInstance.INFINITE_DURATION` (Night filter), `SynchedEntityData.DataValue` (monster outline of the Threats filter).
+- `client/ReplayPlayer.java`, `client/GhostPlayer.java`: `ClientLevel#putNonPlayerEntity`, `RemotePlayer#getPlayerInfo`, `LivingEntity#lerpTo` / `lerpHeadTo`, overriding `isSpectator()` / `isCreative()` (full body), `SynchedEntityData.DataValue` (monster outline of the Threats filter).
 - `client/OrbitCamera.java`: `Marker` as camera entity, `Options#setCameraType`.
-- `client/Ui.java`, `client/Icons.java`, `client/Fx.java`: `PlayerInfo#getSkinLocation`, `GuiGraphics#blit` (11 parameters), `GuiGraphics#setColor`, scaled `GuiGraphics#renderItem`, `Axis.ZP`.
+- `client/Ui.java`, `client/Icons.java`, `client/Fx.java`: `PlayerInfo#getSkinLocation`, `GuiGraphics#blit` (11 parameters), `GuiGraphics#setColor`, scaled `GuiGraphics#renderItem`, `Axis.ZP`, and the Night filter veil (`Fx#lift`: `RenderSystem#blendFunc(ONE_MINUS_DST_COLOR, ONE)`, `Tesselator`, `BufferUploader#drawWithShader`).
 - `client/ReplayScreen.java`: `GuiGraphics#renderTooltip(Font, List<FormattedCharSequence>, int, int)`.
 - `client/UiSound.java`: `AbstractTickableSoundInstance`, `SimpleSoundInstance#forUI`.
 - `client/HorrorFx.java`: `ViewportEvent.ComputeCameraAngles`.
-- `client/DirectorPopup.java`: `GuiGraphics#enableScissor`, `StringSplitter#splitLines`, `ChatComponent#addMessage`, `I18n#exists`, `Component#keybind`.
+- `client/DirectorPopup.java`: `GuiGraphics#enableScissor`, `StringSplitter#splitLines`, `ChatComponent#addMessage`, `Component#keybind`.
+- `client/Tr.java`, `client/ClientSetup.java`, `client/ClientEvents.java`: `ResourceManager#getResourceStack(ResourceLocation)`, `MutableComponent.create`, `TranslatableContents#getKey / #getArgs`, `RegisterClientReloadListenersEvent`, `ClientChatReceivedEvent#setMessage`.
 - `server/QuestTracker.java`: `ServerAdvancementManager#getAdvancement(ResourceLocation)`, `PlayerAdvancements#getOrStartProgress`, `LivingDeathEvent` on `EnderDragon`.
 - `server/WorldRules.java`: running `/difficulty` and `/gamerule` through the dispatcher, `Level#getDifficulty`.
 - `server/DirectorBrain.java`: `Level#getEntitiesOfClass`, `GameRules.RULE_NATURAL_REGENERATION`.

@@ -179,6 +179,17 @@ public final class RunTracker {
         sendAll(server, true);
     }
 
+    /**
+     * Remise a zero complete (/rewind resetall confirm) : l'historique est vide et, si une run est en cours, elle repart
+     * du numero 1 avec des stats, une quete et une barre de vie neuves. Le monde et les inventaires ne sont pas touches.
+     */
+    public static void resetAll(MinecraftServer server) {
+        history.clear();
+        if (dir != null) StatsStore.saveHistory(dir, history);
+        if (run != null) startRun(server);
+        sendAll(server, true);
+    }
+
     private static void announce(MinecraftServer server, RunRecord r) {
         String grade = Scoring.grade(r.score);
         server.getPlayerList().broadcastSystemMessage(Component.translatable("teamrewind.chat.run_end",

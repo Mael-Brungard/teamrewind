@@ -7,7 +7,6 @@ import fr.teamrewind.stats.RunRecord;
 import fr.teamrewind.stats.Scoring;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.network.chat.Component;
 
 /**
  * Le bandeau qui barre l'écran quand l'équipe franchit un acte de la quête du Dragon : numéro, nom, qui, quand,
@@ -60,18 +59,18 @@ final class QuestBanner {
         Fx.drips(g, w / 2 - half, y0 + 1, half * 2, 3 + step.ordinal(), Ui.alpha(Fx.BLOOD, 0.85 * a), 9);
 
         int cx = w / 2;
-        String act = Component.translatable(victory ? "teamrewind.quest.banner.victory" : "teamrewind.quest.banner.act",
+        String act = Tr.t(victory ? "teamrewind.quest.banner.victory" : "teamrewind.quest.banner.act",
                 step.roman(), Integer.toString(Quest.VALUES.length)).getString();
         g.drawCenteredString(f, act, cx, y0 + 7, Ui.alpha(accent, a));
 
-        String name = Component.translatable(step.nameKey()).getString().toUpperCase(java.util.Locale.ROOT);
+        String name = Tr.t(step.nameKey()).getString().toUpperCase(java.util.Locale.ROOT);
         float scale = Math.min(2.0F, (w - 30) / (float) Math.max(1, f.width(name)));
         Fx.glitchCentered(g, f, name, cx, y0 + 19, Math.max(1.0F, scale), Ui.alpha(victory ? Ui.GOLD : Ui.TEXT, a),
                 Fx.calm() ? 0.0F : 0.35F);
 
         String line = who.isEmpty()
-                ? Component.translatable("teamrewind.quest.banner.time", Scoring.time(ticks)).getString()
-                : Component.translatable("teamrewind.quest.banner.by", who, Scoring.time(ticks)).getString();
+                ? Tr.t("teamrewind.quest.banner.time", Scoring.time(ticks)).getString()
+                : Tr.t("teamrewind.quest.banner.by", who, Scoring.time(ticks)).getString();
         g.drawCenteredString(f, line, cx, y0 + 42, Ui.alpha(Ui.MUTED, a));
 
         // les neuf actes

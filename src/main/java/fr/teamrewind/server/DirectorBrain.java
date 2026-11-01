@@ -6,7 +6,6 @@ import fr.teamrewind.TeamRewind;
 import fr.teamrewind.net.Net;
 import fr.teamrewind.net.Packets;
 import fr.teamrewind.stats.Cause;
-import fr.teamrewind.stats.PlayerStats;
 import fr.teamrewind.stats.Quest;
 import fr.teamrewind.stats.RunRecord;
 import fr.teamrewind.stats.Scoring;
@@ -35,18 +34,19 @@ import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.network.PacketDistributor;
 
 /**
- * Le cerveau du Directeur : il decide QUAND il parle et ce qu'il dit. L'affichage (fenetre pixel-art, voix, chat) est
+ * Le cerveau du Directeur : il decide QUAND il parle et ce qu'il dit. L'affichage (bulle pixel-art, voix, chat) est
  * cote client ({@code fr.teamrewind.client.DirectorPopup}) ; ici on n'envoie que des cles de traduction.
  *
- * Deux facons de parler, toutes deux volontairement rares :
+ * Il est volontairement discret. Il n'intervient que dans trois cas :
  * <ul>
- *   <li>le TUTORIEL : neuf chapitres qui racontent le mod comme une histoire d'horreur (vie partagee, soins, registre,
- *       frayeurs, replay, vote, renaissance...). Chaque joueur avance a son rythme ; la progression est gardee dans
- *       {@code teamrewind/director.json}, donc elle survit aux resets du monde. Jamais en plein combat, jamais deux
- *       apparitions a moins de 45 secondes.</li>
- *   <li>les PIQUES : vie basse, gros coup, tir ami, jalons de survie, critique du tableau des scores... Un delai minimum
- *       commun a toute l'equipe, un plafond par run et une probabilite reglable (config {@code [director]}).</li>
+ *   <li>une NOUVEAUTE : un mot d'accueil, la premiere fois que l'equipe saigne (regle des soins), la premiere mort
+ *       (replay), le vote, la renaissance, et chaque acte de la quete du Dragon. Une seule fois par joueur : la progression
+ *       est gardee dans {@code teamrewind/director.json} ;</li>
+ *   <li>une ERREUR : tir ami, gros coup, vie critique, fin de run, retardataire du vote. Un delai minimum commun a toute
+ *       l'equipe, un plafond par run et une probabilite reglable (config {@code [director]}) ;</li>
+ *   <li>la commande {@code /rewind story} : la visite guidee du mod, a la demande, pour un joueur ou pour tous.</li>
  * </ul>
+ * Jamais en plein combat, jamais deux apparitions a moins de 45 secondes, jamais pendant la visite guidee.
  * Tout se passe sur le thread serveur.
  */
 public final class DirectorBrain {
@@ -54,11 +54,14 @@ public final class DirectorBrain {
 
     private static final String P = "teamrewind.director.";
     private static final int SEC = 20;
-    private static final int CHAPTERS = 10;
-    private static final int ALL_SEEN = (1 << CHAPTERS) - 1;
-    private static final int[] MILESTONES = {10, 20, 30, 45, 60, 90, 120};
+    private static final int CHAPTERS = 8;
+    /** Les astuces qui restent : 0 accueil, 2 soins, 5 replay, 6 vote, 7 renaissance (le reste est dans la visite guidee). */
+    private static final int HINTS = (1 << 0) | (1 << 2) | (1 << 5) | (1 << 6) | (1 << 7);
+    private static final int ALL_SEEN = HINTS;
     private static final long NEVER = -1_000_000L;
-    private static final long AWAY_MS = 20L * 60L * 1000L;
+    /** Une phrase de la visite guidee dure environ ce temps a l'ecran (sert a ne pas la couper par une pique). */
+    private static final int STORY_SECONDS_PER_LINE = 9;
+    private static final int STORY_CHUNK = 5;
 
     private static final Random RND = new Random();
 
@@ -67,7 +70,7 @@ public final class DirectorBrain {
     /** Progression d'un joueur (serialisee en JSON). */
     static final class Progress {
         public String name = "";
-        /** Un bit par chapitre vu (bit n = chapitre n). */
+        /** Un bit par astuce vue (bit n = chapitre n). */
         public int seen;
         public int joins;
         public long lastSeen;
@@ -96,13 +99,13 @@ public final class DirectorBrain {
     private static final Map<UUID, Integer> playTicks = new HashMap<>();
     private static final Map<UUID, Float> friendlyAcc = new HashMap<>();
     private static final Set<UUID> friendlyRoasted = new HashSet<>();
+    /** Joueurs qui suivent la visite guidee : jusqu'a quand (tick du Directeur). Personne ne les interrompt. */
+    private static final Map<UUID, Long> storyUntil = new HashMap<>();
 
     private static long lastRoast = NEVER;
     private static int roastsThisRun;
     private static boolean lowSaid;
     private static boolean criticalSaid;
-    private static int nextMilestone;
-    private static int nextReview;
     private static long deathClock = -1L;
     private static long firstVoteClock = -1L;
     private static boolean laggardSaid;
@@ -125,6 +128,7 @@ public final class DirectorBrain {
         lastTutorial.clear();
         lastHurt.clear();
         playTicks.clear();
+        storyUntil.clear();
         resetRun(false);
     }
 
@@ -144,8 +148,6 @@ public final class DirectorBrain {
         roastsThisRun = 0;
         lowSaid = false;
         criticalSaid = false;
-        nextMilestone = 0;
-        nextReview = 6 * 60 * SEC;
         friendlyAcc.clear();
         friendlyRoasted.clear();
         deathClock = -1L;
@@ -162,17 +164,11 @@ public final class DirectorBrain {
     public static void onLogin(ServerPlayer p) {
         if (server == null || p instanceof FakePlayer) return;
         Progress pr = progress(p);
-        long now = System.currentTimeMillis();
-        boolean returning = pr.joins > 0 && pr.lastSeen > 0L && now - pr.lastSeen > AWAY_MS;
         pr.joins++;
-        pr.lastSeen = now;
+        pr.lastSeen = System.currentTimeMillis();
         pr.name = p.getGameProfile().getName();
         dirty = true;
-        lastTutorial.put(p.getUUID(), clock); // les chapitres suivants se comptent a partir de l'arrivee
-
-        if (returning && (pr.seen & (1 << 3)) != 0 && RewindServer.phase() == RewindPhase.PLAYING && roast()) {
-            later(25 * SEC, false, say(-1, line(P + "roast.join", pr.name)));
-        }
+        lastTutorial.put(p.getUUID(), clock); // l'accueil se compte a partir de l'arrivee
     }
 
     public static void onLogout(UUID id) {
@@ -211,8 +207,8 @@ public final class DirectorBrain {
 
 
     /**
-     * Un acte de la quete du Dragon vient d'etre franchi : le Directeur commente (froidement, jamais en felicitant) et
-     * annonce l'acte suivant. Ces repliques ne comptent pas dans le quota de piques : il n'y en a que neuf par run.
+     * Un acte de la quete du Dragon vient d'etre franchi : le Directeur fait avancer son histoire (une etape du recit par
+     * acte, du premier fer jusqu'au Dragon ; jamais de felicitations) et annonce l'acte suivant. Ces repliques ne comptent pas dans le quota de piques : il n'y en a que neuf par run.
      */
     public static void onQuest(Quest q, @Nullable ServerPlayer by, RunRecord run) {
         lastQuestClock = clock;
@@ -220,7 +216,9 @@ public final class DirectorBrain {
         String who = by == null ? "?" : by.getGameProfile().getName();
         String time = Scoring.time(run.ticks);
         List<Packets.DirectorMsg.Line> lines = new ArrayList<>();
-        lines.add(line(P + "quest." + q.key, who, time));
+        // l'histoire avance d'un acte a chaque etape ; plus l'equipe a traine (plus de 1,7 fois le temps conseille), plus il est ordurier
+        boolean slow = q != Quest.DRAGON && Quest.pace(run, q) < 0.6;
+        lines.add(line(P + "quest." + q.key + (slow ? ".slow" : ""), who, time));
         if (q != Quest.DRAGON) {
             Quest next = Quest.next(run);
             if (next != null) {
@@ -334,42 +332,7 @@ public final class DirectorBrain {
         if (frac > 0.6) lowSaid = false;
         if (frac > 0.5) criticalSaid = false;
 
-        // jalons de survie
-        int reached = -1;
-        while (nextMilestone < MILESTONES.length && run.ticks >= MILESTONES[nextMilestone] * 1200) {
-            reached = MILESTONES[nextMilestone++];
-        }
-        if (reached > 0 && roast()) {
-            later(SEC, false, say(-1, line(P + "roast.milestone", Integer.toString(reached))));
-        }
-
         stallHint(run);
-
-        // critique du tableau des scores en cours de run
-        if (run.ticks >= nextReview) {
-            nextReview = run.ticks + 8 * 60 * SEC;
-            review(run);
-        }
-    }
-
-    /** Un bouclier ou un fantome ? Il regarde le tableau et se moque de qui le merite. */
-    private static void review(RunRecord run) {
-        if (run.players.size() < 2) return;
-        double total = run.totalTaken();
-        if (total < 8.0) return;
-        PlayerStats top = null;
-        PlayerStats ghost = null;
-        for (PlayerStats s : run.players) {
-            if (top == null || s.taken > top.taken) top = s;
-            if (s.taken < 0.05F && total >= 12.0) ghost = s;
-        }
-        List<Packets.DirectorMsg> options = new ArrayList<>();
-        if (top != null && top.taken >= 6.0F && top.taken / total >= 0.6) {
-            options.add(say(-1, line(P + "roast.hog", top.name, Long.toString(Math.round(top.taken / total * 100.0)))));
-        }
-        if (ghost != null) options.add(say(-1, line(P + "roast.ghost", ghost.name)));
-        if (options.isEmpty() || !roast()) return;
-        later(SEC, false, options.get(RND.nextInt(options.size())));
     }
 
     private static void dead() {
@@ -392,8 +355,9 @@ public final class DirectorBrain {
     // ==================================================================================
 
     private static void tutorial(ServerPlayer p, boolean playing) {
-        Progress pr = progress(p);
         UUID id = p.getUUID();
+        if (storyActive(id)) return; // la visite guidee est en cours
+        Progress pr = progress(p);
         if (playing) {
             if (p.isSpectator() || !p.isAlive()) return;
             if (clock - lastShown.getOrDefault(id, NEVER) < 45L * SEC) return; // jamais deux apparitions rapprochees
@@ -415,43 +379,29 @@ public final class DirectorBrain {
         boolean dead = !playing && RewindServer.phase() == RewindPhase.DEAD;
         return switch (ch) {
             case 0 -> playing && playTicks.getOrDefault(id, 0) >= 15 * SEC;
-            case 1 -> playing && seen(pr, 0) && since >= 100L * SEC;
-            case 2 -> playing && seen(pr, 1) && seen(pr, 9) && since >= 110L * SEC && (poolFraction() <= 0.8 || since >= 240L * SEC);
-            case 3 -> playing && seen(pr, 2) && since >= 150L * SEC;
-            case 4 -> playing && seen(pr, 3) && since >= 200L * SEC;
+            // la regle des soins : seulement quand l'equipe vient vraiment de saigner
+            case 2 -> playing && seen(pr, 0) && since >= 90L * SEC && poolFraction() <= 0.8;
             case 5 -> dead && deathClock >= 0L && clock - deathClock >= 10L * SEC;
             case 6 -> dead && seen(pr, 5) && since >= 30L * SEC && !RewindServer.hasVoted(id);
             case 7 -> playing && rebirthRun && seen(pr, 5) && runTicks() >= 8 * SEC;
-            case 8 -> playing && seen(pr, 4) && seen(pr, 7) && since >= 240L * SEC;
-            case 9 -> playing && seen(pr, 1) && since >= 90L * SEC;
             default -> false;
         };
     }
 
-    /** Un chapitre est considere comme vu s'il l'est, ou s'il n'a pas de sens avec la config du serveur. */
+    /** Une astuce est consideree comme vue si elle l'est, ou si elle n'existe plus (visite guidee). */
     private static boolean seen(Progress pr, int ch) {
-        if ((pr.seen & (1 << ch)) != 0) return true;
-        if (ch == 1) return !SharedHealth.enabled();
-        if (ch == 4) return !Config.SCARES_ENABLED.get();
-        if (ch == 9) return !QuestTracker.enabled();
-        return false;
+        if ((HINTS & (1 << ch)) == 0) return true;
+        return (pr.seen & (1 << ch)) != 0;
     }
 
     private static Packets.DirectorMsg chapter(int ch, ServerPlayer p) {
         String name = p.getGameProfile().getName();
         return switch (ch) {
-            case 0 -> say(0, line(P + "ch0.1", name), line(P + "ch0.2"), line(P + "ch0.3"));
-            case 1 -> say(1, line(P + "ch1.1"), line(P + "ch1.2"), line(P + "ch1.3"));
-            case 2 -> naturalRegenOn()
-                    ? say(2, line(P + "ch2b.1"), line(P + "ch2b.2"))
-                    : say(2, line(P + "ch2a.1"), line(P + "ch2a.2"));
-            case 3 -> say(3, line(P + "ch3.1", "@key:key.teamrewind.stats"), line(P + "ch3.2", name), line(P + "ch3.3"));
-            case 4 -> say(4, line(P + "ch4.1"), line(P + "ch4.2"), line(P + "ch4.3"));
-            case 5 -> say(5, line(P + "ch5.1"), line(P + "ch5.2"), line(P + "ch5.3", "@key:key.teamrewind.filter"));
-            case 6 -> say(6, line(P + "ch6.1", name), line(P + "ch6.2", "@key:key.teamrewind.vote"), line(P + "ch6.3"));
-            case 7 -> say(7, line(P + "ch7.1"), line(P + "ch7.2"));
-            case 9 -> say(9, line(P + "ch9.1"), line(P + "ch9.2"), line(P + "ch9.3", "@key:key.teamrewind.stats"));
-            default -> say(8, line(P + "ch8.1"), line(P + "ch8.2"));
+            case 0 -> say(0, line(P + "ch0.1", name), line(P + "ch0.2"));
+            case 2 -> say(2, line(P + (naturalRegenOn() ? "ch2b.1" : "ch2a.1")));
+            case 5 -> say(5, line(P + "ch5.1"), line(P + "ch5.2", "@key:key.teamrewind.filter"));
+            case 6 -> say(6, line(P + "ch6.1", "@key:key.teamrewind.vote", name));
+            default -> say(7, line(P + "ch7.1"));
         };
     }
 
@@ -459,7 +409,7 @@ public final class DirectorBrain {
     //  Commandes
     // ==================================================================================
 
-    /** /rewind director skip : le joueur ne veut plus du tutoriel. */
+    /** /rewind director skip : le joueur ne veut plus des astuces. */
     public static void skipTutorial(ServerPlayer p) {
         Progress pr = progress(p);
         pr.seen = ALL_SEEN;
@@ -467,7 +417,7 @@ public final class DirectorBrain {
         send(p, say(-1, line(P + "cmd.skip")));
     }
 
-    /** /rewind director again : reprendre l'histoire depuis le debut. */
+    /** /rewind director again : les astuces redeviennent possibles (accueil, soins, replay, vote, renaissance). */
     public static void restartTutorial(ServerPlayer p) {
         Progress pr = progress(p);
         pr.seen = 0;
@@ -477,10 +427,13 @@ public final class DirectorBrain {
         send(p, say(-1, line(P + "cmd.again")));
     }
 
-    /** /rewind director test [chapitre] : un chapitre (ou une pique au hasard) tout de suite, sans toucher a la progression. */
-    public static void test(ServerPlayer p, int chapter) {
-        if (chapter >= 0 && chapter < CHAPTERS) {
-            send(p, chapter(chapter, p));
+    /**
+     * /rewind director test [astuce] : une astuce (0 accueil, 2 soins, 5 replay, 6 vote, 7 renaissance) ou une pique au
+     * hasard tout de suite, sans toucher a la progression.
+     */
+    public static void test(ServerPlayer p, int hint) {
+        if (hint >= 0 && hint < CHAPTERS && (HINTS & (1 << hint)) != 0) {
+            send(p, chapter(hint, p));
             return;
         }
         String name = p.getGameProfile().getName();
@@ -489,17 +442,110 @@ public final class DirectorBrain {
                 say(-1, line(P + "roast.critical", "2.0")),
                 say(-1, line(P + "roast.bighit.fall", name, "9.0")),
                 say(-1, line(P + "roast.friendly", name, "Steve", "4.0")),
-                say(-1, line(P + "roast.hog", name, "72")),
-                say(-1, line(P + "roast.milestone", "20")),
                 say(-1, line(P + "roast.end.bad", "4:12", "F"), line(P + "roast.end.fatal", name)));
         send(p, samples.get(RND.nextInt(samples.size())));
     }
 
-    /** /rewind director reset : tout le monde recommence l'histoire. */
+    /** /rewind director reset : tout le monde retrouve les astuces (la progression de chacun est effacee). */
     public static void resetAll() {
         store.players.clear();
         dirty = true;
         save();
+    }
+
+    // ------------------------------------------------------------------ visite guidee
+
+    /**
+     * /rewind story : la visite guidee. Le concept et les bases du mod, en une douzaine de phrases envoyees d'un coup
+     * (le client les joue l'une apres l'autre) ; rien ne l'interrompt tant qu'elle dure. Chaque phrase est aussi dans le
+     * chat, pour la relire.
+     *
+     * @return false si le Directeur est coupe dans la config
+     */
+    public static boolean story(ServerPlayer p) {
+        if (!enabled()) return false;
+        playStory(p, storyScript());
+        return true;
+    }
+
+    /** La visite guidee pour toute l'equipe (/rewind story all). @return le nombre de joueurs concernes, 0 si le Directeur est coupe */
+    public static int storyAll() {
+        if (!enabled()) return 0;
+        List<Packets.DirectorMsg> script = storyScript();
+        List<ServerPlayer> players = realPlayers();
+        for (ServerPlayer p : players) playStory(p, script);
+        return players.size();
+    }
+
+    /** /rewind story stop : il se tait tout de suite (message vide = silence cote client). */
+    public static void stopStory(ServerPlayer p) {
+        storyUntil.remove(p.getUUID());
+        Net.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new Packets.DirectorMsg(-1, List.of()));
+    }
+
+    private static boolean storyActive(UUID id) {
+        return storyUntil.getOrDefault(id, 0L) > clock;
+    }
+
+    private static void playStory(ServerPlayer p, List<Packets.DirectorMsg> script) {
+        // un message vide d'abord : il coupe ce que le Directeur disait, puis la visite commence
+        Net.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new Packets.DirectorMsg(-1, List.of()));
+        int lines = 0;
+        for (Packets.DirectorMsg msg : script) {
+            Net.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), msg);
+            lines += msg.lines().size();
+        }
+        UUID id = p.getUUID();
+        lastShown.put(id, clock);
+        storyUntil.put(id, clock + (long) lines * STORY_SECONDS_PER_LINE * SEC + 10L * SEC);
+        progress(p).seen |= 1; // le mot d'accueil serait redondant
+        dirty = true;
+    }
+
+    /** Le scenario, adapte a la config du serveur (pas de frayeurs, de quete ou de vie partagee : les phrases disparaissent). */
+    private static List<Packets.DirectorMsg> storyScript() {
+        List<Packets.DirectorMsg.Line> l = new ArrayList<>();
+        l.add(line(P + "story.intro"));
+        l.add(line(P + "story.concept"));
+        if (SharedHealth.enabled()) {
+            l.add(line(P + "story.health"));
+            l.add(line(P + (naturalRegenOn() ? "story.heal.b" : "story.heal.a")));
+        }
+        if (QuestTracker.enabled()) {
+            l.add(line(P + "story.quest"));
+            l.add(line(P + "story.score"));
+        }
+        l.add(line(P + "story.hud", "@key:key.teamrewind.stats"));
+        if (Config.SCARES_ENABLED.get()) l.add(line(P + "story.scares"));
+        l.add(line(P + "story.death"));
+        l.add(line(P + "story.filters", "@key:key.teamrewind.filter"));
+        l.add(line(P + "story.vote", "@key:key.teamrewind.vote"));
+        l.add(line(P + "story.reborn"));
+        l.add(line(P + "story.outro"));
+
+        List<Packets.DirectorMsg> out = new ArrayList<>();
+        for (int i = 0; i < l.size(); i += STORY_CHUNK) {
+            out.add(say(-1, l.subList(i, Math.min(l.size(), i + STORY_CHUNK)).toArray(new Packets.DirectorMsg.Line[0])));
+        }
+        return out;
+    }
+
+    /**
+     * /rewind resetall confirm : apres la remise a zero des runs (RunTracker.resetAll), tout le monde repart du debut de
+     * l'histoire : progression effacee, plus aucun souvenir des runs, et la visite guidee demarre pour ceux qui sont la.
+     */
+    public static void startOver() {
+        PENDING.clear();
+        store.players.clear();
+        lastShown.clear();
+        lastTutorial.clear();
+        lastHurt.clear();
+        playTicks.clear();
+        storyUntil.clear();
+        resetRun(false);
+        dirty = true;
+        save();
+        if (server != null) storyAll();
     }
 
     // ==================================================================================
@@ -525,9 +571,9 @@ public final class DirectorBrain {
 
     private static boolean rollAndReserve() {
         double chance = switch (Config.DIRECTOR_FREQUENCY.get()) {
-            case 1 -> 0.35;
+            case 1 -> 0.25;
             case 3 -> 1.0;
-            default -> 0.65;
+            default -> 0.5;
         };
         if (RND.nextDouble() >= chance) return false;
         lastRoast = clock;
@@ -563,6 +609,7 @@ public final class DirectorBrain {
 
     private static void send(List<ServerPlayer> players, Packets.DirectorMsg msg, long minQuietTicks) {
         for (ServerPlayer p : players) {
+            if (storyActive(p.getUUID())) continue; // jamais pendant la visite guidee
             if (clock - lastShown.getOrDefault(p.getUUID(), NEVER) < minQuietTicks) continue;
             send(p, msg);
         }

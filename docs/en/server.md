@@ -22,7 +22,7 @@ This repository contains the **source code**; the `.jar` is obtained by building
 
 1. Create a GitHub repository (free, private if you want) and upload **the whole folder**, including the hidden `.github` folder.
 2. Open the **Actions** tab: the "Build du mod" workflow starts by itself (otherwise *Run workflow*).
-3. When it is green, open the run and download the **teamrewind-jar** artifact: a zip containing `teamrewind-0.6.0.jar`.
+3. When it is green, open the run and download the **teamrewind-jar** artifact: a zip containing `teamrewind-0.6.2.jar`.
 4. Red workflow? Open the log and copy the compile error.
 
 ### Option B: on your PC
@@ -33,7 +33,7 @@ Requirement: **JDK 17** (ForgeGradle 6 is only guaranteed with Java 17; if you h
 ./gradlew build            (Windows: gradlew.bat build)
 ```
 
-The mod is in `build/libs/teamrewind-0.6.0.jar`. To develop: `./gradlew genEclipseRuns` or `genIntellijRuns`, then open the folder in your IDE.
+The mod is in `build/libs/teamrewind-0.6.2.jar`. To develop: `./gradlew genEclipseRuns` or `genIntellijRuns`, then open the folder in your IDE.
 
 ---
 
@@ -43,7 +43,7 @@ The mod is in `build/libs/teamrewind-0.6.0.jar`. To develop: `./gradlew genEclip
 2. In `server.properties`, leave `level-seed=` **empty** (a fixed seed would give the same world at every reset). `level-name` must remain the world folder's name (`world` by default).
 3. **Server on your own machine**: copy `scripts/start-loop.sh` (Linux) or `scripts/start-loop.bat` (Windows) to the server root, open it, set your Forge version in `FORGE=`, and **start the server with this script**: it restarts the server when the mod asked for a reset.
 4. First start: the mod creates `config/teamrewind-common.toml`; the defaults are fine for playing. See [Configuration](configuration.md).
-5. Test: `/rewind test` (operator) simulates the team's death; vote; check that the server restarts into a new world. Then run `/rewind resetstats` to erase that fake run.
+5. Test: `/rewind test` (operator) simulates the team's death; vote; check that the server restarts into a new world. Then run `/rewind resetall confirm` (or `/rewind resetstats` for the history only) to erase that fake run and start clean.
 
 ### Panel hosts (Pterodactyl, Oragon Cloud…)
 

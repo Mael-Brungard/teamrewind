@@ -2,6 +2,27 @@
 
 🇫🇷 Français · [🇬🇧 English](CHANGELOG.en.md)
 
+## 0.6.2 · « L'ordure du Directeur »
+
+- **Le Directeur est devenu trash** : toutes ses répliques (français et anglais) sont réécrites sans filtre, avec insultes, jurons et violence de film d'horreur. **Langage grossier** : `enableDirector = false` le coupe, un resource pack peut réécrire ses phrases.
+- **Une histoire qui suit la quête** : à chaque acte franchi, une étape du récit (le fer et l'expérience qui commence, le Nether « mon jardin », la forteresse et ses anciens cobayes, la cave du Dragon, l'End sans retour, la mort de sa pièce maîtresse), puis l'annonce de l'acte suivant. Une seule réplique par acte. Si l'équipe a été trop lente (plus de 1,7 fois le temps conseillé), une variante encore plus ordurière.
+- La visite guidée `/rewind story`, les astuces, les piques et les commandes `/rewind director …` passent au même ton.
+- Documentation : comment **repartir de zéro avec les réglages par défaut** (fichiers à supprimer) dans la FAQ.
+- Protocole inchangé (6).
+
+## 0.6.1 · « Plus discret »
+
+**Le mod se fait plus discret, parle français par défaut, et le Directeur se met à raconter sur commande.**
+
+- **Filtre Nuit compatible avec les shaders** : il n'utilise plus l'effet de potion (ignoré par les packs de shaders) ; le mod éclaircit lui-même l'image du replay.
+- **Suivi de run minimal** : une petite ligne discrète en haut à gauche (temps, PV perdus, note du moment) et l'acte de quête en cours. L'ancien panneau complet revient avec `hudStyle = "full"`.
+- **Bulle du Directeur réduite** : petite, translucide, en haut à droite (sous les icônes d'effets), sans cadre sanglant ni cardiogramme, textes plus courts et affichés moins longtemps. Elle ne capte rien : on joue pendant qu'il parle.
+- **Français par défaut** : nouvelle option client `language` (`fr`, `en` ou `auto`). Tout le texte du mod, y compris les messages du serveur dans le chat, suit ce choix.
+- **Un Directeur beaucoup plus rare** : il ne parle plus que pour une nouveauté (accueil, première blessure, premier replay, vote, renaissance, chaque acte de la quête) ou pour se moquer d'une erreur (vie basse, gros coup, tir ami, stagnation, fin de run). Supprimés : jalons de survie, pique « bouclier / fantôme », retour après absence, chapitres de cours (cœur commun, registre, ombres, pacte, but). Nouveaux réglages par défaut : 240 s entre deux piques, 5 par run (les configs existantes gardent leurs valeurs).
+- **`/rewind story`** : la visite guidée du Directeur (concept et bases du mod, ≈ 2 min, rien ne l'interrompt). `/rewind story stop` l'arrête, `/rewind story all` (op) la lance pour tous.
+- **`/rewind resetall confirm`** (op, niveau 3) : remise à zéro complète. Toutes les runs passées sont effacées, la run en cours repart au numéro 1, la progression du Directeur est effacée et la visite guidée repart du début. Sans `confirm`, un simple avertissement.
+- Compatible avec le protocole 6 (la 0.6.0 et la 0.6.1 se connectent), mais mettez tout le monde à jour pour voir les nouveautés.
+
 ## 0.6.0 · « Le seul but »
 
 **La run a enfin un objectif : tuer l'Ender Dragon.**

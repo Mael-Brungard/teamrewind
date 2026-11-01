@@ -5,6 +5,7 @@ import fr.teamrewind.RewindPhase;
 import fr.teamrewind.TeamRewind;
 import net.minecraft.client.Minecraft;
 import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.ClientChatReceivedEvent;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.client.event.RenderGuiOverlayEvent;
@@ -46,6 +47,12 @@ public final class ClientEvents {
             if (mc.screen == null) mc.setScreen(new ReplayScreen());
             ReplayPlayer.tick();
         }
+    }
+
+    /** Les messages du mod envoyes par le serveur (commandes, annonces) arrivent dans la langue choisie pour le mod. */
+    @SubscribeEvent
+    public static void onChat(ClientChatReceivedEvent e) {
+        e.setMessage(Tr.localize(e.getMessage()));
     }
 
     /** Chaque image, avant le rendu : place la camera a la 3e personne. */

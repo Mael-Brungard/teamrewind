@@ -1,6 +1,6 @@
 # Player guide
 
-*Everything you need to play with Team Rewind. About ten minutes of reading, or let the Director explain it in-game: he does it very well, with contempt on top.*
+*Everything you need to play with Team Rewind. About ten minutes of reading, or type `/rewind story` in-game: the Director explains it in two minutes, with contempt on top.*
 
 **Contents**: [The idea](#the-idea) · [Shared health](#shared-health) · [The Dragon quest](#the-dragon-quest) · [Grades and awards](#grades-and-awards) · [Death and the replay](#death-and-the-replay) · [Filters](#replay-filters) · [The vote and the new world](#the-vote-and-the-new-world) · [Statistics](#statistics-h-key) · [The Director](#the-director) · [Scares](#scares) · [Accessibility](#accessibility) · [Known limits](#known-limits)
 
@@ -52,8 +52,8 @@ This is the **thread of the run**. Nine acts, in this suggested order, but the t
 - **The team clears an act as soon as ONE of its players does.** That player is credited ("Pioneer").
 - The server checks advancements **once per second**. No data file to install: it works with any modpack that keeps the vanilla advancements.
 - An act **already done before the run** (for example if the world wasn't wiped, or a player joins with old progress) **doesn't count**. At every new run without a world wipe, the mod also revokes the quest advancements so they can be earned again.
-- At each act: a **banner** crosses the screen (number, name, who, when), a message goes to the chat, and **the Director comments** (coldly) then announces the next one.
-- On screen, under the run tracker, a small panel shows **the current act, how to do it, and the nine acts as pips** (can be hidden: `showQuest`). The **Quest** tab of the statistics (`H`) details everything: points, times, who did what, and whether the team was on pace.
+- At each act: a **banner** crosses the screen (number, name, who, when), a message goes to the chat, and **the Director moves his story forward** (insults included) then announces the next one.
+- On screen, the run tracker shows **the current act and how many acts are cleared** (can be hidden: `showQuest`); with `hudStyle = "full"`, a panel also details how to do it and the nine acts as pips. The **Quest** tab of the statistics (`H`) details everything: points, times, who did what, and whether the team was on pace.
 - If the team stalls for a long time, the Director pushes it toward the next act (mockingly).
 - **Victory**: when the Dragon dies, after a few seconds (to watch it fall and collect the experience), the run ends as a **victory**: golden cinematic, replay of the final moments, final grade, then the vote for a new world. You can also let the team keep playing (`endRunOnVictory = false`).
 
@@ -124,7 +124,7 @@ A bar is shown **right above the timeline**: on the left the key that changes fi
 | Filter | What it is for |
 |---|---|
 | **Clear** | A plain picture, no effect. The clearest for understanding. |
-| **Night** | Real night vision: light is amplified, you see what was hiding in the cave or the dead of night (a green tint reminds you the filter is on). |
+| **Night** | Light is amplified: you see what was hiding in the cave or the dead of night (a light green tint reminds you the filter is on). Drawn by the mod over the picture, so it **also works with shaders**. |
 | **Threats** | **Hostile monsters glow through walls, with their name**, and a counter at the top tells **how many surrounded the followed player**: you see what killed you. |
 | **Wounds** | **Every hit taken** by a player is marked by a tick on the timeline and listed on the left (time, who). **Click** a tick or a line: everyone jumps **one second before** the hit, to see where it came from. The last (fatal) hit has a skull. |
 
@@ -153,7 +153,7 @@ Available **everywhere**, including mid-game.
 | **Graveyard** | The history: one tombstone per run, grade curve. |
 | **Pantheon** | The overall ranking and records, as a tombstone podium. |
 
-The on-screen tracker (`G` to show/hide) shows the run's state at the top left, "−3.5 HP Alex" bubbles at each hit, and under it the **current objective**.
+The on-screen tracker (`G` to show/hide) is **minimal and discreet**: one small line at the top left (time, HP lost, current grade) and, under it, the **current objective**; "−3.5 HP Alex" bubbles appear at each hit. The per-player detail is in the statistics (`H`). The old full panels come back with `hudStyle = "full"` (see [configuration](configuration.md)).
 
 Hidden surprises exist in the stats screen: five quick clicks on the title skull, and the Konami code (`↑ ↑ ↓ ↓ ← → ← → B A`). See for yourself.
 
@@ -161,30 +161,27 @@ Hidden surprises exist in the stats screen: five quick clicks on the title skull
 
 ## The Director
 
-**The Director** is a character: a **pixel-art mad doctor** who appears in an old monitor in the corner of the screen (CRT line, snow, rolling eyes, a mouth that opens on every syllable, laughter). Each sentence is typed letter by letter with a babbling voice, and is **copied to the chat** so you can reread it.
+**The Director** is a character: a **pixel-art mad doctor** who appears in a **small bubble** at the top right of the screen (translucent: it captures neither the mouse nor the keys, you keep playing). Each sentence is typed letter by letter with a babbling voice (rolling eyes, a mouth that opens, laughter), and is **copied to the chat** so you can reread it.
 
-He is **cruel but rare**:
+He is **trashy, foul-mouthed and rare**: when he speaks he insults, swears and mocks, no filter (**coarse language, not suitable for younger players**; `enableDirector = false` turns him off, a resource pack can rewrite his lines). He only speaks in three cases.
 
-**1. The tutorial**, told as a horror story (10 chapters, each player advances at their own pace, progress is kept from world to world):
+**1. The guided tour, on demand.** `/rewind story` makes him tell the concept and the basics of the mod in about a dozen sentences (around 2 minutes): the team and the Dragon, shared health, healing, the quest, grades, the run tracker, the scares, death and the replay, the filters, the vote, rebirth. Nothing interrupts the tour; `/rewind story stop` shuts him up. An operator can start it for the whole team with `/rewind story all`.
 
-| Chapter | When | He explains |
-|---|---|---|
-| I · The Institute | 15 s after you arrive | the story: you are his guinea pigs |
-| II · The Shared Heart | ~2 min later | shared health |
-| III · The Only Goal | ~1.5 min later | **the Dragon quest**, the on-screen objective, grading |
-| IV · Medicine | when health drops (or ~4 min) | healing: golden apples, potions |
-| V · The Register | ~2.5 min later | statistics (`H`), grades |
-| VI · The Shadows | ~3 min later | the scares (no damage at all) |
-| VII · The Tape | at your first death | the replay, cameras, **the filters** |
-| VIII · The Candle | during the vote | the vote, the world about to be wiped |
-| IX · Rebirth | start of the next run | what you keep after a reset |
-| X · The Pact | later | he stops explaining and just mocks |
+**2. Something new.** Each tip is said **only once per player** (progress is kept from world to world):
 
-He **never speaks mid-fight** (monster within 14 blocks or a hit taken in the last 8 s) and never twice within 45 s. The keys he mentions are **the ones you configured**.
+| When | What he says |
+|---|---|
+| 15 s after you arrive | the welcome, and the existence of `/rewind story` |
+| the first time the team bleeds | the healing rule (golden apples, potions) |
+| at your first death | the replay, cameras, **the filters** |
+| during the vote | how to vote, the world about to be wiped |
+| at the start of the next run | what you keep after a reset |
 
-**2. Roasts and comments**: at each **quest act cleared** (he comments then announces the next), when the team **stalls**, at **death** (he critiques the scoreboard: grade, length, record, and how far you got in the quest), or mid-game: low health, big hit (lines specific to falls, explosions, fire, arrows, drowning, monsters), friendly fire, survival milestones, unbalanced damage, a laggard holding up the vote, return after a long absence. A shared cooldown, a per-run cap and an adjustable probability keep him from being overwhelming.
+On top of that, at each **quest act cleared**, a step of his story followed by the announcement of the next act: the iron (the experiment begins), the diamonds, the Nether ("my backyard"), the fortress (the graveyard of his old test subjects), the Blaze, the Eye of Ender, the stronghold (the Dragon's basement), the End ("no way back"), and finally the Dragon's death, his masterpiece. One line per act, nine at most per run. If the team took more than 1.7 times the recommended time, the line is **even fouler**. His tips **never come mid-fight** (monster within 14 blocks or a hit taken in the last 8 s) and never within 45 s of each other. The keys he mentions are **the ones you configured**.
 
-Annoyed? `/rewind director skip` ends his tutorial for you; `/rewind director again` restarts it. On the client, `popup = false` keeps only the chat; `voiceVolume = 0` mutes his voice. His lines exist in French and English and can be changed with a resource pack (see [configuration](configuration.md#customizing-the-director)).
+**3. A mistake.** To mock it: low or critical health, big hit (lines specific to falls, explosions, fire, arrows, drowning, monsters), **friendly fire**, a team that **stalls**, a laggard holding up the vote, and the **end-of-run** critique (grade, length, record, how far you got in the quest). By default: at least 4 minutes between two roasts for the whole team, at most 5 roasts per run, and an adjustable probability.
+
+Annoyed? `/rewind director skip` turns off his tips for you; `/rewind director again` brings them back. On the client, `popup = false` keeps only the chat; `voiceVolume = 0` mutes his voice. His lines exist in French and English and can be changed with a resource pack (see [configuration](configuration.md#customizing-the-director)).
 
 ---
 
@@ -201,7 +198,7 @@ To keep the fear alive, a "Fear Director" triggers **small random scares**, more
 - **`reduceFlashing = true`** (client) turns off flashes, blinking, camera shake and jumpscares at once; each effect also has its own switch.
 - Separate **volumes**: UI sounds, ambience, heartbeat, the Director's voice.
 - **Low-health effects** adjustable in duration or disabled.
-- **Text** in French and English (any other language shows English).
+- **Text** in **French by default**, or English (client option `language`: `fr`, `en` or `auto` to follow the game language).
 - The Director's lines are also in the **chat** (rereadable, copyable).
 - Everything is **configurable without touching code**, on the server (`config/teamrewind-common.toml`) and for each player (`config/teamrewind-client.toml`).
 
@@ -215,6 +212,6 @@ To keep the fear alive, a "Fear Director" triggers **small random scares**, more
 - On death, distant spectators (over 48 blocks away or in another dimension) are teleported to the place of death so the replay plays on the real scenery; `/rewind abort` puts them back.
 - Non-living entities (arrows, items, TNT) keep moving server-side during the vote.
 - The shared clock has a network offset of about one frame; position is resynchronized every 2 seconds.
-- The Director only speaks to players who have the mod, and the tutorial advances **per player** (a newcomer starts at chapter I).
+- The Director only speaks to players who have the mod, and the tips advance **per player** (a newcomer gets the welcome).
 - Stats only count online players: a player joining mid-run is added at that moment.
 - The quest relies on **vanilla advancements**: a modpack that removes or alters them can prevent detection (see the [FAQ](faq.md#a-quest-act-isnt-validated)).

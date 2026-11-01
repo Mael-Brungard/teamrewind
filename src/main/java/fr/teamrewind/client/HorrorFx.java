@@ -265,7 +265,7 @@ public final class HorrorFx {
             double a = e < 400L ? e / 400.0 : e > 3300L ? (4000L - e) / 700.0 : 1.0;
             if (a > 0.04) {
                 int y = (int) (h * 0.70);
-                Component line = Component.translatable("teamrewind.whisper." + whisperIndex);
+                Component line = Tr.t("teamrewind.whisper." + whisperIndex);
                 Fx.runes(g, f, w / 2 - 110, y - 14, 220, whisperIndex + 3, Ui.alpha(Fx.BLOOD, a * 0.7), 6.0);
                 Fx.glitchCentered(g, f, line.getString(), w / 2, y, 1.3F, Ui.alpha(0xFFC9C0D0, a), 0.5F);
             }

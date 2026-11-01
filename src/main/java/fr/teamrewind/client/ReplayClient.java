@@ -180,11 +180,11 @@ public final class ReplayClient {
         String by = msg.by();
         if (by.isEmpty() || (mc.player != null && by.equals(mc.player.getGameProfile().getName()))) return;
         if (playing != wasPlaying) {
-            say(Component.translatable(playing ? "teamrewind.toast.play" : "teamrewind.toast.pause", by));
+            say(Tr.t(playing ? "teamrewind.toast.play" : "teamrewind.toast.pause", by));
         } else if (Math.abs(speed - wasSpeed) > 0.001) {
-            say(Component.translatable("teamrewind.toast.speed", by, Ui.speed(speed)));
+            say(Tr.t("teamrewind.toast.speed", by, Ui.speed(speed)));
         } else if (Math.abs(predicted - basePos) > 3.0) {
-            say(Component.translatable("teamrewind.toast.seek", by, Ui.time(basePos)));
+            say(Tr.t("teamrewind.toast.seek", by, Ui.time(basePos)));
         }
     }
 

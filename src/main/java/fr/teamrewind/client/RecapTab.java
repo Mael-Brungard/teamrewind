@@ -47,7 +47,7 @@ final class RecapTab extends StatsTab {
     void render(GuiGraphics g, Font f, int mx, int my, double anim) {
         RunRecord r = screen.selectedRun();
         if (r == null) {
-            message(g, f, bx, by, bw, bh, Component.translatable("teamrewind.stats.no_recap"), null);
+            message(g, f, bx, by, bw, bh, Tr.t("teamrewind.stats.no_recap"), null);
             return;
         }
         int lw = Math.min(150, bw * 32 / 100);
@@ -67,11 +67,11 @@ final class RecapTab extends StatsTab {
         g.fill(x, y + 6, x + 2, y + bh - 6, Fx.BLOOD);
         g.enableScissor(x, y, x + w, y + bh);
 
-        g.drawString(f, Component.translatable("teamrewind.stats.run", r.number).withStyle(ChatFormatting.BOLD),
+        g.drawString(f, Tr.t("teamrewind.stats.run", r.number).withStyle(ChatFormatting.BOLD),
                 x + 10, y + 8, Ui.TEXT, false);
         if (r.practice) {
-            g.drawString(f, Component.translatable("teamrewind.stats.practice"),
-                    x + w - 10 - f.width(Component.translatable("teamrewind.stats.practice")), y + 8, Ui.AMBER, false);
+            g.drawString(f, Tr.t("teamrewind.stats.practice"),
+                    x + w - 10 - f.width(Tr.t("teamrewind.stats.practice")), y + 8, Ui.AMBER, false);
         }
         g.drawString(f, f.plainSubstrByWidth(date(r), w - 20), x + 10, y + 19, Ui.MUTED, false);
 
@@ -97,7 +97,7 @@ final class RecapTab extends StatsTab {
                 UiSound.play(ModSounds.UI_STAMP, 0.9F, 1.0F);
             }
             float slam = Fx.calm() ? 1.0F : 1.0F + (float) (2.0 * Math.max(0.0, 1.0 - stampT / 0.12));
-            String text = Component.translatable("teamrewind.cinema.pronounced").getString();
+            String text = Tr.t("teamrewind.cinema.pronounced").getString();
             float sc = Math.min(0.85F, (w - 8) / (float) (f.width(text) + 12));
             Fx.stamp(g, f, text, x + w / 2 + 6, y + 36, sc * slam, -13.0F, Fx.BLOOD_BRIGHT, 0.55F);
         }
@@ -106,7 +106,7 @@ final class RecapTab extends StatsTab {
         // un verdict sur 3 lignes ne passe plus par-dessus les stats.
         int ty = y + 100;
         int shown = 0;
-        for (FormattedCharSequence line : f.split(Component.translatable("teamrewind.verdict." + grade), w - 16)) {
+        for (FormattedCharSequence line : f.split(Tr.t("teamrewind.verdict." + grade), w - 16)) {
             if (shown++ >= 3) break;
             g.drawString(f, line, x + 8, ty, Ui.TEXT, false);
             ty += 10;
@@ -118,7 +118,7 @@ final class RecapTab extends StatsTab {
                 r.totalTaken() < 0.05F ? Ui.MUTED : Ui.ACCENT);
         ty = stat(g, f, x, ty, w, "teamrewind.stats.no_hit", Scoring.time(r.noHit), Ui.GREEN);
 
-        g.drawString(f, Component.translatable("teamrewind.stats.run_end"), x + 10, ty + 6, Ui.MUTED, false);
+        g.drawString(f, Tr.t("teamrewind.stats.run_end"), x + 10, ty + 6, Ui.MUTED, false);
         ty += 17;
         for (FormattedCharSequence line : f.split(deathMessage(r), w - 16)) {
             if (ty + 8 > y + bh - 4) break;
@@ -129,7 +129,7 @@ final class RecapTab extends StatsTab {
     }
 
     private int stat(GuiGraphics g, Font f, int x, int y, int w, String labelKey, String value, int color) {
-        g.drawString(f, Component.translatable(labelKey), x + 10, y, Ui.MUTED, false);
+        g.drawString(f, Tr.t(labelKey), x + 10, y, Ui.MUTED, false);
         g.drawString(f, value, x + w - 10 - f.width(value), y, color, false);
         return y + 11;
     }
@@ -151,7 +151,7 @@ final class RecapTab extends StatsTab {
                 // message abîmé : on retombe sur le nom de la victime
             }
         }
-        return Component.translatable("teamrewind.death.unknown", victim);
+        return Tr.t("teamrewind.death.unknown", victim);
     }
 
     // ------------------------------------------------------------------ podium
@@ -190,7 +190,7 @@ final class RecapTab extends StatsTab {
             if (Ui.in(mx, my, px, top - 34, slotW, full + 34)) {
                 hover = "pod" + rank;
                 tip = List.of(Component.literal(p.name).withStyle(ChatFormatting.BOLD),
-                        Component.translatable("teamrewind.stats.score_line", grade, Scoring.hp(p.score))
+                        Tr.t("teamrewind.stats.score_line", grade, Scoring.hp(p.score))
                                 .withStyle(ChatFormatting.GRAY));
             }
         }
@@ -206,8 +206,8 @@ final class RecapTab extends StatsTab {
 
     static {
         for (int i = 0; i < COL_KEYS.length; i++) {
-            HEADS[i] = Component.translatable("teamrewind.stats.col." + COL_KEYS[i]);
-            HEAD_TIPS[i] = Component.translatable("teamrewind.stats.col." + COL_KEYS[i] + ".tip");
+            HEADS[i] = Tr.t("teamrewind.stats.col." + COL_KEYS[i]);
+            HEAD_TIPS[i] = Tr.t("teamrewind.stats.col." + COL_KEYS[i] + ".tip");
         }
     }
 
@@ -300,7 +300,7 @@ final class RecapTab extends StatsTab {
             }
 
             if (inList && edges.length > 1 && Ui.in(mx, my, edges[1] - widths[1] - 4, ry, widths[1] + 8, ROW - 2)) {
-                tip = causeTip(Component.translatable("teamrewind.stats.damage_sources", p.name), p.causes);
+                tip = causeTip(Tr.t("teamrewind.stats.damage_sources", p.name), p.causes);
             }
         }
         g.disableScissor();

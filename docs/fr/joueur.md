@@ -1,6 +1,6 @@
 # Guide du joueur
 
-*Tout ce qu'il faut savoir pour jouer avec Team Rewind. Comptez dix minutes de lecture, ou laissez le Directeur vous l'expliquer en jeu : il le fait très bien, avec le mépris en plus.*
+*Tout ce qu'il faut savoir pour jouer avec Team Rewind. Comptez dix minutes de lecture, ou tapez `/rewind story` en jeu : le Directeur vous l'explique en deux minutes, avec le mépris en plus.*
 
 **Sommaire** : [Le principe](#le-principe) · [La vie partagée](#la-vie-partagée) · [La quête du Dragon](#la-quête-du-dragon) · [Notes et récompenses](#notes-et-récompenses) · [La mort et le replay](#la-mort-et-le-replay) · [Les filtres](#les-filtres-du-replay) · [Le vote et le nouveau monde](#le-vote-et-le-nouveau-monde) · [Les statistiques](#les-statistiques-touche-h) · [Le Directeur](#le-directeur) · [Les frayeurs](#les-frayeurs) · [Accessibilité](#accessibilité) · [Limites connues](#limites-connues)
 
@@ -52,8 +52,8 @@ C'est **le fil conducteur** de la run. Neuf actes, toujours dans cet ordre conse
 - **L'équipe franchit un acte dès qu'UN de ses joueurs le réussit.** Le joueur est crédité (« Pionnier »).
 - Le serveur vérifie les progrès **une fois par seconde**. Aucun fichier de données à installer : ça marche avec n'importe quel modpack qui garde les progrès vanilla.
 - Un acte **déjà accompli avant la run** (par exemple si le monde n'a pas été effacé, ou si un joueur arrive avec d'anciens progrès) **ne compte pas**. À chaque nouvelle run sans effacement du monde, le mod retire aussi les progrès de la quête pour qu'on puisse les refaire.
-- À chaque acte : un **bandeau** barre l'écran (numéro, nom, qui, quand), un message part dans le chat, et **le Directeur commente** (froidement) puis annonce le suivant.
-- À l'écran, sous le suivi de run, un petit panneau indique **l'acte en cours, comment le faire, et les neuf actes en pastilles** (désactivable : `showQuest`). L'onglet **Quête** des statistiques (`H`) détaille tout : points, temps, qui a fait quoi, et si l'équipe était dans les temps.
+- À chaque acte : un **bandeau** barre l'écran (numéro, nom, qui, quand), un message part dans le chat, et **le Directeur fait avancer son histoire** (insultes comprises) puis annonce le suivant.
+- À l'écran, le suivi de run indique **l'acte en cours et le nombre d'actes franchis** (désactivable : `showQuest`) ; avec `hudStyle = "full"`, un panneau détaille aussi comment le faire et les neuf actes en pastilles. L'onglet **Quête** des statistiques (`H`) détaille tout : points, temps, qui a fait quoi, et si l'équipe était dans les temps.
 - Si l'équipe stagne longtemps, le Directeur la pousse vers l'acte suivant (en se moquant).
 - **Victoire** : quand le Dragon meurt, après quelques secondes (pour le voir tomber et ramasser l'expérience), la run se termine en **victoire** : cinématique dorée, replay des derniers instants, note finale, puis vote pour recommencer un monde neuf. Vous pouvez aussi laisser l'équipe continuer à jouer (`endRunOnVictory = false`).
 
@@ -124,7 +124,7 @@ Une barre est affichée **juste au-dessus de la timeline** : à gauche la touche
 | Filtre | À quoi il sert |
 |---|---|
 | **Net** | Image nette, sans effet. La plus lisible pour comprendre. |
-| **Nuit** | Vision nocturne réelle : la lumière est amplifiée, vous voyez ce qui se cachait dans la grotte ou la nuit noire (un voile vert rappelle que le filtre est actif). |
+| **Nuit** | La lumière est amplifiée : vous voyez ce qui se cachait dans la grotte ou la nuit noire (un léger voile vert rappelle que le filtre est actif). Dessiné par le mod par-dessus l'image, il **fonctionne aussi avec les shaders**. |
 | **Menaces** | Les **monstres hostiles brillent à travers les murs, avec leur nom**, et un compteur en haut annonce **combien entouraient le joueur suivi** : vous voyez ce qui vous a tués. |
 | **Blessures** | **Chaque coup reçu** par un joueur est repéré par un trait sur la timeline et listé à gauche (heure, qui). **Cliquez** sur un trait ou une ligne : tout le monde saute **une seconde avant** le coup, pour voir d'où il venait. Le dernier coup (le fatal) porte une tête de mort. |
 
@@ -153,7 +153,7 @@ Accessible **partout**, aussi en pleine partie.
 | **Cimetière** | L'historique : une pierre tombale par run, courbe des notes. |
 | **Panthéon** | Le classement général et les records, en podium de pierres tombales. |
 
-Le suivi à l'écran (`G` pour l'afficher/masquer) montre en haut à gauche l'état de la run, des bulles « −3.5 PV Alex » à chaque coup, et sous lui l'**objectif en cours**.
+Le suivi à l'écran (`G` pour l'afficher/masquer) est **minimal et discret** : une petite ligne en haut à gauche (temps, PV perdus, note du moment) et, dessous, l'**objectif en cours** ; des bulles « −3.5 PV Alex » apparaissent à chaque coup. Le détail par joueur est dans les statistiques (`H`). Les anciens panneaux complets reviennent avec `hudStyle = "full"` (voir [configuration](configuration.md)).
 
 Des surprises cachées existent dans l'écran des stats : cinq clics rapides sur le crâne du titre, et le code Konami (`↑ ↑ ↓ ↓ ← → ← → B A`). À vous de voir.
 
@@ -161,30 +161,27 @@ Des surprises cachées existent dans l'écran des stats : cinq clics rapides sur
 
 ## Le Directeur
 
-**Le Directeur** est un personnage : un **docteur fou pixel-art** qui apparaît dans un vieux moniteur au coin de l'écran (ligne de tube cathodique, neige, yeux qui roulent, bouche qui s'ouvre à chaque syllabe, rire). Chaque phrase s'écrit lettre par lettre avec une voix de borborygmes, et est **copiée dans le chat** pour pouvoir la relire.
+**Le Directeur** est un personnage : un **docteur fou pixel-art** qui apparaît dans une **petite bulle** en haut à droite de l'écran (translucide : elle ne capte ni la souris ni les touches, on continue de jouer). Chaque phrase s'écrit lettre par lettre avec une voix de borborygmes (yeux qui roulent, bouche qui s'ouvre, rire), et est **copiée dans le chat** pour pouvoir la relire.
 
-Il est **cruel mais rare** :
+Il est **trash, ordurier et rare** : quand il parle, il insulte, il jure et il se moque, sans filtre (**langage grossier, à déconseiller aux plus jeunes** ; `enableDirector = false` le coupe, un resource pack peut réécrire ses phrases). Il ne parle que dans trois cas.
 
-**1. Le tutoriel**, raconté comme une histoire d'horreur (10 chapitres, chaque joueur avance à son rythme, la progression est conservée d'un monde à l'autre) :
+**1. La visite guidée, à la demande.** `/rewind story` lui fait raconter le concept et les bases du mod, en une douzaine de phrases (environ 2 minutes) : l'équipe et le Dragon, la vie partagée, les soins, la quête, les notes, le suivi de run, les frayeurs, la mort et le replay, les filtres, le vote, la renaissance. Rien ne l'interrompt pendant la visite ; `/rewind story stop` le fait taire. Un opérateur peut la lancer pour toute l'équipe avec `/rewind story all`.
 
-| Chapitre | Quand | Il explique |
-|---|---|---|
-| I · L'Institut | 15 s après votre arrivée | l'histoire : vous êtes ses cobayes |
-| II · Le cœur commun | ~2 min plus tard | la vie partagée |
-| III · Le seul but | ~1,5 min plus tard | **la quête du Dragon**, l'objectif à l'écran, la notation |
-| IV · La médecine | quand la vie baisse (ou ~4 min) | les soins : pommes dorées, potions |
-| V · Le registre | ~2,5 min plus tard | les statistiques (`H`), les notes |
-| VI · Les ombres | ~3 min plus tard | les frayeurs (sans aucun dégât) |
-| VII · La bande | à votre première mort | le replay, les caméras, **les filtres** |
-| VIII · La bougie | pendant le vote | le vote, le monde qui sera effacé |
-| IX · La renaissance | début de la run suivante | ce que vous gardez après un reset |
-| X · Le pacte | plus tard | il arrête d'expliquer et se contente de se moquer |
+**2. Une nouveauté.** Chaque astuce n'est dite qu'**une seule fois par joueur** (la progression est conservée d'un monde à l'autre) :
 
-Il ne parle **jamais en plein combat** (monstre à moins de 14 blocs ou coup reçu depuis moins de 8 s) et jamais deux fois à moins de 45 s d'intervalle. Les touches qu'il cite sont **celles que vous avez configurées**.
+| Quand | Ce qu'il dit |
+|---|---|
+| 15 s après votre arrivée | l'accueil, et l'existence de `/rewind story` |
+| la première fois que l'équipe saigne | la règle des soins (pommes d'or, potions) |
+| à votre première mort | le replay, les caméras, **les filtres** |
+| pendant le vote | comment voter, le monde qui sera effacé |
+| au début de la run suivante | ce que vous gardez après un reset |
 
-**2. Les piques et les commentaires** : à chaque **acte de la quête franchi** (il commente puis annonce le suivant), quand l'équipe **stagne**, à la **mort** (il critique le tableau des scores : note, durée, record, et jusqu'où vous êtes allés dans la quête), ou en cours de partie : vie basse, gros coup (phrases propres aux chutes, explosions, feu, flèches, noyade, monstres), tir ami, jalons de survie, déséquilibre des dégâts, retardataire au vote, retour après une longue absence. Un délai commun, un plafond par run et une probabilité réglable l'empêchent d'être envahissant.
+À cela s'ajoute, à chaque **acte de la quête** franchi, une étape de son histoire puis l'annonce de l'acte suivant : le fer (l'expérience commence), les diamants, le Nether (« mon jardin »), la forteresse (le cimetière de ses anciens cobayes), le Blaze, l'Œil d'Ender, la forteresse enterrée (la cave du Dragon), l'End (« plus de retour »), et enfin la mort du Dragon, sa pièce maîtresse. Une seule réplique par acte, soit neuf au plus par run. Si l'équipe a mis plus de 1,7 fois le temps conseillé, la réplique est **encore plus ordurière**. Ses astuces n'arrivent **jamais en plein combat** (monstre à moins de 14 blocs ou coup reçu depuis moins de 8 s) et jamais à moins de 45 s d'intervalle. Les touches qu'il cite sont **celles que vous avez configurées**.
 
-Il vous agace ? `/rewind director skip` met fin à son tutoriel pour vous ; `/rewind director again` le relance. Côté client, `popup = false` ne garde que le chat ; `voiceVolume = 0` coupe sa voix. Ses phrases existent en français et en anglais et sont modifiables par resource pack (voir [configuration](configuration.md#personnaliser-le-directeur)).
+**3. Une erreur.** Pour s'en moquer : vie basse ou critique, gros coup (phrases propres aux chutes, explosions, feu, flèches, noyade, monstres), **tir ami**, équipe qui **stagne**, retardataire au vote, et la critique de **fin de run** (note, durée, record, jusqu'où vous êtes allés dans la quête). Par défaut : 4 minutes minimum entre deux piques pour toute l'équipe, 5 piques par run au plus, et une probabilité réglable.
+
+Il vous agace ? `/rewind director skip` coupe ses astuces pour vous ; `/rewind director again` les rétablit. Côté client, `popup = false` ne garde que le chat ; `voiceVolume = 0` coupe sa voix. Ses phrases existent en français et en anglais et sont modifiables par resource pack (voir [configuration](configuration.md#personnaliser-le-directeur)).
 
 ---
 
@@ -201,7 +198,7 @@ Pour entretenir la peur, un « Directeur de la Peur » déclenche de **petites f
 - **`reduceFlashing = true`** (client) coupe d'un coup les flashs, clignotements, tremblements de caméra et jumpscares ; chaque effet a aussi son interrupteur.
 - **Volumes** séparés : sons d'interface, ambiance, battements de cœur, voix du Directeur.
 - **Effets de vie basse** réglables en durée ou désactivables.
-- **Textes** en français et en anglais (autre langue : anglais).
+- **Textes** en **français par défaut**, ou en anglais (option client `language` : `fr`, `en` ou `auto` pour suivre la langue du jeu).
 - Les phrases du Directeur sont aussi dans le **chat** (relisibles, copiables).
 - Tout est **configurable sans toucher au code**, côté serveur (`config/teamrewind-common.toml`) et côté joueur (`config/teamrewind-client.toml`).
 
@@ -215,6 +212,6 @@ Pour entretenir la peur, un « Directeur de la Peur » déclenche de **petites f
 - À la mort, les spectateurs éloignés (plus de 48 blocs ou autre dimension) sont téléportés sur le lieu de la mort pour que le replay se joue sur le vrai décor ; `/rewind abort` les remet où ils étaient.
 - Les entités non vivantes (flèches, objets, TNT) continuent de bouger côté serveur pendant le vote.
 - L'horloge partagée a un décalage réseau de l'ordre d'une image ; la position est resynchronisée toutes les 2 secondes.
-- Le Directeur ne parle qu'aux joueurs qui ont le mod, et le tutoriel avance **par joueur** (un nouveau repart du chapitre I).
+- Le Directeur ne parle qu'aux joueurs qui ont le mod, et les astuces avancent **par joueur** (un nouveau reçoit l'accueil).
 - Les stats ne comptent que les joueurs en ligne : un joueur qui arrive en cours de run est ajouté à ce moment-là.
 - La quête repose sur les **progrès vanilla** : un modpack qui les supprime ou les modifie peut empêcher la détection (voir la [FAQ](faq.md#un-acte-de-la-quête-nest-pas-validé)).

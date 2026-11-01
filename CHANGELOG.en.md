@@ -2,6 +2,27 @@
 
 [🇫🇷 Français](CHANGELOG.md) · 🇬🇧 English
 
+## 0.6.2 · "The Director's a bastard"
+
+- **The Director went trash**: all his lines (French and English) are rewritten with no filter: insults, swearing and horror-movie violence. **Coarse language**: `enableDirector = false` turns him off, a resource pack can rewrite his lines.
+- **A story that follows the quest**: at each act cleared, a step of the tale (the iron and the experiment beginning, the Nether "my backyard", the fortress and his old test subjects, the Dragon's basement, the End with no way back, the death of his masterpiece), then the announcement of the next act. One line per act. If the team was too slow (more than 1.7 times the recommended time), an even fouler variant.
+- The `/rewind story` guided tour, the tips, the roasts and the `/rewind director …` commands switch to the same tone.
+- Documentation: how to **start over from zero with default settings** (which files to delete) in the FAQ.
+- Protocol unchanged (6).
+
+## 0.6.1 · "Lower profile"
+
+**The mod gets more discreet, speaks French by default, and the Director tells his story on command.**
+
+- **Night filter works with shaders**: it no longer uses the potion effect (ignored by shader packs); the mod brightens the replay picture itself.
+- **Minimal run tracker**: one small discreet line at the top left (time, HP lost, current grade) plus the current quest act. The old full panel is back with `hudStyle = "full"`.
+- **Smaller Director bubble**: small, translucent, top right (below effect icons), without the bloody frame or heart monitor, shorter texts displayed for less time. It captures nothing: you keep playing while he talks.
+- **French by default**: new client option `language` (`fr`, `en` or `auto`). All the mod's text, including the server's chat messages, follows it.
+- **A much rarer Director**: he now only speaks for something new (welcome, first injury, first replay, vote, rebirth, each quest act) or to mock a mistake (low health, big hit, friendly fire, stalling, end of run). Removed: survival milestones, the "shield / ghost" roast, welcome-back roast, lecture chapters (shared heart, register, shadows, pact, goal). New defaults: 240 s between roasts, 5 per run (existing configs keep their values).
+- **`/rewind story`**: the Director's guided tour (concept and basics of the mod, ≈ 2 min, nothing interrupts it). `/rewind story stop` stops it, `/rewind story all` (op) starts it for everyone.
+- **`/rewind resetall confirm`** (op, level 3): complete reset. Every past run is erased, the current run restarts at number 1, the Director's progress is erased and the guided tour starts over. Without `confirm`, only a warning.
+- Compatible with protocol 6 (0.6.0 and 0.6.1 can connect), but update everyone to see the new features.
+
 ## 0.6.0 · "The only goal"
 
 **Every run finally has a goal: kill the Ender Dragon.**

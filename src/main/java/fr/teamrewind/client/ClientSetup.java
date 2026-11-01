@@ -2,6 +2,8 @@ package fr.teamrewind.client;
 
 import fr.teamrewind.TeamRewind;
 import net.minecraftforge.api.distmarker.Dist;
+import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
+import net.minecraftforge.client.event.RegisterClientReloadListenersEvent;
 import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -21,6 +23,12 @@ public final class ClientSetup {
         e.register(Keys.STATS);
         e.register(Keys.FILTER);
         e.register(Keys.HUD);
+    }
+
+    /** Les fichiers de langue du mod sont relus apres un rechargement des ressources (F3+T, pack de ressources). */
+    @SubscribeEvent
+    public static void onRegisterReloadListeners(RegisterClientReloadListenersEvent e) {
+        e.registerReloadListener((ResourceManagerReloadListener) manager -> Tr.reset());
     }
 
     @SubscribeEvent

@@ -74,12 +74,14 @@ La première frayeur n'arrive jamais dans la minute qui suit le départ de la ru
 
 | Option | Défaut | Rôle |
 |---|---|---|
-| `enableDirector` | `true` | `false` = il ne dit plus rien du tout. |
-| `tutorial` | `true` | Le tutoriel en 10 chapitres. |
-| `roasts` | `true` | Les piques, les commentaires de la quête et la critique de fin de run. |
+| `enableDirector` | `true` | `false` = il ne dit plus rien du tout (même pas la visite guidée). |
+| `tutorial` | `true` | Les astuces de découverte (accueil, règle des soins, premier replay, vote, renaissance), une seule fois par joueur. La visite guidée `/rewind story` marche même si c'est désactivé. |
+| `roasts` | `true` | Les piques (vie basse, gros coup, tir ami, stagnation), les commentaires de la quête et la critique de fin de run. |
 | `frequency` | `2` (1–3) | `1` rare, `2` normal, `3` bavard : chance qu'un événement déclenche une pique. |
-| `roastGapSeconds` | `150` (30–3600) | Délai minimum entre deux piques pour toute l'équipe. |
-| `maxRoastsPerRun` | `8` (0–100) | Plafond de piques par run (hors tutoriel, commentaires d'actes et critique de fin de run). |
+| `roastGapSeconds` | `240` (30–3600) | Délai minimum entre deux piques pour toute l'équipe. |
+| `maxRoastsPerRun` | `5` (0–100) | Plafond de piques par run (hors astuces, commentaires d'actes et critique de fin de run). |
+
+> Ces valeurs sont celles d'une configuration neuve : un fichier `teamrewind-common.toml` existant garde les anciennes (150 s et 8 piques en 0.6.0). Modifiez-les à la main si vous voulez le Directeur plus discret.
 
 ### `[stats]`
 
@@ -103,7 +105,9 @@ La première frayeur n'arrive jamais dans la minute qui suit le départ de la ru
 | Section | Option | Défaut | Rôle |
 |---|---|---|---|
 | *(racine)* | `showHud` | `true` | Suivi de run en haut à gauche (la touche `G` le bascule). |
-| *(racine)* | `showQuest` | `true` | Panneau de l'objectif en cours (la quête du Dragon) sous le suivi de run. |
+| *(racine)* | `hudStyle` | `"minimal"` | `"minimal"` = une petite ligne discrète (temps, PV perdus, note) et l'acte en cours ; `"full"` = l'ancien panneau complet avec une ligne par joueur. |
+| *(racine)* | `showQuest` | `true` | Affiche l'objectif en cours (la quête du Dragon) sous le suivi de run. |
+| *(racine)* | `language` | `"fr"` | Langue des textes du mod : `"fr"` (défaut), `"en"`, ou `"auto"` pour suivre la langue du jeu (anglais pour toute langue autre que le français). Le texte de Minecraft lui-même (noms d'objets, noms des touches) reste dans la langue du jeu. |
 | `[audio]` | `uiVolume` | `1.0` (0–2) | Sons d'interface (`0` = muet). |
 | `[audio]` | `ambienceVolume` | `0.45` (0–1) | Nappe angoissante du replay et des stats (`0` = aucune). |
 | `[audio]` | `heartbeatVolume` | `0.8` (0–1) | Battement de cœur quand la vie est basse (`0` = aucun). |
@@ -114,7 +118,7 @@ La première frayeur n'arrive jamais dans la minute qui suit le départ de la ru
 | `[fx]` | `vhsNoise` | `true` | Neige, lignes de balayage et « tracking » sur le replay. |
 | `[fx]` | `jumpscares` | `true` | Rares images-chocs dans les menus (au plus une par quart d'heure). |
 | `[fx]` | `reduceFlashing` | `false` | **Accessibilité** : coupe flashs, clignotements, tremblements et jumpscares. |
-| `[director]` | `popup` | `true` | Fenêtre pixel-art du Directeur (`false` = ses phrases n'apparaissent que dans le chat). |
+| `[director]` | `popup` | `true` | Petite bulle pixel-art du Directeur (`false` = ses phrases n'apparaissent que dans le chat). |
 | `[director]` | `chatCopy` | `true` | Garde une copie de ce qu'il dit dans le chat. |
 | `[director]` | `voiceVolume` | `0.9` (0–1.5) | Volume de sa voix (`0` = muet). |
 
@@ -126,15 +130,19 @@ La première frayeur n'arrive jamais dans la minute qui suit le départ de la ru
 |---|---|---|
 | `/rewind vote` | tous | Vote pour recommencer. |
 | `/rewind quest` | tous | Affiche dans le chat l'avancée de la quête (actes franchis, temps, qui ; actes restants et indices). |
-| `/rewind director skip` | tous | Arrête le tutoriel du Directeur pour soi. |
-| `/rewind director again` | tous | Le Directeur reprend son histoire depuis le début, pour soi. |
+| `/rewind story` | tous | Lance la **visite guidée** du Directeur : le concept et les bases du mod (≈ 2 min). |
+| `/rewind story stop` | tous | Fait taire le Directeur tout de suite. |
+| `/rewind director skip` | tous | Coupe les astuces du Directeur pour soi. |
+| `/rewind director again` | tous | Rétablit ses astuces (accueil, soins, replay, vote, renaissance), pour soi. |
 | `/rewind test` | op (niveau 2) | Simule la mort de l'équipe, pour tester sans mourir. |
 | `/rewind force` | op (niveau 2) | Force le redémarrage (joueur AFK qui bloque le vote) ou le départ (attente d'un joueur). |
 | `/rewind abort` | op (niveau 2) | Annule replay / vote / attente et rend le jeu aux joueurs. |
 | `/rewind quest complete <1-9>` | op (niveau 2) | Valide à la main un acte de la quête (test, ou acte non détecté), crédité à l'opérateur qui tape la commande. Valider l'acte IX termine la run en victoire. |
-| `/rewind director test [0-9]` | op (niveau 2) | Joue tout de suite un chapitre du Directeur (sans toucher à la progression) ou, sans numéro, une pique au hasard. |
+| `/rewind story all` | op (niveau 2) | Lance la visite guidée pour toute l'équipe. |
+| `/rewind director test [0-7]` | op (niveau 2) | Joue tout de suite une astuce (0 accueil, 2 soins, 5 replay, 6 vote, 7 renaissance) sans toucher à la progression ou, avec un autre numéro ou sans numéro, une pique au hasard. |
 | `/rewind resetstats` | op (niveau 3) | Efface tout l'historique des runs (utile après vos tests). |
-| `/rewind director reset` | op (niveau 3) | Tout le monde recommence l'histoire du Directeur. |
+| `/rewind resetall confirm` | op (niveau 3) | **Remise à zéro complète** : efface toutes les runs passées, remet la run en cours au numéro 1 (stats, quête et barre de vie neuves), efface la progression du Directeur et relance la visite guidée pour tout le monde. Irréversible ; le monde et les inventaires ne sont pas touchés. Sans `confirm`, la commande n'affiche qu'un avertissement. |
+| `/rewind director reset` | op (niveau 3) | Efface seulement la progression du Directeur (tout le monde retrouve ses astuces). |
 
 ## Touches
 
@@ -160,7 +168,7 @@ Toutes ses phrases sont dans les fichiers de langue (`assets/teamrewind/lang/fr_
 - Chaque phrase est une **liste de variantes** : `cle.0`, `cle.1`, `cle.2`… Le mod en choisit une au hasard sans répéter la dernière. Ajoutez simplement `cle.N` avec le numéro suivant. Les numéros doivent se suivre sans trou.
 - Le texte commence par une **étiquette d'humeur** qui règle le visage et la voix : `[c]` froid, `[m]` moqueur, `[r]` furieux, `[g]` ravi.
 - Les `%1$s`, `%2$s`… sont remplacés par des valeurs (nom du joueur, temps, note…). Pour écrire un `%` littéral, doublez-le : `%%`.
-- Familles de clés : `ch0.1.0` à `ch9.3.0` (tutoriel), `quest.<acte>.N` (un commentaire par acte franchi : `iron`, `diamond`, `nether`, `fortress`, `blaze`, `eye`, `stronghold`, `end`, `dragon`), `quest.next.N` et `quest.stall.N`, `roast.*` (piques), `roast.end.*` (critique de fin de run, dont `victory`, `q0`–`q3`).
+- Familles de clés : `ch0`, `ch2a`, `ch2b`, `ch5`, `ch6`, `ch7` (astuces), `story.*` (la visite guidée : une phrase par clé, dans l'ordre `intro`, `concept`, `health`, `heal.a`/`heal.b`, `quest`, `score`, `hud`, `scares`, `death`, `filters`, `vote`, `reborn`, `outro`), `quest.<acte>.N` (l'étape du récit à chaque acte franchi, et `quest.<acte>.slow.N` quand l'équipe a été trop lente : `iron`, `diamond`, `nether`, `fortress`, `blaze`, `eye`, `stronghold`, `end`, `dragon`), `quest.next.N` et `quest.stall.N`, `roast.*` (piques), `roast.end.*` (critique de fin de run, dont `victory`, `q0`–`q3`).
 - Les noms et indices de la quête sont dans `teamrewind.quest.<acte>` et `teamrewind.quest.<acte>.hint`.
 - Le portrait vient de `tools/gen_director_art.py` (24 × 30 pixels, 3 bouches).
 

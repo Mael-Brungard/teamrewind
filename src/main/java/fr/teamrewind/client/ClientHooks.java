@@ -28,7 +28,7 @@ public final class ClientHooks {
         ClientState.phase = RewindPhase.DEAD;
         ClientState.victim = msg.victim();
         ClientState.victimName = msg.victimName();
-        ClientState.deathMessage = msg.message();
+        ClientState.deathMessage = Tr.localize(msg.message());
         ClientState.deathX = msg.x();
         ClientState.deathY = msg.y();
         ClientState.deathZ = msg.z();

@@ -54,7 +54,7 @@ public final class StatsScreen extends Screen {
     private long skullAt;
 
     public StatsScreen(@Nullable Screen parent, int startTab) {
-        super(Component.translatable("teamrewind.stats.title"));
+        super(Tr.t("teamrewind.stats.title"));
         this.parent = parent;
         this.tabs = new StatsTab[] {new LiveTab(), new QuestTab(), new RecapTab(this), new HistoryTab(this), new BoardTab()};
         switchTo(startTab);
@@ -128,9 +128,9 @@ public final class StatsScreen extends Screen {
 
         Fx.frame(g, px, py, pw, ph, 11);
         Fx.pixels(g, Fx.SKULL, px + 14, py + 9, 1, cursed ? Fx.BLOOD_BRIGHT : 0xFFD8CFC0, 0xFF1A0E10, 0);
-        String title = Component.translatable("teamrewind.stats.title").getString();
+        String title = Tr.t("teamrewind.stats.title").getString();
         int tabsWidth = 0;
-        for (String key : TAB_KEYS) tabsWidth += f.width(Component.translatable(key)) + 20;
+        for (String key : TAB_KEYS) tabsWidth += f.width(Tr.t(key)) + 20;
         titleHidden = px + 31 + f.width(title) + 18 + tabsWidth > closeX() - 6;
         if (!titleHidden) Fx.glitch(g, f, title, px + 31, py + 12, 1.0F, Ui.TEXT, cursed ? 1.0F : 0.22F);
         String hoverKey = drawTabs(g, f, mx, my);
@@ -149,7 +149,7 @@ public final class StatsScreen extends Screen {
             g.renderComponentTooltip(f, t.tip, mx, my);
             t.tip = null;
         }
-        DirectorPopup.render(g, f, width, height, 8, 8, width - 8, height - 8, true);
+        DirectorPopup.render(g, f, width, height, 8, 8, width - 8, height - 8, true, false);
         Jumpscare.render(g, f, width, height);
         super.render(g, mx, my, partial);
     }
@@ -157,9 +157,9 @@ public final class StatsScreen extends Screen {
     /** @return la cle de l'onglet survole, ou null */
     private String drawTabs(GuiGraphics g, Font f, int mx, int my) {
         String over = null;
-        int x = titleHidden ? px + 31 : px + 31 + f.width(Component.translatable("teamrewind.stats.title")) + 18;
+        int x = titleHidden ? px + 31 : px + 31 + f.width(Tr.t("teamrewind.stats.title")) + 18;
         for (int i = 0; i < tabs.length; i++) {
-            Component label = Component.translatable(TAB_KEYS[i]);
+            Component label = Tr.t(TAB_KEYS[i]);
             int w = f.width(label) + 16;
             tabX[i] = x;
             tabW[i] = w;

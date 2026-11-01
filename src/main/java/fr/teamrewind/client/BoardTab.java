@@ -26,8 +26,8 @@ final class BoardTab extends StatsTab {
     void render(GuiGraphics g, Font f, int mx, int my, double anim) {
         List<ClientStats.Career> careers = ClientStats.careers;
         if (careers.isEmpty()) {
-            message(g, f, bx, by, bw, bh, Component.translatable("teamrewind.stats.no_board"),
-                    Component.translatable("teamrewind.stats.no_board_hint"));
+            message(g, f, bx, by, bw, bh, Tr.t("teamrewind.stats.no_board"),
+                    Tr.t("teamrewind.stats.no_board_hint"));
             return;
         }
 
@@ -36,7 +36,7 @@ final class BoardTab extends StatsTab {
         int nameX = bx + 50;
         int[] widths = new int[COL_KEYS.length];
         for (int i = 0; i < widths.length; i++) {
-            widths[i] = colWidth(f, Component.translatable("teamrewind.stats.col." + COL_KEYS[i]), COL_SAMPLES[i]);
+            widths[i] = colWidth(f, Tr.t("teamrewind.stats.col." + COL_KEYS[i]), COL_SAMPLES[i]);
         }
         int[] edges = columns(nameX + 50, bx + bw - 8, widths);
         int free = freeRight(edges, widths, bx + bw - 8);
@@ -145,7 +145,7 @@ final class BoardTab extends StatsTab {
                         net.minecraft.world.item.ItemStack icon, RunRecord run, String value) {
         Ui.round(g, x, y, w, RECORDS_H, 5, Ui.PANEL);
         Icons.item(g, icon, x + 6, y + 12, 1.0F);
-        g.drawString(f, f.plainSubstrByWidth(Component.translatable(labelKey).getString(), w - 30), x + 26, y + 6, Ui.MUTED, false);
+        g.drawString(f, f.plainSubstrByWidth(Tr.t(labelKey).getString(), w - 30), x + 26, y + 6, Ui.MUTED, false);
         g.drawString(f, value, x + 26, y + 17, Ui.TEXT, false);
         if (run != null) {
             String tag = "#" + run.number;
@@ -154,7 +154,7 @@ final class BoardTab extends StatsTab {
     }
 
     private static void header(GuiGraphics g, Font f, String key, int x, int y, boolean rightAligned) {
-        Component c = Component.translatable(key);
+        Component c = Tr.t(key);
         g.drawString(f, c, rightAligned ? x - f.width(c) : x, y, Ui.MUTED, false);
     }
 
