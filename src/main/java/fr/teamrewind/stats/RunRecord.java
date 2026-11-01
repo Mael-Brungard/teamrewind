@@ -28,6 +28,16 @@ public final class RunRecord {
 
     public List<PlayerStats> players = new ArrayList<>();
 
+    // ---- la quête du Dragon (voir Quest). Absent (ver = 0) dans les runs d'avant la 0.6 : elles gardent leur ancienne note.
+    /** 1 = run notée avec la quête du Dragon. */
+    public int ver;
+    /** Tick (temps de jeu de la run) auquel chaque acte a été franchi, -1 s'il ne l'est pas ; index = Quest.ordinal(). */
+    public int[] questAt;
+    /** Id (UUID texte) du joueur à qui l'acte est crédité ; index = Quest.ordinal(). */
+    public String[] questBy;
+    /** Le Dragon est tombé pendant cette run. */
+    public boolean victory;
+
     public RunRecord() {}
 
     /**

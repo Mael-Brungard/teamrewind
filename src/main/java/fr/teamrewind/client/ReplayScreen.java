@@ -24,21 +24,6 @@ import org.lwjgl.glfw.GLFW;
 public final class ReplayScreen extends Screen {
     private enum Drag { NONE, TIMELINE, ORBIT }
 
-    /** Filtres de "camera" : de simples voiles et textures posees sur l'image. */
-    private enum Filter {
-        CLEAN("clean"), VHS("vhs"), NIGHT("night"), BLOOD("blood"), ASH("ash");
-
-        final String key;
-
-        Filter(String key) {
-            this.key = key;
-        }
-
-        Filter next() {
-            return values()[(ordinal() + 1) % values().length];
-        }
-    }
-
     private static final int PANEL_H = 92;
     private static final int LIST_W = 124;
     private static final int ROW_H = 20;
@@ -50,7 +35,6 @@ public final class ReplayScreen extends Screen {
     private static final double EKG_FLAT = 1.5;
     private static final double STAMP_AT = 1.65;
 
-    private static Filter filter = Filter.VHS;
     private static long skippedFor;
     private static long soundedFor;
     private static long stampedFor;
@@ -88,7 +72,15 @@ public final class ReplayScreen extends Screen {
     private long ownVoteAt;
     private Component lastToast;
     private Component filterToast;
+    private Component filterTip;
     private long filterToastUntil;
+    /** Jusqu'a cet instant, la barre des filtres attire l'oeil (une fois par replay). */
+    private long filterHintUntil;
+    private static long filterHintedFor;
+    private int filterBarX;
+    private int filterBarY;
+    private int filterBarW;
+    private int filterKeyW;
 
     public ReplayScreen() {
         super(Component.translatable("teamrewind.ui.title"));
@@ -99,6 +91,10 @@ public final class ReplayScreen extends Screen {
         super.init();
         lastVotes = ClientState.votes;
         Jumpscare.maybe(30);
+        if (filterHintedFor != ClientState.deathAt) { // la barre des filtres clignote 12 s la premiere fois
+            filterHintedFor = ClientState.deathAt;
+            filterHintUntil = System.nanoTime() + 12_000_000_000L + (long) (CINEMA_END * 1.0e9);
+        }
     }
 
     @Override
@@ -199,7 +195,7 @@ public final class ReplayScreen extends Screen {
 
     /** Un battement de coeur d'electrocardiogramme (P, QRS, T), puis plus rien. */
     private static double beat(double tt) {
-        if (tt >= EKG_FLAT) return 0.0;
+        if (tt >= EKG_FLAT && !ClientState.victory) return 0.0; // en cas de victoire, le coeur continue de battre
         double p = (tt % 0.62) / 0.62;
         return gauss(p, 0.14, 0.035, 0.14) + gauss(p, 0.27, 0.008, -0.14) + gauss(p, 0.30, 0.011, 1.0)
                 + gauss(p, 0.335, 0.010, -0.28) + gauss(p, 0.58, 0.05, 0.22);
@@ -210,7 +206,7 @@ public final class ReplayScreen extends Screen {
         if (t >= CINEMA_END) return;
         if (soundedFor != ClientState.deathAt) {
             soundedFor = ClientState.deathAt;
-            UiSound.play(ModSounds.DEATH_FLATLINE, 0.9F, 1.0F);
+            UiSound.play(ClientState.victory ? ModSounds.UI_QUEST : ModSounds.DEATH_FLATLINE, 0.9F, 1.0F);
         }
         float cover = t < CINEMA_FADE ? 1.0F : (float) (1.0 - (t - CINEMA_FADE) / (CINEMA_END - CINEMA_FADE));
         g.fill(0, 0, width, height, Ui.alpha(0xFF000000, 0.97 * cover));
@@ -221,8 +217,9 @@ public final class ReplayScreen extends Screen {
         int amp = Math.max(18, height / 9);
         int head = (int) Math.min(width, t / EKG_SPAN * width);
         int prev = midY;
-        int line = Ui.alpha(Fx.BLOOD_BRIGHT, cover);
-        int glow = Ui.alpha(Fx.BLOOD, 0.35 * cover);
+        int tone = ClientState.victory ? Ui.GOLD : Fx.BLOOD_BRIGHT;
+        int line = Ui.alpha(tone, cover);
+        int glow = Ui.alpha(ClientState.victory ? Ui.shade(Ui.GOLD, -0.4) : Fx.BLOOD, 0.35 * cover);
         for (int x = 0; x <= head && x < width; x++) {
             int y = midY - (int) Math.round(beat(x / (double) width * EKG_SPAN) * amp);
             int lo = Math.min(prev, y);
@@ -243,11 +240,11 @@ public final class ReplayScreen extends Screen {
                 stampedFor = ClientState.deathAt;
                 UiSound.play(ModSounds.UI_STAMP, 1.0F, 0.9F);
             }
-            String text = Component.translatable("teamrewind.cinema.pronounced").getString();
+            String text = Component.translatable(ClientState.victory ? "teamrewind.cinema.victory" : "teamrewind.cinema.pronounced").getString();
             float finalScale = Mth.clamp((width - 60) / (float) (f.width(text) + 14), 1.0F, 2.4F);
             double slam = Math.max(0.0, 1.0 - (t - STAMP_AT) / 0.14);
             float scale = finalScale * (1.0F + (Fx.calm() ? 0.0F : (float) (2.0 * slam)));
-            Fx.stamp(g, f, text, cx, sy, scale, -6.0F, Fx.BLOOD_BRIGHT, cover);
+            Fx.stamp(g, f, text, cx, sy, scale, -6.0F, tone, cover);
         }
         // le nom, le message, l'epitaphe
         int ty = sy + 38;
@@ -264,7 +261,7 @@ public final class ReplayScreen extends Screen {
         if (t >= 2.9) {
             float a = (float) Math.min(1.0, (t - 2.9) / 0.6) * cover;
             Component epitaph = epitaph().copy().withStyle(ChatFormatting.ITALIC);
-            g.drawCenteredString(f, epitaph, cx, ty + 52, Ui.alpha(Fx.BLOOD_BRIGHT, a));
+            g.drawCenteredString(f, epitaph, cx, ty + 52, Ui.alpha(tone, a));
         }
         if (t >= 0.8 && t < CINEMA_FADE) {
             g.drawCenteredString(f, Component.translatable("teamrewind.cinema.skip"), cx, height - 22, Ui.alpha(Ui.MUTED, 0.55));
@@ -274,51 +271,111 @@ public final class ReplayScreen extends Screen {
     }
 
     private static Component epitaph() {
-        int n = Math.abs(ClientState.victimName.hashCode()) % 8;
-        return Component.translatable("teamrewind.epitaph." + n);
+        int n = Math.abs(ClientState.victimName.hashCode()) % (ClientState.victory ? 3 : 8);
+        return Component.translatable(ClientState.victory ? "teamrewind.epitaph.v." + n : "teamrewind.epitaph." + n);
     }
 
     // ================================================================== filtres
 
+    /** Voile de fond propre a chaque filtre ; la vraie utilite des filtres est dans ReplayPlayer (nuit, contours...). */
     private void drawFilter(GuiGraphics g) {
         boolean vhs = Config.VHS_NOISE.get();
-        switch (filter) {
-            case CLEAN -> Fx.vignette(g, width, height, 0.0F, 0.0F, 0.0F, 0.45F);
-            case VHS -> {
-                Fx.tint(g, width, height, 0x14081A, 0.16F);
-                Fx.vignette(g, width, height, 0.0F, 0.0F, 0.02F, 0.65F);
-                if (vhs) {
-                    Fx.scanlines(g, width, height, 0.22F);
-                    Fx.noise(g, width, height, 0.13F);
-                    Fx.tracking(g, width, height, 1.0F);
-                }
+        switch (ReplayFilter.current) {
+            case RAW -> {
+                Fx.vignette(g, width, height, 0.0F, 0.0F, 0.0F, 0.35F);
+                if (vhs) Fx.scanlines(g, width, height, 0.08F);
             }
             case NIGHT -> {
-                Fx.tint(g, width, height, 0x00FF55, 0.13F);
-                Fx.vignette(g, width, height, 0.0F, 0.06F, 0.0F, 0.80F);
+                Fx.tint(g, width, height, 0x00FF55, 0.10F);
+                Fx.vignette(g, width, height, 0.0F, 0.06F, 0.0F, 0.75F);
                 if (vhs) {
                     Fx.scanlines(g, width, height, 0.16F);
-                    Fx.noise(g, width, height, 0.12F);
+                    Fx.noise(g, width, height, 0.10F);
                 }
             }
-            case BLOOD -> {
-                Fx.tint(g, width, height, 0x8A0000, 0.24F);
-                Fx.vignette(g, width, height, 0.45F, 0.0F, 0.0F, 0.70F);
-                if (vhs) Fx.noise(g, width, height, 0.08F);
+            case THREAT -> {
+                Fx.tint(g, width, height, 0x8A0000, 0.10F);
+                Fx.vignette(g, width, height, 0.45F, 0.0F, 0.0F, 0.60F);
+                if (vhs) Fx.scanlines(g, width, height, 0.10F);
             }
-            case ASH -> {
-                Fx.tint(g, width, height, 0x14141C, 0.34F);
-                Fx.vignette(g, width, height, 0.0F, 0.0F, 0.0F, 0.75F);
-                if (vhs) Fx.noise(g, width, height, 0.10F);
+            case AUTOPSY -> {
+                Fx.tint(g, width, height, 0x14141C, 0.22F);
+                Fx.vignette(g, width, height, 0.0F, 0.0F, 0.0F, 0.65F);
+                if (vhs) Fx.noise(g, width, height, 0.08F);
             }
         }
     }
 
-    private void cycleFilter() {
-        filter = filter.next();
-        filterToast = Component.translatable("teamrewind.toast.filter", Component.translatable("teamrewind.filter." + filter.key));
-        filterToastUntil = System.nanoTime() + 2_000_000_000L;
-        UiSound.play(ModSounds.UI_STATIC, 0.5F, UiSound.jitter(0.1F));
+    private void setFilter(ReplayFilter next) {
+        if (next == ReplayFilter.current) return;
+        ReplayFilter.current = next;
+        ReplayPlayer.refreshFilter();
+        filterToast = Component.translatable("teamrewind.toast.filter",
+                Component.translatable(next.nameKey()), Component.translatable(next.descKey()));
+        filterToastUntil = System.nanoTime() + 3_500_000_000L;
+        filterHintUntil = 0L;
+        UiSound.play(ModSounds.UI_FILTER, 0.9F, UiSound.jitter(0.05F));
+    }
+
+    private void cycleFilter(int dir) {
+        setFilter(ReplayFilter.step(ReplayFilter.current, dir));
+    }
+
+    /**
+     * La barre des filtres, juste au-dessus de la timeline : la touche, les quatre filtres (cliquables), le filtre
+     * actif en rouge. Elle clignote au debut du replay pour qu'on sache qu'on peut en changer.
+     */
+    private void drawFilterBar(GuiGraphics g, Font f, int mx, int my) {
+        if (!ReplayClient.isReady()) return;
+        ReplayFilter[] all = ReplayFilter.values();
+        filterBarX = panelX;
+        filterBarY = panelY - 32;
+        filterBarW = panelW;
+        String key = Keys.FILTER.getTranslatedKeyMessage().getString();
+        filterKeyW = Math.max(20, f.width(key) + 12);
+        int gap = 3;
+        int pillsW = filterBarW - filterKeyW - gap;
+        int pillW = (pillsW - gap * (all.length - 1)) / all.length;
+
+        boolean hint = System.nanoTime() < filterHintUntil && !cinemaActive();
+        double pulse = hint ? 0.5 + 0.5 * Math.sin(Fx.now() * 5.0) : 0.0;
+        int keyColor = hint ? Ui.shade(Fx.BLOOD_BRIGHT, 0.1 * pulse) : Ui.PANEL_HI;
+        Ui.round(g, filterBarX, filterBarY, filterKeyW, 18, 5, keyColor);
+        g.drawCenteredString(f, key, filterBarX + filterKeyW / 2, filterBarY + 5, hint ? 0xFFFFF4E8 : Ui.TEXT);
+
+        for (int i = 0; i < all.length; i++) {
+            int x = filterBarX + filterKeyW + gap + i * (pillW + gap);
+            boolean selected = all[i] == ReplayFilter.current;
+            boolean over = Ui.in(mx, my, x, filterBarY, pillW, 18);
+            Ui.round(g, x, filterBarY, pillW, 18, 5, selected ? Fx.BLOOD : (over ? Ui.PANEL_HOVER : Ui.PANEL_HI));
+            if (selected) g.fill(x + 4, filterBarY + 17, x + pillW - 4, filterBarY + 18, Fx.BLOOD_BRIGHT);
+            else if (hint) g.fill(x + 4, filterBarY + 17, x + pillW - 4, filterBarY + 18, Ui.alpha(Fx.BLOOD_BRIGHT, 0.3 + 0.5 * pulse));
+            String label = f.plainSubstrByWidth(Component.translatable(all[i].nameKey()).getString(), pillW - 6);
+            g.drawCenteredString(f, label, x + pillW / 2, filterBarY + 5, selected ? 0xFFFFF4E8 : (over ? Ui.TEXT : Ui.MUTED));
+            if (over && !selected) {
+                this.filterTip = Component.translatable(all[i].descKey());
+            }
+        }
+        if (hint) {
+            Component h = Component.translatable("teamrewind.ui.filter_hint", key);
+            int hw = f.width(h);
+            if (hw + 8 < width - 24) {
+                int hx = Mth.clamp(filterBarX + filterBarW / 2 - hw / 2, 8, width - hw - 8);
+                g.drawString(f, h, hx, filterBarY - 12, Ui.alpha(Fx.BLOOD_BRIGHT, 0.6 + 0.4 * pulse), true);
+            }
+        }
+    }
+
+    private int filterAt(double mx, double my) {
+        if (!ReplayClient.isReady() || !Ui.in(mx, my, filterBarX, filterBarY, filterBarW, 18)) return -1;
+        ReplayFilter[] all = ReplayFilter.values();
+        int gap = 3;
+        int pillW = (filterBarW - filterKeyW - gap - gap * (all.length - 1)) / all.length;
+        for (int i = 0; i < all.length; i++) {
+            int x = filterBarX + filterKeyW + gap + i * (pillW + gap);
+            if (Ui.in(mx, my, x, filterBarY, pillW, 18)) return i;
+        }
+        return -2; // sur la touche : filtre suivant
     }
 
     // ================================================================== rendu
@@ -332,12 +389,15 @@ public final class ReplayScreen extends Screen {
         boolean cinema = cinemaActive();
         UiSound.hover(cinema ? null : hoverKey(mx, my));
 
+        filterTip = null;
         drawFilter(g);
         drawDeathCard(g, f);
         drawTargets(g, f, mx, my);
+        drawAutopsyLog(g, f, mx, my);
         drawToast(g, f);
         drawHint(g, f);
         drawOsd(g, f);
+        drawFilterBar(g, f, mx, my);
 
         Fx.frame(g, panelX, panelY, panelW, PANEL_H, 7);
         if (ReplayClient.isReady()) {
@@ -353,13 +413,19 @@ public final class ReplayScreen extends Screen {
         drawVote(g, f, mx, my);
         drawRestarting(g, f);
         drawCinema(g, f);
+        DirectorPopup.render(g, f, width, height, 12, 30, visibleRows() > 0 ? listX - 10 : width - 12, panelY - 56, false);
         Jumpscare.render(g, f, width, height);
         super.render(g, mx, my, partial);
+        if (filterTip != null && !cinemaActive()) g.renderTooltip(f, f.split(filterTip, Math.max(120, Math.min(220, width / 2))), mx, my);
     }
 
     private String hoverKey(int mx, int my) {
         if (Ui.in(mx, my, recapX, recapY, recapW, 18)) return "recap";
         if (ReplayClient.isReady()) {
+            int fa = filterAt(mx, my);
+            if (fa >= 0) return "filter" + fa;
+            if (fa == -2) return "filterkey";
+            if (autopsyRowAt(mx, my) >= 0) return "hit" + autopsyRowAt(mx, my);
             if (Ui.in(mx, my, trackX, trackY - 7, trackW, 20)) return "track";
             if (Ui.in(mx, my, restartX, btnY, 24, 18)) return "restart";
             if (Ui.in(mx, my, playX, btnY, 30, 18)) return "play";
@@ -385,8 +451,8 @@ public final class ReplayScreen extends Screen {
 
         Fx.frame(g, x, y, w, h, 3);
         Fx.tomb(g, x + 10, y + 11, 12, 17, 0xFF6C6470, 0xFF3A343C, true);
-        Component title = Component.translatable("teamrewind.ui.title");
-        Fx.glitch(g, f, title.getString(), x + 30, y + 10, 1.0F, Fx.BLOOD_BRIGHT, 0.35F);
+        Component title = Component.translatable(ClientState.victory ? "teamrewind.ui.title.victory" : "teamrewind.ui.title");
+        Fx.glitch(g, f, title.getString(), x + 30, y + 10, 1.0F, ClientState.victory ? Ui.GOLD : Fx.BLOOD_BRIGHT, 0.35F);
         for (int i = 0; i < shown; i++) {
             g.drawString(f, lines.get(i), x + 30, y + 24 + i * 10, Ui.TEXT, false);
         }
@@ -421,18 +487,111 @@ public final class ReplayScreen extends Screen {
         }
     }
 
+    // ================================================================== filtre "Autopsie"
+
+    private static final int LOG_W = 150;
+    private static final int LOG_ROWS = 7;
+
+    /** Les derniers coups, du plus recent au plus ancien : (indice dans ReplayPlayer.hits()). */
+    private int[] logRows() {
+        List<ReplayPlayer.Hit> hits = ReplayPlayer.hits();
+        int n = Math.min(LOG_ROWS, hits.size());
+        int[] rows = new int[n];
+        for (int i = 0; i < n; i++) rows[i] = hits.size() - 1 - i;
+        return rows;
+    }
+
+    private int logX() {
+        return 12;
+    }
+
+    private int logY() {
+        return recapY + 18 + 6;
+    }
+
+    private int autopsyRowAt(double mx, double my) {
+        if (!ReplayFilter.current.marksHits() || !ReplayClient.isReady()) return -1;
+        int[] rows = logRows();
+        for (int i = 0; i < rows.length; i++) {
+            if (Ui.in(mx, my, logX(), logY() + 14 + i * 11, LOG_W, 11)) return rows[i];
+        }
+        return -1;
+    }
+
+    private int hitMarkerAt(double mx, double my) {
+        if (!ReplayFilter.current.marksHits() || !ReplayClient.isReady()) return -1;
+        if (!Ui.in(mx, my, trackX - 3, trackY - 9, trackW + 6, 24)) return -1;
+        int len = Math.max(1, ReplayClient.length());
+        List<ReplayPlayer.Hit> hits = ReplayPlayer.hits();
+        for (int i = 0; i < hits.size(); i++) {
+            int x = trackX + (int) (trackW * Mth.clamp(hits.get(i).frame() / (double) len, 0.0, 1.0));
+            if (Math.abs(mx - x) <= 3) return i;
+        }
+        return -1;
+    }
+
+    private void jumpToHit(ReplayPlayer.Hit hit) {
+        double pos = Math.max(0, hit.frame() - 20); // une seconde avant le coup, pour voir d'ou il vient
+        UiSound.play(ModSounds.UI_SEEK, 0.8F, UiSound.jitter(0.05F));
+        ReplayPlayer.setTarget(hit.uuid());
+        ReplayClient.beginScrub(pos);
+        ReplayClient.endScrub(pos);
+    }
+
+    /** Journal des coups (filtre "Autopsie") : l'heure, qui, et une tete de mort sur le dernier. */
+    private void drawAutopsyLog(GuiGraphics g, Font f, int mx, int my) {
+        if (!ReplayFilter.current.marksHits() || !ReplayClient.isReady() || cinemaActive()) return;
+        int x = logX();
+        int y = logY();
+        int[] rows = logRows();
+        int h = 18 + Math.max(1, rows.length) * 11 + 4;
+        Ui.round(g, x, y, LOG_W, h, 5, Ui.PANEL);
+        g.fill(x, y + 4, x + 2, y + h - 4, Fx.BLOOD);
+        g.drawString(f, Component.translatable("teamrewind.autopsy.title", ReplayPlayer.hits().size()), x + 7, y + 5, Ui.TEXT, false);
+        if (rows.length == 0) {
+            g.drawString(f, Component.translatable("teamrewind.autopsy.none"), x + 7, y + 17, Ui.MUTED, false);
+            return;
+        }
+        int last = ReplayPlayer.hits().size() - 1;
+        for (int i = 0; i < rows.length; i++) {
+            ReplayPlayer.Hit hit = ReplayPlayer.hits().get(rows[i]);
+            int ry = y + 14 + i * 11;
+            boolean over = Ui.in(mx, my, x, ry, LOG_W, 11);
+            if (over) g.fill(x + 3, ry, x + LOG_W - 3, ry + 11, 0x30FFFFFF);
+            String line = Ui.time(hit.frame()) + "  " + f.plainSubstrByWidth(hit.name(), LOG_W - 52);
+            g.drawString(f, line, x + 7, ry + 2, rows[i] == last ? Fx.BLOOD_BRIGHT : Ui.MUTED, false);
+            if (rows[i] == last) Fx.pixels(g, Fx.SKULL, x + LOG_W - 16, ry + 1, 1, 0xFFD8CFC0, 0xFF1A0E10, 0);
+        }
+    }
+
+    /** Reperes des coups sur la timeline (filtre "Autopsie"). */
+    private void drawHitMarkers(GuiGraphics g) {
+        if (!ReplayFilter.current.marksHits()) return;
+        int len = Math.max(1, ReplayClient.length());
+        List<ReplayPlayer.Hit> hits = ReplayPlayer.hits();
+        for (int i = 0; i < hits.size(); i++) {
+            int x = trackX + (int) (trackW * Mth.clamp(hits.get(i).frame() / (double) len, 0.0, 1.0));
+            boolean fatal = i == hits.size() - 1;
+            g.fill(x - 1, trackY - 5, x + 2, trackY + 11, fatal ? 0xFFFFE0E0 : Fx.BLOOD_BRIGHT);
+            g.fill(x - 3, trackY - 5, x + 4, trackY - 3, fatal ? 0xFFFFE0E0 : Fx.BLOOD_BRIGHT);
+        }
+    }
+
     private void drawToast(GuiGraphics g, Font f) {
         Component t = ReplayClient.toast();
         if (t != null && t != lastToast) UiSound.play(ModSounds.UI_TOAST, 0.7F, UiSound.jitter(0.05F));
         lastToast = t;
         if (t == null && filterToast != null && System.nanoTime() < filterToastUntil) t = filterToast;
         if (t == null) return;
-        int w = f.width(t) + 24;
+        int maxText = Math.max(40, width - 48);
+        List<FormattedCharSequence> one = f.split(t, maxText); // une seule ligne : le surplus est coupe
+        if (one.isEmpty()) return;
+        int w = Math.min(f.width(t), maxText) + 24;
         int x = (width - w) / 2;
-        int y = panelY - 30;
+        int y = panelY - 54;
         Ui.round(g, x, y, w, 16, 5, Ui.PANEL_HOVER);
         g.fill(x, y + 3, x + 2, y + 13, Fx.BLOOD_BRIGHT);
-        g.drawString(f, t, x + 12, y + 4, Ui.TEXT, false);
+        g.drawString(f, one.get(0), x + 12, y + 4, Ui.TEXT, false);
     }
 
     private void drawHint(GuiGraphics g, Font f) {
@@ -458,6 +617,14 @@ public final class ReplayScreen extends Screen {
         int x = freeL + (freeR - freeL - tw) / 2;
         boolean blink = Fx.calm() || (int) (Fx.now() * 1.6) % 2 == 0;
         g.drawString(f, text, x, 14, blink ? Ui.TEXT : Ui.MUTED, true);
+        if (ReplayFilter.current.highlightsThreats()) { // filtre "Menaces" : combien de monstres autour du joueur suivi
+            int n = ReplayPlayer.threatCount(24.0);
+            Component threat = Component.translatable("teamrewind.threat.count", n);
+            int w = f.width(threat);
+            if (freeR - freeL >= w + 8) {
+                g.drawString(f, threat, freeL + (freeR - freeL - w) / 2, 26, n > 0 ? Fx.BLOOD_BRIGHT : Ui.MUTED, true);
+            }
+        }
     }
 
     private void drawTimeline(GuiGraphics g, Font f, int mx, int my) {
@@ -474,13 +641,6 @@ public final class ReplayScreen extends Screen {
         int nowX = trackX + 10 + f.width("REC") + 8;
         g.drawString(f, now, nowX, hy, Ui.TEXT, false);
         g.drawString(f, total, trackX + trackW - f.width(total), hy, Ui.MUTED, false);
-        Component chip = Component.translatable("teamrewind.ui.filter", Keys.FILTER.getTranslatedKeyMessage(),
-                Component.translatable("teamrewind.filter." + filter.key));
-        int chipW = f.width(chip);
-        int chipX = trackX + (trackW - chipW) / 2;
-        if (chipX > nowX + f.width(now) + 10 && chipX + chipW < trackX + trackW - f.width(total) - 10) {
-            g.drawString(f, chip, chipX, hy, Ui.MUTED, false);
-        }
 
         boolean over = Ui.in(mx, my, trackX, trackY - 7, trackW, 20);
         boolean hot = over || drag == Drag.TIMELINE;
@@ -494,6 +654,7 @@ public final class ReplayScreen extends Screen {
                 if (x < trackX + trackW - 2) g.fill(x, trackY + 1, x + 1, trackY + 5, 0x40FFFFFF);
             }
         }
+        drawHitMarkers(g);
         // l'instant de la mort : une petite croix au bout de la bande
         g.fill(trackX + trackW - 1, trackY - 4, trackX + trackW, trackY + 10, Ui.TEXT);
         g.fill(trackX + trackW - 4, trackY - 1, trackX + trackW + 3, trackY, Ui.TEXT);
@@ -652,11 +813,31 @@ public final class ReplayScreen extends Screen {
             return true;
         }
         if (button == 0) {
+            if (DirectorPopup.click(mx, my)) return true;
             if (Ui.in(mx, my, recapX, recapY, recapW, 18)) {
                 openRecap();
                 return true;
             }
             if (ReplayClient.isReady()) {
+                int fa = filterAt(mx, my);
+                if (fa >= 0) {
+                    setFilter(ReplayFilter.values()[fa]);
+                    return true;
+                }
+                if (fa == -2) {
+                    cycleFilter(1);
+                    return true;
+                }
+                int hit = autopsyRowAt(mx, my);
+                if (hit >= 0) {
+                    jumpToHit(ReplayPlayer.hits().get(hit));
+                    return true;
+                }
+                int mark = hitMarkerAt(mx, my);
+                if (mark >= 0) {
+                    jumpToHit(ReplayPlayer.hits().get(mark));
+                    return true;
+                }
                 if (Ui.in(mx, my, trackX, trackY - 7, trackW, 20)) {
                     drag = Drag.TIMELINE;
                     UiSound.tick();
@@ -763,7 +944,7 @@ public final class ReplayScreen extends Screen {
             UiSound.tab();
             ReplayPlayer.cycleTarget((modifiers & GLFW.GLFW_MOD_SHIFT) != 0 ? -1 : 1);
         } else if (Keys.FILTER.matches(keyCode, scanCode)) {
-            cycleFilter();
+            cycleFilter((modifiers & GLFW.GLFW_MOD_SHIFT) != 0 ? -1 : 1);
         } else if (keyCode == GLFW.GLFW_KEY_SPACE) {
             doToggle();
         } else if (keyCode == GLFW.GLFW_KEY_LEFT) {

@@ -34,6 +34,11 @@ public final class UiSound {
         play(sound, 1.0F, 1.0F);
     }
 
+    /** La voix du Directeur : meme chose que {@link #play}, avec en plus son propre reglage de volume. */
+    public static void voice(RegistryObject<SoundEvent> sound, float volume, float pitch) {
+        play(sound, volume * Config.DIRECTOR_VOLUME.get().floatValue(), pitch);
+    }
+
     /** Pitch aleatoire autour de 1 : evite l'effet "meme son en boucle". */
     public static float jitter(float spread) {
         return 1.0F + (float) ((Math.random() * 2.0 - 1.0) * spread);

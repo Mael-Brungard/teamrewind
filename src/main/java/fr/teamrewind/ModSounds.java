@@ -27,6 +27,8 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> UI_CLICK = reg("ui.click");
     public static final RegistryObject<SoundEvent> UI_TAB = reg("ui.tab");
     public static final RegistryObject<SoundEvent> UI_BACK = reg("ui.back");
+    public static final RegistryObject<SoundEvent> UI_QUEST = reg("ui.quest");
+    public static final RegistryObject<SoundEvent> UI_FILTER = reg("ui.filter");
     public static final RegistryObject<SoundEvent> UI_VOTE = reg("ui.vote");
     public static final RegistryObject<SoundEvent> UI_VOTE_ALL = reg("ui.vote_all");
     public static final RegistryObject<SoundEvent> UI_PLAY = reg("ui.play");
@@ -62,4 +64,10 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> DEATH_STINGER = reg("death.stinger");
     public static final RegistryObject<SoundEvent> WORLD_AWAKEN = reg("world.awaken");
     public static final RegistryObject<SoundEvent> WORLD_RUMBLE = reg("world.rumble");
+
+    // ---- le Directeur (voix, apparition)
+    public static final RegistryObject<SoundEvent> DIRECTOR_BLIP = reg("director.blip");
+    public static final RegistryObject<SoundEvent> DIRECTOR_LAUGH = reg("director.laugh");
+    public static final RegistryObject<SoundEvent> DIRECTOR_APPEAR = reg("director.appear");
+    public static final RegistryObject<SoundEvent> DIRECTOR_LEAVE = reg("director.leave");
 }

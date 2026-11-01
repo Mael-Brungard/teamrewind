@@ -33,8 +33,11 @@ public final class ClientHooks {
         ClientState.deathY = msg.y();
         ClientState.deathZ = msg.z();
         ClientState.deathAt = System.nanoTime();
+        ClientState.victory = msg.victory();
+        QuestBanner.clear();
         ClientState.resetVotes();
         HorrorFx.reset();
+        DirectorPopup.clear(); // les piques de la partie n'ont plus de sens devant le replay
 
         // Le replay arrive en morceaux juste apres ce message (voir ReplayClient).
         ReplayPlayer.stop();
@@ -55,6 +58,14 @@ public final class ClientHooks {
 
     public static void onScare(Packets.ScareMsg msg) {
         HorrorFx.scare(msg);
+    }
+
+    public static void onDirector(Packets.DirectorMsg msg) {
+        DirectorPopup.push(msg);
+    }
+
+    public static void onQuest(Packets.QuestMsg msg) {
+        QuestBanner.show(msg);
     }
 
     public static void onVotes(Packets.VotesMsg msg) {

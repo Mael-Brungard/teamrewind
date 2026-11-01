@@ -8,7 +8,7 @@ import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class Net {
-    private static final String PROTOCOL = "4";
+    private static final String PROTOCOL = "6";
 
     /** Canal strict : un client sans le mod (ou avec une autre version) ne peut pas rejoindre. */
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
@@ -45,6 +45,12 @@ public final class Net {
                 Optional.of(NetworkDirection.PLAY_TO_SERVER));
         CHANNEL.registerMessage(id++, Packets.ScareMsg.class,
                 Packets.ScareMsg::encode, Packets.ScareMsg::decode, Packets.ScareMsg::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(id++, Packets.DirectorMsg.class,
+                Packets.DirectorMsg::encode, Packets.DirectorMsg::decode, Packets.DirectorMsg::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(id++, Packets.QuestMsg.class,
+                Packets.QuestMsg::encode, Packets.QuestMsg::decode, Packets.QuestMsg::handle,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     }
 }

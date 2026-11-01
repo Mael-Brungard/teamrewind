@@ -178,7 +178,8 @@ final class LiveTab extends StatsTab {
         }
 
         // note
-        String grade = Scoring.grade(p.score);
+        RunRecord cur = ClientStats.current;
+        String grade = cur == null ? Scoring.grade(p.score) : Scoring.liveGrade(cur, p.score);
         Ui.badge(g, f, c.badgeX(), ry + 2, BADGE, grade);
         String score = Scoring.hp(p.score);
         g.drawString(f, score, c.scoreRight() - f.width(score), ry + 9, Scoring.color(grade), false);

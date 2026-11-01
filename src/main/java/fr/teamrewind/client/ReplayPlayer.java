@@ -14,10 +14,14 @@ import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.util.Mth;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
@@ -37,6 +41,9 @@ public final class ReplayPlayer {
     /** Un joueur filme, que l'on peut suivre avec la camera. */
     public record Target(UUID uuid, String name) {}
 
+    /** Un coup recu par un joueur : numero d'image (1 image = 1 tick), joueur. */
+    public record Hit(int frame, UUID uuid, String name) {}
+
     private static final class Ghost {
         final ReplayData.Meta meta;
         final Entity entity;
@@ -48,6 +55,8 @@ public final class ReplayPlayer {
         double pz;
         float pYRot;
         float pXRot;
+        /** Le filtre "Menaces" fait briller ce fantome. */
+        boolean glow;
 
         Ghost(ReplayData.Meta meta, Entity entity) {
             this.meta = meta;
@@ -57,6 +66,9 @@ public final class ReplayPlayer {
 
     private static final Map<Integer, Ghost> GHOSTS = new HashMap<>();
     private static final List<Target> TARGETS = new ArrayList<>();
+    private static final List<Hit> HITS = new ArrayList<>();
+    /** On a donne la vision nocturne au joueur local (pour le filtre "Nuit") : c'est a nous de la retirer. */
+    private static boolean nightVisionOwned;
 
     private static List<ReplayData.Frame> frames = List.of();
     private static ClientLevel playLevel;
@@ -79,6 +91,39 @@ public final class ReplayPlayer {
 
     public static List<Target> targets() {
         return TARGETS;
+    }
+
+    /** Les coups recus par les joueurs pendant le replay, du plus ancien au plus recent. */
+    public static List<Hit> hits() {
+        return HITS;
+    }
+
+    /**
+     * Nombre de monstres hostiles a moins de {@code radius} blocs du joueur suivi, a l'image en cours
+     * (filtre "Menaces").
+     */
+    public static int threatCount(double radius) {
+        Ghost target = targetGhost();
+        if (target == null) return 0;
+        Vec3 c = target.entity.position();
+        double r2 = radius * radius;
+        int n = 0;
+        for (Ghost g : GHOSTS.values()) {
+            if (g.entity instanceof Enemy && !g.entity.isRemoved() && g.entity.position().distanceToSqr(c) <= r2) n++;
+        }
+        return n;
+    }
+
+    /** Le filtre a change : on reconstruit les fantomes (noms, contours...) a l'image en cours. */
+    public static void refreshFilter() {
+        Minecraft mc = Minecraft.getInstance();
+        ClientLevel level = mc.level;
+        if (level != null && level == playLevel) {
+            for (Ghost g : GHOSTS.values()) removeGhost(level, g);
+        }
+        GHOSTS.clear();
+        snap = true;
+        syncNightVision(mc);
     }
 
     @Nullable
@@ -136,6 +181,8 @@ public final class ReplayPlayer {
         snap = true;
         lastFocus = new Vec3(ClientState.deathX, ClientState.deathY + 1.0, ClientState.deathZ);
         buildTargets();
+        buildHits();
+        syncNightVision(mc);
         chooseInitialTarget(mc);
 
         apply(mc, ReplayClient.position());
@@ -146,6 +193,8 @@ public final class ReplayPlayer {
     public static void stop() {
         OrbitCamera.stop();
         Minecraft mc = Minecraft.getInstance();
+        active = false;
+        syncNightVision(mc);
         ClientLevel level = mc.level;
         if (level != null && level == playLevel) {
             for (Ghost g : GHOSTS.values()) {
@@ -154,6 +203,7 @@ public final class ReplayPlayer {
         }
         GHOSTS.clear();
         TARGETS.clear();
+        HITS.clear();
         frames = List.of();
         playLevel = null;
         active = false;
@@ -172,6 +222,7 @@ public final class ReplayPlayer {
             snap = true;
         }
         if (ReplayClient.consumeJump()) snap = true;
+        syncNightVision(mc);
         apply(mc, ReplayClient.position());
     }
 
@@ -255,6 +306,10 @@ public final class ReplayPlayer {
         }
         if (e == null) return null;
 
+        if (ReplayFilter.current.highlightsThreats() && e instanceof Enemy) {
+            e.setCustomName(m.type.getDescription()); // filtre "Menaces" : on lit ce que c'est, meme a travers un mur
+            e.setCustomNameVisible(true);
+        }
         e.setId(GHOST_BASE + m.id);
         e.noPhysics = true;
         e.setNoGravity(true);
@@ -335,6 +390,7 @@ public final class ReplayPlayer {
         g.pYRot = yRot;
         g.pXRot = xRot;
 
+        boolean reassigned = false;
         if (a.data != null && a.data != g.lastData) {
             try {
                 e.getEntityData().assignValues(a.data);
@@ -345,6 +401,52 @@ public final class ReplayPlayer {
                 }
             }
             g.lastData = a.data;
+            reassigned = true;
+        }
+
+        // Filtre "Menaces" : les monstres hostiles brillent (contour visible a travers les murs).
+        boolean wantGlow = ReplayFilter.current.highlightsThreats() && e instanceof Enemy;
+        if (wantGlow != g.glow || (reassigned && wantGlow)) setGlow(g, wantGlow);
+    }
+
+    /**
+     * Allume ou eteint le contour lumineux d'un fantome. Cote client, le drapeau "brille" est le bit 6 de l'octet d'etat
+     * (donnee synchronisee numero 0) : on le fusionne avec les autres bits enregistres (feu, accroupi...).
+     */
+    private static void setGlow(Ghost g, boolean on) {
+        byte flags = 0;
+        if (g.lastData != null) {
+            for (SynchedEntityData.DataValue<?> v : g.lastData) {
+                if (v.id() == 0 && v.value() instanceof Byte b) flags = b;
+            }
+        }
+        byte out = on ? (byte) (flags | 0x40) : flags;
+        try {
+            List<SynchedEntityData.DataValue<?>> one = new ArrayList<>();
+            one.add(new SynchedEntityData.DataValue<>(0, EntityDataSerializers.BYTE, out));
+            g.entity.getEntityData().assignValues(one);
+        } catch (RuntimeException ex) {
+            if (!dataErrorLogged) {
+                dataErrorLogged = true;
+                TeamRewind.LOGGER.warn("[Team Rewind] Contour des menaces impossible : {}", ex.toString());
+            }
+        }
+        g.glow = on;
+    }
+
+    /** Filtre "Nuit" : une vraie vision nocturne locale (jamais envoyee au serveur) tant que le replay est a l'ecran. */
+    private static void syncNightVision(Minecraft mc) {
+        if (mc.player == null) {
+            nightVisionOwned = false;
+            return;
+        }
+        boolean want = active && ReplayFilter.current.brightens();
+        if (want && !nightVisionOwned && !mc.player.hasEffect(MobEffects.NIGHT_VISION)) {
+            mc.player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, MobEffectInstance.INFINITE_DURATION, 0, false, false, false));
+            nightVisionOwned = true;
+        } else if (!want && nightVisionOwned) {
+            mc.player.removeEffect(MobEffects.NIGHT_VISION);
+            nightVisionOwned = false;
         }
     }
 
@@ -371,6 +473,25 @@ public final class ReplayPlayer {
             if (vx != vy) return vx ? -1 : 1;
             return x.name().compareToIgnoreCase(y.name());
         });
+    }
+
+    /** Repere les coups recus : le compteur "vient d'etre blesse" d'un joueur remonte d'une image a l'autre. */
+    private static void buildHits() {
+        HITS.clear();
+        Map<Integer, Integer> hurt = new HashMap<>();
+        Map<UUID, Integer> lastHit = new HashMap<>();
+        for (int i = 0; i < frames.size(); i++) {
+            for (ReplayData.EntityFrame ef : frames.get(i).entities.values()) {
+                if (!ef.meta.player) continue;
+                int before = hurt.getOrDefault(ef.meta.id, 0);
+                hurt.put(ef.meta.id, ef.hurtTime);
+                if (ef.hurtTime <= before || ef.hurtTime < 8) continue;
+                Integer last = lastHit.get(ef.meta.uuid);
+                if (last != null && i - last < 12) continue; // une rafale de coups = un seul repere
+                lastHit.put(ef.meta.uuid, i);
+                HITS.add(new Hit(i, ef.meta.uuid, ef.meta.name));
+            }
+        }
     }
 
     private static void chooseInitialTarget(Minecraft mc) {

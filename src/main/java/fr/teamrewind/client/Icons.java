@@ -35,6 +35,8 @@ final class Icons {
         AWARDS.put("cascadeur", new ItemStack(Items.FEATHER));
         AWARDS.put("grille", new ItemStack(Items.BLAZE_POWDER));
         AWARDS.put("boom", new ItemStack(Items.TNT));
+        AWARDS.put("pioneer", new ItemStack(Items.COMPASS));
+        AWARDS.put("slayer", new ItemStack(Items.DRAGON_HEAD));
     }
 
     static ItemStack award(String key) {

@@ -3,6 +3,7 @@ package fr.teamrewind.client;
 import fr.teamrewind.Config;
 import fr.teamrewind.RewindPhase;
 import fr.teamrewind.stats.PlayerStats;
+import fr.teamrewind.stats.Quest;
 import fr.teamrewind.stats.RunRecord;
 import fr.teamrewind.stats.Scoring;
 import java.util.List;
@@ -11,6 +12,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraftforge.client.gui.overlay.ForgeGui;
 
 /**
@@ -23,14 +27,23 @@ public final class HudOverlay {
 
     private static final int WIDTH = 124;
     private static final long POPUP_NANOS = 1_800_000_000L;
+    private static final ItemStack DRAGON_HEAD = new ItemStack(Items.DRAGON_HEAD);
 
     public static void render(ForgeGui gui, GuiGraphics g, float partialTick, int w, int h) {
         Minecraft mc = Minecraft.getInstance();
-        if (!mc.options.hideGui) HorrorFx.render(g, mc.font, w, h);
+        if (!mc.options.hideGui) {
+            HorrorFx.render(g, mc.font, w, h);
+            QuestBanner.render(g, mc.font, w, h);
+        }
         if (ClientState.phase == RewindPhase.WAITING) {
             renderWaiting(g, mc.font, w, h);
         } else if (ClientState.phase == RewindPhase.PLAYING) {
             renderRun(g, mc, mc.font);
+        }
+        // Le Directeur : les ecrans de replay et de statistiques le dessinent eux-memes, par-dessus leur fond.
+        if (!mc.options.hideGui && !mc.options.renderDebug
+                && !(mc.screen instanceof ReplayScreen) && !(mc.screen instanceof StatsScreen)) {
+            DirectorPopup.render(g, mc.font, w, h, 8, 40, w - 8, h - 64, true);
         }
     }
 
@@ -78,11 +91,54 @@ public final class HudOverlay {
             int lostX = x + WIDTH - 22 - font.width(lost);
             g.drawString(font, font.plainSubstrByWidth(p.name, Math.max(16, lostX - (x + 19) - 4)), x + 19, ry, Ui.TEXT, false);
             g.drawString(font, lost, lostX, ry, Ui.MUTED, false);
-            String grade = Scoring.grade(p.score);
+            String grade = Scoring.liveGrade(r, p.score);
             g.drawString(font, grade, x + WIDTH - 12, ry, Scoring.color(grade), false);
         }
 
+        renderQuest(g, font, x, y + height + 4, r);
         renderPopups(g, font, x + WIDTH + 6, y);
+    }
+
+    /**
+     * L'objectif en cours (la quete du Dragon) : l'acte a accomplir, comment, et les neuf actes en pastilles.
+     * C'est ce que le Directeur appelle « le seul but » : la note de la run en depend.
+     */
+    private static void renderQuest(GuiGraphics g, Font font, int x, int y, RunRecord r) {
+        if (!Config.SHOW_QUEST.get() || !Quest.tracked(r)) return;
+        Quest next = Quest.next(r);
+        int done = Quest.doneCount(r);
+        List<FormattedCharSequence> hint = next == null
+                ? List.of() : font.split(Component.translatable(next.hintKey()), WIDTH - 12);
+        int lines = Math.min(2, hint.size());
+        int height = 38 + lines * 10;
+
+        Ui.round(g, x, y, WIDTH, height, 5, Ui.PANEL);
+        g.fill(x, y + 5, x + 2, y + height - 5, r.victory ? Ui.GOLD : Fx.BLOOD_BRIGHT);
+
+        Icons.item(g, DRAGON_HEAD, x + 5, y + 3, 0.6F);
+        g.drawString(font, Component.translatable("teamrewind.quest.hud.title"), x + 18, y + 5, Ui.GOLD, false);
+        String count = done + "/" + Quest.VALUES.length;
+        g.drawString(font, count, x + WIDTH - 6 - font.width(count), y + 5, Ui.MUTED, false);
+
+        String name = next == null
+                ? Component.translatable("teamrewind.quest.hud.complete").getString()
+                : next.roman() + " · " + Component.translatable(next.nameKey()).getString();
+        g.drawString(font, font.plainSubstrByWidth(name, WIDTH - 12), x + 6, y + 17, Ui.TEXT, false);
+        for (int i = 0; i < lines; i++) {
+            g.drawString(font, hint.get(i), x + 6, y + 28 + i * 10, Ui.MUTED, false);
+        }
+
+        int pip = 9;
+        int gap = 3;
+        int py = y + height - 9;
+        for (Quest q : Quest.VALUES) {
+            int color;
+            if (Quest.done(r, q)) color = Ui.GOLD;
+            else if (q == next) color = Ui.shade(Fx.BLOOD_BRIGHT, 0.25 * Fx.pulse(1.0));
+            else color = Ui.TRACK;
+            int px = x + 6 + q.ordinal() * (pip + gap);
+            g.fill(px, py, px + pip, py + 4, color);
+        }
     }
 
     /** Bulles "-3.5 PV Alex" qui montent et s'effacent. */

@@ -7,6 +7,7 @@ import fr.teamrewind.net.Net;
 import fr.teamrewind.net.Packets;
 import fr.teamrewind.stats.Cause;
 import fr.teamrewind.stats.PlayerStats;
+import fr.teamrewind.stats.Quest;
 import fr.teamrewind.stats.RunRecord;
 import fr.teamrewind.stats.Scoring;
 import fr.teamrewind.stats.StatsCodec;
@@ -70,6 +71,21 @@ public final class RunTracker {
         return run != null;
     }
 
+    /** La run en cours (lecture seule : ne pas modifier), ou null. */
+    @Nullable
+    public static RunRecord current() {
+        return run;
+    }
+
+    /** Duree (ticks) de la meilleure run terminee avant celle-ci, essais exclus ; 0 s'il n'y en a pas. */
+    private static int bestBefore(RunRecord except) {
+        int best = 0;
+        for (RunRecord r : history) {
+            if (r != except && !r.practice) best = Math.max(best, r.ticks);
+        }
+        return best;
+    }
+
     // ------------------------------------------------------------------ cycle de vie
 
     /** Au démarrage du serveur. {@code waiting} : un reset vient d'avoir lieu, la run commencera au départ de la partie. */
@@ -93,6 +109,8 @@ public final class RunTracker {
             }
             lastDamageTick = run.ticks;
             SharedHealth.forget();
+            if (QuestTracker.enabled() && !Quest.tracked(run)) Quest.init(run); // run commencee avant la 0.6
+            QuestTracker.reset(true);
             TeamRewind.LOGGER.info("[Team Rewind] Run #{} reprise ({} min).", run.number, run.ticks / 1200);
         } else {
             startRun(server);
@@ -107,6 +125,9 @@ public final class RunTracker {
         for (RunRecord r : history) next = Math.max(next, r.number + 1);
         run.number = next;
         run.startedAt = System.currentTimeMillis();
+        if (QuestTracker.enabled()) Quest.init(run);
+        QuestTracker.reset(false);
+        QuestTracker.revokeForNewRun(server);
         BY_ID.clear();
         LAST_POS.clear();
         lastDamageTick = 0;
@@ -120,8 +141,9 @@ public final class RunTracker {
     }
 
     /** La run se termine (mort de l'équipe) : notes, sauvegarde, annonce dans le chat. */
-    public static void endRun(MinecraftServer server, ServerPlayer victim, Component message) {
+    public static void endRun(MinecraftServer server, ServerPlayer victim, Component message, boolean victory) {
         if (run == null) return;
+        if (victory) run.victory = true;
         run.noHit = Math.max(run.noHit, run.ticks - lastDamageTick);
         run.finished = true;
         run.practice = run.ticks < Config.MIN_RUN_SECONDS.get() * 20;
@@ -129,7 +151,7 @@ public final class RunTracker {
         run.death = Component.Serializer.toJson(message);
         run.hp = 0.0F;
         run.hpMax = SharedHealth.max();
-        stats(victim).fatal = true;
+        if (!victory) stats(victim).fatal = true; // une victoire n'a pas de coup fatal
         Scoring.apply(run);
 
         RunRecord done = run;
@@ -141,6 +163,7 @@ public final class RunTracker {
 
         announce(server, done);
         sendAll(server, true);
+        DirectorBrain.onRunEnd(server, victim, done, bestBefore(done));
         TeamRewind.LOGGER.info("[Team Rewind] Run #{} terminee : {} min, {} PV perdus, note d'equipe {} ({}).",
                 done.number, done.ticks / 1200, Scoring.hp(done.totalTaken()), Scoring.grade(done.score), done.score);
     }
@@ -189,6 +212,12 @@ public final class RunTracker {
                 && RewindServer.phase() == RewindPhase.PLAYING;
     }
 
+    /** Quelque chose a change dans la run (acte de la quête...) : les clients la recevront tout de suite. */
+    static void touch() {
+        dirty = true;
+        urgent = true;
+    }
+
     /** Appelé par SharedHealth : PV réellement regagnés par ce joueur. */
     public static void onHeal(ServerPlayer p, float gained) {
         if (!tracked(p) || gained <= 0.0F) return;
@@ -214,8 +243,11 @@ public final class RunTracker {
             PlayerStats st = stats(victim);
             st.taken += amount;
             st.biggest = Math.max(st.biggest, amount);
-            st.causes[classify(source, victim).ordinal()] += amount;
-            if (tracked(attacker) && attacker != victim) stats((ServerPlayer) attacker).friendly += amount;
+            Cause cause = classify(source, victim);
+            st.causes[cause.ordinal()] += amount;
+            ServerPlayer friend = tracked(attacker) && attacker != victim ? (ServerPlayer) attacker : null;
+            if (friend != null) stats(friend).friendly += amount;
+            DirectorBrain.onDamage(victim, amount, cause, friend);
 
             run.noHit = Math.max(run.noHit, run.ticks - lastDamageTick);
             lastDamageTick = run.ticks;
@@ -265,6 +297,7 @@ public final class RunTracker {
     public static void tick(MinecraftServer server) {
         if (run == null) return;
         run.ticks++;
+        QuestTracker.tick(server, run);
 
         boolean sample = run.ticks % 10 == 0;
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {

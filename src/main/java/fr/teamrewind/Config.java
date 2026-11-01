@@ -15,17 +15,27 @@ public final class Config {
     public static final ForgeConfigSpec.DoubleValue AMBIENCE_VOLUME;
     public static final ForgeConfigSpec.DoubleValue HEARTBEAT_VOLUME;
     public static final ForgeConfigSpec.BooleanValue LOW_HEALTH_FX;
+    public static final ForgeConfigSpec.DoubleValue LOW_HEALTH_FX_SECONDS;
+    public static final ForgeConfigSpec.BooleanValue SHOW_QUEST;
     public static final ForgeConfigSpec.BooleanValue BLOOD_OVERLAY;
     public static final ForgeConfigSpec.BooleanValue SCREEN_SHAKE;
     public static final ForgeConfigSpec.BooleanValue VHS_NOISE;
     public static final ForgeConfigSpec.BooleanValue JUMPSCARES;
     public static final ForgeConfigSpec.BooleanValue REDUCE_FLASHING;
+    public static final ForgeConfigSpec.BooleanValue DIRECTOR_POPUP;
+    public static final ForgeConfigSpec.BooleanValue DIRECTOR_CHAT;
+    public static final ForgeConfigSpec.DoubleValue DIRECTOR_VOLUME;
 
     // ---- Serveur (config/teamrewind-common.toml) ----
     public static final ForgeConfigSpec.BooleanValue SHARED_HEALTH;
     public static final ForgeConfigSpec.DoubleValue SHARED_MAX_HEALTH;
     public static final ForgeConfigSpec.BooleanValue SCALE_REGEN;
     public static final ForgeConfigSpec.ConfigValue<List<? extends String>> WORLD_RULES;
+    public static final ForgeConfigSpec.ConfigValue<String> WORLD_DIFFICULTY;
+    public static final ForgeConfigSpec.BooleanValue LOCK_DIFFICULTY;
+    public static final ForgeConfigSpec.BooleanValue QUEST_ENABLED;
+    public static final ForgeConfigSpec.BooleanValue END_RUN_ON_VICTORY;
+    public static final ForgeConfigSpec.IntValue VICTORY_DELAY_SECONDS;
     public static final ForgeConfigSpec.IntValue MIN_RUN_SECONDS;
     public static final ForgeConfigSpec.BooleanValue ENABLE_WORLD_RESET;
     public static final ForgeConfigSpec.BooleanValue ARCHIVE_OLD_WORLD;
@@ -42,6 +52,13 @@ public final class Config {
     public static final ForgeConfigSpec.BooleanValue SCARE_DARKNESS;
     public static final ForgeConfigSpec.BooleanValue SCARE_FAKE_CHAT;
     public static final ForgeConfigSpec.BooleanValue SCARE_SOUNDS;
+
+    public static final ForgeConfigSpec.BooleanValue DIRECTOR_ENABLED;
+    public static final ForgeConfigSpec.BooleanValue DIRECTOR_TUTORIAL;
+    public static final ForgeConfigSpec.BooleanValue DIRECTOR_ROASTS;
+    public static final ForgeConfigSpec.IntValue DIRECTOR_FREQUENCY;
+    public static final ForgeConfigSpec.IntValue DIRECTOR_GAP_SECONDS;
+    public static final ForgeConfigSpec.IntValue DIRECTOR_MAX_ROASTS;
 
     public static final ForgeConfigSpec.IntValue REPLAY_SECONDS;
     public static final ForgeConfigSpec.IntValue RECORD_RADIUS;
@@ -108,6 +125,34 @@ public final class Config {
                         "Liste vide ([]) = n'impose rien. Une regle inconnue est signalee dans les logs et ignoree.")
                 .defineListAllowEmpty("rules", List.of("naturalRegeneration=false"),
                         o -> o instanceof String s && s.indexOf('=') > 0);
+        WORLD_DIFFICULTY = common
+                .comment("Difficulte imposee a chaque demarrage du serveur et au debut de chaque run (un monde neuf repart",
+                        "avec celle de server.properties). Par defaut \"hard\" : un maximum de monstres, et ils font plus mal.",
+                        "Valeurs : \"peaceful\", \"easy\", \"normal\", \"hard\". Chaine vide = ne rien imposer.")
+                .define("difficulty", "hard", o -> o instanceof String s
+                        && (s.isEmpty() || s.equalsIgnoreCase("peaceful") || s.equalsIgnoreCase("easy")
+                        || s.equalsIgnoreCase("normal") || s.equalsIgnoreCase("hard")));
+        LOCK_DIFFICULTY = common
+                .comment("Si true : la difficulte ci-dessus est remise toute seule si quelqu'un la change en jeu (/difficulty),",
+                        "verifiee toutes les 10 secondes. false = elle n'est imposee qu'au demarrage et a chaque nouvelle run.")
+                .define("lockDifficulty", true);
+        common.pop();
+
+        common.push("quest");
+        QUEST_ENABLED = common
+                .comment("La quete du Dragon : neuf actes (fer, diamant, Nether, forteresse, bâton de Blaze, Oeil d'Ender, forteresse",
+                        "enterree, l'End, le Dragon) suivis pour toute l'equipe, et qui comptent dans la note de la run.",
+                        "false = retour a l'ancienne notation (conduite seule) et plus de suivi d'objectif.")
+                .define("enabled", true);
+        END_RUN_ON_VICTORY = common
+                .comment("Si true : quand le Dragon meurt, la run se termine en VICTOIRE (replay des derniers instants,",
+                        "note finale, vote pour recommencer un monde neuf). false = l'equipe peut continuer a jouer ; la run",
+                        "ne se terminera qu'a sa mort, avec la victoire comptee dans sa note.")
+                .define("endRunOnVictory", true);
+        VICTORY_DELAY_SECONDS = common
+                .comment("Delai (secondes) entre la mort du Dragon et l'ecran de victoire : le temps de le voir mourir",
+                        "et de ramasser l'experience. Sans effet si endRunOnVictory = false.")
+                .defineInRange("victoryDelaySeconds", 12, 0, 120);
         common.pop();
 
         common.push("horror");
@@ -136,6 +181,33 @@ public final class Config {
         SCARE_SOUNDS = common
                 .comment("Autorise les sons dans le dos du joueur (pas, grattements, coups, boite a musique).")
                 .define("scareSounds", true);
+        common.pop();
+
+        common.push("director");
+        DIRECTOR_ENABLED = common
+                .comment("Le Directeur : un docteur fou qui s'adresse aux joueurs dans une fenetre pixel-art.",
+                        "Il raconte le mod comme une histoire d'horreur (tutoriel), puis se moque de l'equipe quand elle souffre.",
+                        "false = il ne dit plus rien du tout.")
+                .define("enableDirector", true);
+        DIRECTOR_TUTORIAL = common
+                .comment("Le tutoriel en chapitres (vie partagee, soins, registre, replay, vote...). Chaque joueur avance a son rythme,",
+                        "sa progression est gardee dans teamrewind/director.json (elle survit aux resets du monde).",
+                        "Un joueur peut l'arreter avec /rewind director skip, ou le revoir avec /rewind director again.")
+                .define("tutorial", true);
+        DIRECTOR_ROASTS = common
+                .comment("Les piques : quand la vie est basse, apres un gros coup, un tir ami, un jalon de survie,",
+                        "et la critique du tableau des scores a la mort de l'equipe.")
+                .define("roasts", true);
+        DIRECTOR_FREQUENCY = common
+                .comment("1 = rare (il se tait le plus souvent), 2 = normal, 3 = bavard.",
+                        "Chance qu'un evenement declenche une pique (les delais ci-dessous s'appliquent toujours).")
+                .defineInRange("frequency", 2, 1, 3);
+        DIRECTOR_GAP_SECONDS = common
+                .comment("Delai minimum (secondes) entre deux piques pour toute l'equipe.")
+                .defineInRange("roastGapSeconds", 150, 30, 3600);
+        DIRECTOR_MAX_ROASTS = common
+                .comment("Nombre maximum de piques pendant une run (hors tutoriel et critique de fin de run).")
+                .defineInRange("maxRoastsPerRun", 8, 0, 100);
         common.pop();
 
         common.push("stats");
@@ -167,6 +239,9 @@ public final class Config {
         SHOW_HUD = client
                 .comment("Affiche le suivi de run (temps, PV perdus, notes) en haut a gauche pendant la partie.")
                 .define("showHud", true);
+        SHOW_QUEST = client
+                .comment("Affiche sous le suivi de run l'objectif en cours (la quete du Dragon) et les etapes deja franchies.")
+                .define("showQuest", true);
         client.push("audio");
         UI_VOLUME = client
                 .comment("Volume des sons d'interface (clics, survol, tampon, cloche...). 0 = muet.")
@@ -181,8 +256,14 @@ public final class Config {
 
         client.push("fx");
         LOW_HEALTH_FX = client
-                .comment("Vignette rouge qui pulse et ecran qui se ternit quand la vie de l'equipe est basse.")
+                .comment("Vignette rouge qui pulse, battements de coeur et ecran qui se ternit quand la vie de l'equipe est basse.")
                 .define("lowHealthEffects", true);
+        LOW_HEALTH_FX_SECONDS = client
+                .comment("Combien de temps (secondes) les effets de vie basse restent a pleine intensite apres un coup ou quand",
+                        "la vie vient de passer sous le seuil. Ensuite ils s'estompent en quelques secondes (il ne reste qu'un",
+                        "filet rouge discret, sans son) pour laisser jouer : la vie ne remonte qu'avec des pommes dorees ou des potions.",
+                        "Un nouveau coup les rallume. 0 = ils ne s'allument jamais, 60 = presque jamais estompes.")
+                .defineInRange("lowHealthEffectSeconds", 4.0, 0.0, 60.0);
         BLOOD_OVERLAY = client
                 .comment("Eclaboussures de sang sur l'ecran quand l'equipe encaisse un coup.")
                 .define("bloodOverlay", true);
@@ -198,6 +279,18 @@ public final class Config {
         REDUCE_FLASHING = client
                 .comment("Accessibilite : supprime les flashs, le clignotement, le tremblement et les jumpscares.")
                 .define("reduceFlashing", false);
+        client.pop();
+
+        client.push("director");
+        DIRECTOR_POPUP = client
+                .comment("Affiche la fenetre pixel-art du Directeur quand il parle. false = ses phrases n'apparaissent que dans le chat.")
+                .define("popup", true);
+        DIRECTOR_CHAT = client
+                .comment("Garde une copie de ce que dit le Directeur dans le chat (pour relire).")
+                .define("chatCopy", true);
+        DIRECTOR_VOLUME = client
+                .comment("Volume de sa voix (borborygmes, rire, apparition). 0 = muet.")
+                .defineInRange("voiceVolume", 0.9, 0.0, 1.5);
         client.pop();
 
         CLIENT_SPEC = client.build();

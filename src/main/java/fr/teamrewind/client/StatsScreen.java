@@ -15,12 +15,13 @@ import org.lwjgl.glfw.GLFW;
  */
 public final class StatsScreen extends Screen {
     static final int LIVE = 0;
-    static final int RECAP = 1;
-    static final int HISTORY = 2;
-    static final int BOARD = 3;
+    static final int QUEST = 1;
+    static final int RECAP = 2;
+    static final int HISTORY = 3;
+    static final int BOARD = 4;
 
     private static final String[] TAB_KEYS = {
-            "teamrewind.tab.live", "teamrewind.tab.recap", "teamrewind.tab.history", "teamrewind.tab.board"};
+            "teamrewind.tab.live", "teamrewind.tab.quest", "teamrewind.tab.recap", "teamrewind.tab.history", "teamrewind.tab.board"};
     private static final long ANIM_NANOS = 650_000_000L;
 
     @Nullable
@@ -37,8 +38,10 @@ public final class StatsScreen extends Screen {
     private int py;
     private int pw;
     private int ph;
-    private final int[] tabX = new int[4];
-    private final int[] tabW = new int[4];
+    private final int[] tabX = new int[5];
+    private final int[] tabW = new int[5];
+    /** Fenetre etroite : le titre cede sa place aux onglets. */
+    private boolean titleHidden;
 
     // petits secrets : cliquer 5 fois sur le crane, ou le code Konami
     private static final int[] KONAMI = {
@@ -53,7 +56,7 @@ public final class StatsScreen extends Screen {
     public StatsScreen(@Nullable Screen parent, int startTab) {
         super(Component.translatable("teamrewind.stats.title"));
         this.parent = parent;
-        this.tabs = new StatsTab[] {new LiveTab(), new RecapTab(this), new HistoryTab(this), new BoardTab()};
+        this.tabs = new StatsTab[] {new LiveTab(), new QuestTab(), new RecapTab(this), new HistoryTab(this), new BoardTab()};
         switchTo(startTab);
     }
 
@@ -126,7 +129,10 @@ public final class StatsScreen extends Screen {
         Fx.frame(g, px, py, pw, ph, 11);
         Fx.pixels(g, Fx.SKULL, px + 14, py + 9, 1, cursed ? Fx.BLOOD_BRIGHT : 0xFFD8CFC0, 0xFF1A0E10, 0);
         String title = Component.translatable("teamrewind.stats.title").getString();
-        Fx.glitch(g, f, title, px + 31, py + 12, 1.0F, Ui.TEXT, cursed ? 1.0F : 0.22F);
+        int tabsWidth = 0;
+        for (String key : TAB_KEYS) tabsWidth += f.width(Component.translatable(key)) + 20;
+        titleHidden = px + 31 + f.width(title) + 18 + tabsWidth > closeX() - 6;
+        if (!titleHidden) Fx.glitch(g, f, title, px + 31, py + 12, 1.0F, Ui.TEXT, cursed ? 1.0F : 0.22F);
         String hoverKey = drawTabs(g, f, mx, my);
         String closeKey = drawClose(g, f, mx, my);
         if (Ui.in(mx, my, px + 12, py + 6, 16, 16)) hoverKey = "skull";
@@ -143,6 +149,7 @@ public final class StatsScreen extends Screen {
             g.renderComponentTooltip(f, t.tip, mx, my);
             t.tip = null;
         }
+        DirectorPopup.render(g, f, width, height, 8, 8, width - 8, height - 8, true);
         Jumpscare.render(g, f, width, height);
         super.render(g, mx, my, partial);
     }
@@ -150,7 +157,7 @@ public final class StatsScreen extends Screen {
     /** @return la cle de l'onglet survole, ou null */
     private String drawTabs(GuiGraphics g, Font f, int mx, int my) {
         String over = null;
-        int x = px + 31 + f.width(Component.translatable("teamrewind.stats.title")) + 18;
+        int x = titleHidden ? px + 31 : px + 31 + f.width(Component.translatable("teamrewind.stats.title")) + 18;
         for (int i = 0; i < tabs.length; i++) {
             Component label = Component.translatable(TAB_KEYS[i]);
             int w = f.width(label) + 16;
@@ -185,6 +192,7 @@ public final class StatsScreen extends Screen {
     public boolean mouseClicked(double mx, double my, int button) {
         layout();
         if (button == 0) {
+            if (DirectorPopup.click(mx, my)) return true;
             if (Ui.in(mx, my, closeX(), py + 7, 17, 17)) {
                 onClose();
                 return true;
@@ -242,7 +250,7 @@ public final class StatsScreen extends Screen {
             onClose();
             return true;
         }
-        if (keyCode >= GLFW.GLFW_KEY_1 && keyCode <= GLFW.GLFW_KEY_4) {
+        if (keyCode >= GLFW.GLFW_KEY_1 && keyCode <= GLFW.GLFW_KEY_5) {
             UiSound.tab();
             switchTo(keyCode - GLFW.GLFW_KEY_1);
             return true;

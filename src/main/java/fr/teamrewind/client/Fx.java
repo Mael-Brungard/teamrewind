@@ -4,6 +4,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.math.Axis;
 import fr.teamrewind.Config;
 import fr.teamrewind.TeamRewind;
+import java.util.function.IntUnaryOperator;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -359,6 +360,34 @@ final class Fx {
                 while (k < row.length() && row.charAt(k) == ch) k++;
                 int c = ch == 'X' ? c1 : ch == 'o' ? c2 : c3;
                 g.fill(x + i * px, y + j * px, x + k * px, y + (j + 1) * px, c);
+                i = k;
+            }
+        }
+    }
+
+    /**
+     * Pixel-art multicolore : une lettre = une couleur donnee par {@code palette} (0 = transparent, '.' toujours transparent).
+     * {@code shear} (facultatif) decale chaque rangee d'un nombre de cases : effet de dechirure du signal.
+     * {@code alpha} : opacite globale 0..1.
+     */
+    static void paint(GuiGraphics g, String[] rows, int x, int y, int px, IntUnaryOperator palette,
+                      IntUnaryOperator shear, double alpha) {
+        if (alpha < 0.05) return; // trop transparent : le jeu le dessinerait opaque
+        for (int j = 0; j < rows.length; j++) {
+            String row = rows[j];
+            int dx = shear == null ? 0 : shear.applyAsInt(j) * px;
+            int i = 0;
+            while (i < row.length()) {
+                char ch = row.charAt(i);
+                int c = ch == '.' ? 0 : palette.applyAsInt(ch);
+                if (c == 0) {
+                    i++;
+                    continue;
+                }
+                int k = i + 1;
+                while (k < row.length() && row.charAt(k) == ch) k++;
+                g.fill(x + dx + i * px, y + j * px, x + dx + k * px, y + (j + 1) * px,
+                        alpha >= 0.999 ? c : Ui.alpha(c, alpha));
                 i = k;
             }
         }

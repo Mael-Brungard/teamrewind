@@ -65,7 +65,8 @@ public final class ReplaySession {
     // ------------------------------------------------------------------ creation
 
     /** Encode le replay, l'envoie a tous les joueurs (avec l'annonce de la mort) et arme l'horloge. */
-    public static void start(MinecraftServer server, ServerPlayer victim, Component message, List<ReplayData.Frame> recorded) {
+    public static void start(MinecraftServer server, ServerPlayer victim, Component message, List<ReplayData.Frame> recorded,
+                             boolean victory) {
         clear();
 
         String dim = victim.level().dimension().location().toString();
@@ -95,7 +96,7 @@ public final class ReplaySession {
         chunks = parts;
         header = new Packets.TeamDeathMsg(victim.getUUID(), victim.getGameProfile().getName(), message,
                 victim.getX(), victim.getY(), victim.getZ(),
-                data == null ? 0 : frames.size(), parts.size(), data == null ? 0 : data.length);
+                data == null ? 0 : frames.size(), parts.size(), data == null ? 0 : data.length, victory);
 
         if (data != null) {
             active = true;

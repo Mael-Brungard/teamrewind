@@ -30,4 +30,18 @@ final class GhostPlayer extends RemotePlayer {
         ClientPacketListener connection = Minecraft.getInstance().getConnection();
         return connection == null ? null : connection.getPlayerInfo(skinUuid);
     }
+
+    /**
+     * Un fantome n'est JAMAIS un spectateur. Pendant le replay, le vrai joueur est en mode spectateur, et comme le
+     * fantome emprunte ses infos (peau), le jeu le prenait pour un spectateur : il ne dessinait que sa tete.
+     */
+    @Override
+    public boolean isSpectator() {
+        return false;
+    }
+
+    @Override
+    public boolean isCreative() {
+        return false;
+    }
 }

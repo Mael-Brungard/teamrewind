@@ -3,7 +3,8 @@
 Genere TOUS les sons du mod (aucun fichier audio externe) : synthese additive/FM/bruit filtre avec numpy + scipy,
 puis encodage OGG Vorbis avec ffmpeg. Ecrit aussi assets/teamrewind/sounds.json.
 
-    python3 tools/gen_sounds.py
+    python3 tools/gen_sounds.py                  # tous les sons
+    python3 tools/gen_sounds.py --only back,quest  # seulement ceux-la
 
 Les sons sont deterministes (graine fixe). Pour changer un son, modifie sa fonction ci-dessous et relance.
 """
@@ -243,13 +244,52 @@ def ui_tab():
 
 
 def ui_back():
-    d = 0.32
-    f = 150 + 30 * np.sin(2 * np.pi * 9 * tt(d))
-    f = f * np.linspace(1.2, 0.55, n_of(d))
-    x = sg.sawtooth(2 * np.pi * np.cumsum(f) / SR)
-    x = bp(x, 380, 1100, 2) * swell(d, 0.25, 1.2)
-    x += lp(noise(d), 900) * 0.15 * swell(d, 0.4)
-    return reverb(fade(x, 0.003, 0.08), 0.6, 0.2)
+    """Couvercle de livre qui se referme : un "toc" de bois sec, un souffle de poussiere, une resonance qui s'eteint.
+
+    Aucune oscillation de hauteur, aucun bruit grave (l'ancienne version, une dent de scie qui ondulait vers le grave,
+    ressemblait a un pet). Tout est stable, court et assez aigu pour rester propre sur de petites enceintes.
+    """
+    d = 0.42
+    out = np.zeros(n_of(d))
+    # claquement : choc de papier / cuir, tres bref
+    slap = bp(noise(0.05), 700, 3800, 2) * exp_env(0.05, 0.009, 0.0003)
+    place(out, slap * 0.55, 0.0)
+    # "toc" : bois, hauteur quasi fixe (petite descente de 20 ms seulement)
+    knock = glide(230, 168, 0.12) * exp_env(0.12, 0.028, 0.0006)
+    place(out, knock * 0.85, 0.004)
+    # resonance de la boite : deux partiels inharmoniques qui s'eteignent
+    ring = (sine(412, d) * 0.22 + sine(655, d) * 0.12 + sine(1019, d) * 0.05) * exp_env(d, 0.07, 0.001)
+    place(out, ring, 0.012)
+    # poussiere : un souffle aigu et leger
+    dust = hp(noise(0.3), 3200) * swell(0.3, 0.2, 1.8) * 0.05
+    place(out, dust, 0.03)
+    return reverb(fade(out, 0.0008, 0.12), 0.7, 0.16)
+
+
+def ui_quest():
+    """Une etape de la quete du Dragon est franchie : cloche grave, ombre qui passe, battement."""
+    d = 2.6
+    out = np.zeros(n_of(d))
+    place(out, bell(110, d, tau=2.1, brightness=0.8, strike=0.45) * 0.62, 0.0)
+    place(out, bell(165, 1.6, tau=1.0, brightness=0.5, strike=0.0) * 0.28, 0.16)
+    shade = bp(noise(1.1), 140, 520, 2) * swell(1.1, 0.3, 1.5) * 0.30
+    place(out, shade, 0.05)
+    thump = glide(78, 40, 0.4) * exp_env(0.4, 0.1, 0.002)
+    place(out, thump * 0.7, 0.0)
+    return reverb(fade(out, 0.002, 0.4), 1.6, 0.30)
+
+
+def ui_filter():
+    """Changement de filtre de camera : bague d'objectif qui claque et une brindille de neige."""
+    d = 0.2
+    out = np.zeros(n_of(d))
+    click = hp(noise(0.012), 2000) * exp_env(0.012, 0.003, 0.0002)
+    place(out, click * 0.8, 0.0)
+    place(out, sine(960, 0.05) * exp_env(0.05, 0.012, 0.0005) * 0.35, 0.0)
+    place(out, click * 0.55, 0.055)
+    place(out, sine(640, 0.07) * exp_env(0.07, 0.016, 0.0005) * 0.3, 0.055)
+    place(out, hp(noise(0.12), 3000) * swell(0.12, 0.3, 1.5) * 0.12, 0.07)
+    return fade(out, 0.0005, 0.04)
 
 
 def ui_vote():
@@ -627,6 +667,75 @@ def world_rumble():
     return fade(distort(out, 1.3), 0.02, 0.4)
 
 
+# ----------------------------------------------------------------------------- le Directeur (voix)
+
+
+def formant_voice(f0, d, formants, vib=5.5, vib_depth=0.025, breath=0.12, glide_to=None):
+    """Voix de gorge synthetique : source en dents de scie filtree par des formants (voyelle)."""
+    n = n_of(d)
+    t = np.arange(n) / SR
+    base = f0 if glide_to is None else f0 * (glide_to / f0) ** (t / d)
+    f = base * (1.0 + vib_depth * np.sin(2 * np.pi * vib * t))
+    src = sg.sawtooth(2 * np.pi * np.cumsum(f) / SR)
+    out = np.zeros(n)
+    for fc, bw, g in formants:
+        out += g * bp(src, max(60.0, fc - bw / 2), fc + bw / 2, 2)
+    out += breath * bp(noise(d), 900, 5200, 2)
+    return out
+
+
+A_VOWEL = [(700, 130, 1.0), (1220, 160, 0.7), (2600, 300, 0.25)]
+O_VOWEL = [(450, 100, 1.0), (800, 120, 0.6), (2500, 300, 0.12)]
+
+
+def director_blip():
+    """Une syllabe de la voix du Directeur, jouee a chaque lettre ou deux (la hauteur est variee cote client)."""
+    d = 0.085
+    x = formant_voice(105, d, O_VOWEL, vib=0.0, vib_depth=0.0, breath=0.18)
+    x = distort(lp(x, 2800, 2) * exp_env(d, 0.05, 0.004) * 3.0, 1.6)
+    return x
+
+
+def director_laugh():
+    """Rire de dementiel : six "ha" qui descendent, une octave grave en doublure, un peu de salle."""
+    d = 2.2
+    out = np.zeros(n_of(d))
+    pos = 0.05
+    for i in range(7):
+        f0 = 205 * (0.86 ** i) + RNG.uniform(-6, 6)
+        dur = 0.15 + 0.012 * i
+        ha = formant_voice(f0, dur, A_VOWEL, vib=6.5, vib_depth=0.05, breath=0.35, glide_to=f0 * 0.93)
+        low = formant_voice(f0 * 0.5, dur, O_VOWEL, vib=5.0, vib_depth=0.04, breath=0.1)
+        x = (ha * 0.8 + low * 0.7) * exp_env(dur, dur * 0.55, 0.012) * (1.0 - 0.07 * i)
+        place(out, x, pos)
+        pos += dur + 0.085 + 0.012 * i
+    last = formant_voice(88, 0.55, A_VOWEL, vib=7.0, vib_depth=0.07, breath=0.3, glide_to=70)
+    place(out, last * exp_env(0.55, 0.3, 0.02) * 0.9, pos)
+    out = distort(bp(out, 90, 6000, 2) * 2.4, 2.2)
+    return reverb(fade(out, 0.004, 0.25), 1.4, 0.28)
+
+
+def director_appear():
+    """Il s'allume : montee aigue de tube cathodique, neige, un coup sourd."""
+    d = 0.95
+    out = np.zeros(n_of(d))
+    place(out, glide(160, 9500, 0.22, "exp") * exp_env(0.22, 0.2, 0.002) * 0.3, 0.0)
+    place(out, hp(noise(0.55), 1500) * exp_env(0.55, 0.14, 0.001) * 0.7, 0.0)
+    place(out, lp(sine(46, 0.7) + 0.4 * saw(46, 0.7), 400, 2) * exp_env(0.7, 0.22, 0.004) * 1.2, 0.05)
+    place(out, bitcrush(hp(noise(0.25), 600) * exp_env(0.25, 0.07, 0.001), 4, 5) * 0.25, 0.2)
+    return reverb(fade(out, 0.001, 0.2), 0.9, 0.2)
+
+
+def director_leave():
+    """Il s'eteint : la neige se vide, le tube retombe."""
+    d = 0.6
+    out = np.zeros(n_of(d))
+    place(out, hp(noise(0.4), 1200) * swell(0.4, 0.15, 1.0) * 0.5, 0.0)
+    place(out, glide(7000, 90, 0.4, "exp") * exp_env(0.4, 0.14, 0.001) * 0.35, 0.0)
+    place(out, lp(sine(40, 0.4), 300, 2) * exp_env(0.4, 0.1, 0.002) * 0.9, 0.18)
+    return fade(out, 0.001, 0.12)
+
+
 # ----------------------------------------------------------------------------- catalogue
 # (groupe, nom, fonction, crete, stream)
 CATALOG = [
@@ -635,6 +744,8 @@ CATALOG = [
     ("ui", "click", ui_click, 0.8, False),
     ("ui", "tab", ui_tab, 0.7, False),
     ("ui", "back", ui_back, 0.7, False),
+    ("ui", "quest", ui_quest, 0.9, False),
+    ("ui", "filter", ui_filter, 0.55, False),
     ("ui", "vote", ui_vote, 0.8, False),
     ("ui", "vote_all", ui_vote_all, 0.9, False),
     ("ui", "play", ui_play, 0.7, False),
@@ -664,6 +775,10 @@ CATALOG = [
     ("death", "stinger", death_stinger, 0.95, False),
     ("world", "awaken", world_awaken, 0.9, False),
     ("world", "rumble", world_rumble, 0.9, False),
+    ("director", "blip", director_blip, 0.5, False),
+    ("director", "laugh", director_laugh, 0.9, False),
+    ("director", "appear", director_appear, 0.8, False),
+    ("director", "leave", director_leave, 0.6, False),
 ]
 
 
@@ -687,13 +802,20 @@ def write_ogg(path, x):
 
 
 def main():
+    # --only back,quest : ne regenere que ces fichiers (sounds.json est toujours reecrit en entier).
+    only = None
+    if "--only" in sys.argv:
+        only = set(sys.argv[sys.argv.index("--only") + 1].split(","))
     sounds_json = {}
     report = []
     for group, name, fn, peak, stream in CATALOG:
+        if only is not None and name not in only:
+            sounds_json[f"{group}.{name}"] = {"category": "master", "sounds": [dict({"name": f"teamrewind:{group}/{name}"}, **({"stream": True} if stream else {}))]}
+            continue
         x = np.nan_to_num(fn().astype(np.float64))
         if group != "amb" or name != "dread":
             # coupe la queue de reverb : -34 dB pour les sons d'interface (doivent rester courts), -48 dB pour les autres
-            rel = 0.02 if group == "ui" and name not in ("vote", "vote_all", "grade_good", "grade_bad", "countdown", "toast") else 0.004
+            rel = 0.02 if group == "ui" and name not in ("vote", "vote_all", "grade_good", "grade_bad", "countdown", "toast", "quest") else 0.004
             x = trim_silence(x, rel * float(np.max(np.abs(x)) + 1e-9), 0.04)
             x = fade(x, 0.0005, 0.05)
         x = norm(x - np.mean(x), peak)

@@ -24,6 +24,8 @@ public final class ClientState {
     public static double deathZ;
     /** Instant (System.nanoTime) du message de mort : sert a la cinematique du replay. 0 = pas de mort. */
     public static long deathAt;
+    /** La "mort" est en fait la victoire : le Dragon est tombe. */
+    public static boolean victory;
 
     public static void resetVotes() {
         votes = 0;
@@ -37,6 +39,7 @@ public final class ClientState {
         victim = null;
         victimName = "";
         deathAt = 0L;
+        victory = false;
         deathMessage = CommonComponents.EMPTY;
         resetVotes();
     }

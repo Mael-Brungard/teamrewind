@@ -4,9 +4,13 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import fr.teamrewind.Config;
 import fr.teamrewind.TeamRewind;
 import java.util.List;
+import java.util.Locale;
 import java.util.regex.Pattern;
+import javax.annotation.Nullable;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.Difficulty;
 
 /**
  * Règles de jeu (gamerules) imposées par la config, section {@code [world] rules}.
@@ -17,6 +21,10 @@ import net.minecraft.server.MinecraftServer;
  *
  * Les règles sont passées par la commande vanilla {@code /gamerule}, qui valide elle-même le nom et la valeur
  * (une règle inconnue ou une valeur invalide est simplement signalée dans les logs).
+ *
+ * La difficulté ({@code [world] difficulty}, "hard" par défaut) suit le même principe : un monde neuf repart avec celle de
+ * server.properties, on la remet donc à chaque démarrage et à chaque run, et {@link #enforceDifficulty} la maintient
+ * si {@code lockDifficulty = true}.
  */
 public final class WorldRules {
     private WorldRules() {}
@@ -26,9 +34,6 @@ public final class WorldRules {
 
     /** Applique toutes les règles de la config sur le serveur. Ne plante jamais : au pire, un avertissement dans les logs. */
     public static void apply(MinecraftServer server) {
-        List<? extends String> rules = Config.WORLD_RULES.get();
-        if (rules.isEmpty()) return;
-
         CommandSourceStack source;
         try {
             source = server.createCommandSourceStack().withSuppressedOutput();
@@ -36,6 +41,11 @@ public final class WorldRules {
             TeamRewind.LOGGER.warn("[Team Rewind] Impossible d'appliquer les regles de jeu (monde pas pret) : {}", ex.toString());
             return;
         }
+
+        applyDifficulty(server, source);
+
+        List<? extends String> rules = Config.WORLD_RULES.get();
+        if (rules.isEmpty()) return;
 
         for (String rule : rules) {
             int eq = rule.indexOf('=');
@@ -51,6 +61,44 @@ public final class WorldRules {
             } catch (CommandSyntaxException | RuntimeException ex) {
                 TeamRewind.LOGGER.warn("[Team Rewind] Regle \"{}\" refusee par le jeu : {}", rule, ex.getMessage());
             }
+        }
+    }
+
+    // ------------------------------------------------------------------ difficulté
+
+    /** La difficulté voulue par la config, ou null si on ne doit rien imposer. */
+    @Nullable
+    public static Difficulty wantedDifficulty() {
+        String name = Config.WORLD_DIFFICULTY.get();
+        if (name == null || name.isBlank()) return null;
+        try {
+            return Difficulty.valueOf(name.trim().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException ex) {
+            return null;
+        }
+    }
+
+    private static void applyDifficulty(MinecraftServer server, CommandSourceStack source) {
+        Difficulty wanted = wantedDifficulty();
+        if (wanted == null) return;
+        try {
+            server.getCommands().getDispatcher().execute("difficulty " + wanted.getKey(), source);
+            TeamRewind.LOGGER.info("[Team Rewind] Difficulte = {}", wanted.getKey());
+        } catch (CommandSyntaxException | RuntimeException ex) {
+            TeamRewind.LOGGER.warn("[Team Rewind] Difficulte \"{}\" refusee : {}", wanted.getKey(), ex.getMessage());
+        }
+    }
+
+    /** Appelé régulièrement : si la difficulté a été changée en jeu et que {@code lockDifficulty} est actif, on la remet. */
+    public static void enforceDifficulty(MinecraftServer server) {
+        if (!Config.LOCK_DIFFICULTY.get()) return;
+        Difficulty wanted = wantedDifficulty();
+        ServerLevel overworld = server.overworld();
+        if (wanted == null || overworld == null || overworld.getDifficulty() == wanted) return;
+        try {
+            applyDifficulty(server, server.createCommandSourceStack().withSuppressedOutput());
+        } catch (RuntimeException ex) {
+            TeamRewind.LOGGER.warn("[Team Rewind] Impossible de maintenir la difficulte : {}", ex.toString());
         }
     }
 }

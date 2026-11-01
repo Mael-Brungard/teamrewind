@@ -33,8 +33,20 @@ public final class HorrorFx {
     private static final List<Splat> SPLATS = new ArrayList<>();
     private static final int WHISPERS = 10;
 
+    /**
+     * Les effets de vie basse (battements, vignette qui pulse, souffle) ne durent pas : la vie ne remonte qu'avec des
+     * pommes dorees ou des potions, donc elle peut rester basse longtemps. Ils se rallument a pleine force quand la vie
+     * passe sous le seuil ou apres un coup, restent {@code lowHealthEffectSeconds} secondes, puis s'estompent
+     * en {@link #LOW_FADE_SECONDS} secondes. Il ne reste alors qu'un filet rouge discret et muet.
+     */
+    private static final double LOW_FADE_SECONDS = 2.5;
+    private static final float LOW_RESIDUAL = 0.14F;
+
     private static float shake;
     private static float low;
+    private static float lastTarget;
+    private static boolean hitPending;
+    private static long arousedAt;
     private static long nextBeatAt;
     private static long lastBeatAt;
     private static long nextBreathAt;
@@ -51,6 +63,9 @@ public final class HorrorFx {
         SPLATS.clear();
         shake = 0.0F;
         low = 0.0F;
+        lastTarget = 0.0F;
+        hitPending = false;
+        arousedAt = 0L;
         flickerAt = 0L;
         staticAt = 0L;
         eyesAt = 0L;
@@ -78,6 +93,13 @@ public final class HorrorFx {
         }
         if (Config.SCREEN_SHAKE.get()) shake = Math.min(1.0F, shake + 0.22F + amount / 9.0F);
         UiSound.play(ModSounds.AMB_HEARTBEAT, 0.45F, 1.5F);
+        hitPending = true; // si la vie est basse apres ce coup, les effets de vie basse se rallument (voir onClientTick)
+    }
+
+    /** Petite secousse de camera (le Directeur qui s'enerve). Respecte les options d'accessibilite. */
+    static void bump(float amount) {
+        if (Fx.calm() || !Config.SCREEN_SHAKE.get()) return;
+        shake = Math.min(1.0F, shake + amount);
     }
 
     /** Frayeur envoyee par le serveur. */
@@ -128,24 +150,42 @@ public final class HorrorFx {
             float frac = r.hp / r.hpMax;
             target = Math.max(0.0F, Math.min(1.0F, (0.45F - frac) / 0.30F));
         }
+        long now = System.nanoTime();
+        // Rallumage : la vie vient de passer sous le seuil, ou l'equipe vient de prendre un coup alors qu'elle est basse.
+        if (target > 0.05F && (lastTarget <= 0.05F || hitPending)) arousedAt = now;
+        hitPending = false;
+        lastTarget = target;
+
         low += (target - low) * 0.08F;
         if (low < 0.01F) {
             low = 0.0F;
             return;
         }
 
-        if (!Config.LOW_HEALTH_FX.get()) return;
-        long now = System.nanoTime();
+        float k = lowFxStrength(now);
+        if (!Config.LOW_HEALTH_FX.get() || k <= 0.02F) return;
         if (now >= nextBeatAt) {
-            UiSound.play(ModSounds.AMB_HEARTBEAT, (float) (Config.HEARTBEAT_VOLUME.get() * (0.4 + 0.6 * low)),
-                    0.9F + 0.2F * low);
+            UiSound.play(ModSounds.AMB_HEARTBEAT, (float) (Config.HEARTBEAT_VOLUME.get() * (0.4 + 0.6 * low) * k),
+                    0.9F + 0.2F * low * k);
             lastBeatAt = now;
-            nextBeatAt = now + (long) ((1.30 - 0.75 * low) * 1.0e9);
+            // le coeur se calme en meme temps que les effets : battements de plus en plus espaces
+            nextBeatAt = now + (long) ((1.30 - 0.75 * low * k + 1.4 * (1.0F - k)) * 1.0e9);
         }
-        if (low > 0.6F && now >= nextBreathAt) {
-            UiSound.play(ModSounds.AMB_BREATH, (float) (Config.HEARTBEAT_VOLUME.get() * 0.7), 1.0F);
+        if (low > 0.6F && k > 0.6F && now >= nextBreathAt) {
+            UiSound.play(ModSounds.AMB_BREATH, (float) (Config.HEARTBEAT_VOLUME.get() * 0.7 * k), 1.0F);
             nextBreathAt = now + 7_000_000_000L;
         }
+    }
+
+    /** 1 = pleine intensite (juste apres un coup / le passage sous le seuil), 0 = calme complet. Les sons suivent cette valeur. */
+    private static float lowFxStrength(long now) {
+        if (arousedAt == 0L) return 0.0F;
+        double hold = Config.LOW_HEALTH_FX_SECONDS.get();
+        double since = (now - arousedAt) / 1.0e9;
+        if (since <= hold) return 1.0F;
+        double f = (since - hold) / LOW_FADE_SECONDS;
+        if (f >= 1.0) return 0.0F;
+        return (float) (1.0 - f * f * (3.0 - 2.0 * f)); // descente douce
     }
 
     /** Secousse de camera. */
@@ -181,6 +221,8 @@ public final class HorrorFx {
 
     private static void renderLowHealth(GuiGraphics g, int w, int h, long now) {
         if (low <= 0.02F || !Config.LOW_HEALTH_FX.get()) return;
+        float k = lowFxStrength(now);
+        float vis = LOW_RESIDUAL + (1.0F - LOW_RESIDUAL) * k; // jamais tout a fait nul : un filet rouge rappelle que la vie est basse
         double since = (now - lastBeatAt) / 1.0e9;
         float beat = 0.5F;
         if (!Fx.calm()) {
@@ -188,9 +230,9 @@ public final class HorrorFx {
             double b2 = since > 0.3 ? 0.75 * Math.exp(-(since - 0.3) / 0.13) : 0.0;
             beat = (float) Math.max(b1, b2);
         }
-        float a = low * (0.30F + 0.55F * beat);
+        float a = low * vis * (0.30F + 0.55F * beat * k);
         Fx.vignette(g, w, h, 0.55F, 0.0F, 0.02F, Math.min(0.95F, a * 1.7F));
-        Fx.tint(g, w, h, 0x2A2A34, 0.16F * low);
+        Fx.tint(g, w, h, 0x2A2A34, 0.16F * low * k);
     }
 
     private static void renderScares(GuiGraphics g, Font f, int w, int h, long now) {

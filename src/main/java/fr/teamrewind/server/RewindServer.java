@@ -1,5 +1,6 @@
 package fr.teamrewind.server;
 
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import fr.teamrewind.Config;
 import fr.teamrewind.RewindPhase;
 import fr.teamrewind.TeamRewind;
@@ -9,6 +10,7 @@ import fr.teamrewind.replay.ReplayData;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -125,6 +127,7 @@ public final class RewindServer {
         ServerRecorder.clear();
         ReplaySession.clear();
         FearDirector.reset();
+        DirectorBrain.onServerStarting(e.getServer());
         deadTicks = 0;
         restartTicks = 0;
         waitTicks = 0;
@@ -180,6 +183,7 @@ public final class RewindServer {
     @SubscribeEvent
     public static void onServerStopping(ServerStoppingEvent e) {
         RunTracker.onServerStopping();
+        DirectorBrain.onServerStopping();
         if (wipeOnStop) {
             pendingServerDir = e.getServer().getServerDirectory().toPath();
             pendingWorldDir = e.getServer().getWorldPath(LevelResource.ROOT);
@@ -255,6 +259,22 @@ public final class RewindServer {
      */
     public static void trigger(ServerPlayer victim, @Nullable DamageSource source) {
         if (server == null || phase != RewindPhase.PLAYING) return;
+        Component message = source != null
+                ? source.getLocalizedDeathMessage(victim)
+                : Component.translatable("teamrewind.death.unknown", victim.getDisplayName());
+        endPlaying(victim, message, false);
+    }
+
+    /**
+     * Le Dragon est tombe : la run se termine en VICTOIRE. Meme deroulement qu'une mort (replay des derniers instants,
+     * vote pour recommencer), mais la note est celle d'une victoire et les ecrans changent de ton.
+     */
+    public static void victory(ServerPlayer slayer) {
+        if (server == null || phase != RewindPhase.PLAYING) return;
+        endPlaying(slayer, Component.translatable("teamrewind.victory.message", slayer.getDisplayName()), true);
+    }
+
+    private static void endPlaying(ServerPlayer victim, Component message, boolean victory) {
 
         // Derniere image du replay : l'instant exact de la mort, avant de tout figer.
         ServerRecorder.tick(server);
@@ -268,11 +288,7 @@ public final class RewindServer {
         lastVotes = -1;
         lastNeeded = -1;
 
-        Component message = source != null
-                ? source.getLocalizedDeathMessage(victim)
-                : Component.translatable("teamrewind.death.unknown", victim.getDisplayName());
-
-        RunTracker.endRun(server, victim, message); // notes + historique + annonce dans le chat
+        RunTracker.endRun(server, victim, message, victory); // notes + historique + annonce dans le chat
 
         gatherDim = victim.level().dimension();
         gatherPos = victim.position();
@@ -290,13 +306,14 @@ public final class RewindServer {
         for (ServerPlayer p : players) bossBar.addPlayer(p);
 
         for (ServerPlayer p : players) {
-            p.playNotifySound(ModSounds.DEATH_STINGER.get(), SoundSource.MASTER, 1.0F, 1.0F);
+            p.playNotifySound((victory ? ModSounds.UI_QUEST : ModSounds.DEATH_STINGER).get(), SoundSource.MASTER, 1.0F, 1.0F);
         }
-        ReplaySession.start(server, victim, message, recorded); // annonce de la mort + replay + horloge
+        ReplaySession.start(server, victim, message, recorded, victory); // annonce de la mort + replay + horloge
         server.getPlayerList().broadcastSystemMessage(message, false);
         broadcastVotes(true);
 
-        TeamRewind.LOGGER.info("[Team Rewind] Equipe morte (victime : {}). En attente des votes.", victim.getGameProfile().getName());
+        TeamRewind.LOGGER.info("[Team Rewind] {} ({}). En attente des votes.",
+                victory ? "Victoire : le Dragon est tombe" : "Equipe morte", victim.getGameProfile().getName());
     }
 
     /**
@@ -332,6 +349,8 @@ public final class RewindServer {
         if (e.phase != TickEvent.Phase.END || server == null) return;
         List<ServerPlayer> players = server.getPlayerList().getPlayers();
 
+        DirectorBrain.tick(server); // le Directeur parle dans toutes les phases
+        if (server.getTickCount() % 200 == 0) WorldRules.enforceDifficulty(server);
         switch (phase) {
             case PLAYING -> {
                 SharedHealth.tick(server);
@@ -401,6 +420,7 @@ public final class RewindServer {
             return;
         }
         if (!votes.add(p.getUUID())) return;
+        DirectorBrain.onVote(p);
 
         List<ServerPlayer> players = server.getPlayerList().getPlayers();
         server.getPlayerList().broadcastSystemMessage(
@@ -408,6 +428,21 @@ public final class RewindServer {
                 false);
         broadcastVotes(true); // le joueur doit voir son propre vote confirme
         checkAllVoted();
+    }
+
+    /** Ce joueur a-t-il deja allume sa bougie ? */
+    static boolean hasVoted(UUID id) {
+        return votes.contains(id);
+    }
+
+    /** Noms des joueurs connectes qui n'ont pas encore vote. */
+    static List<String> missingVoters() {
+        List<String> out = new ArrayList<>();
+        if (server == null) return out;
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+            if (!votes.contains(p.getUUID())) out.add(p.getGameProfile().getName());
+        }
+        return out;
     }
 
     private static int countVotes(List<ServerPlayer> players) {
@@ -535,6 +570,7 @@ public final class RewindServer {
         gatherPos = null;
         if (newRun) {
             FearDirector.reset();
+            DirectorBrain.onNewRun(true); // la run qui commence suit une mort ou un reset
             WorldRules.apply(server); // nouvelle run : les regles de la config s'appliquent aussi sans reset du monde
             RunTracker.startRun(server);
         }
@@ -582,6 +618,7 @@ public final class RewindServer {
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent e) {
         if (server == null || !(e.getEntity() instanceof ServerPlayer p) || p instanceof FakePlayer) return;
         RunTracker.sendTo(p); // historique + run en cours
+        DirectorBrain.onLogin(p);
         if (phase == RewindPhase.PLAYING) return;
 
         // Arrive en plein replay / vote / attente : spectateur, barre, etat courant.
@@ -608,6 +645,7 @@ public final class RewindServer {
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent e) {
         if (!(e.getEntity() instanceof ServerPlayer p)) return;
         votes.remove(p.getUUID());
+        DirectorBrain.onLogout(p.getUUID());
         if (bossBar != null) bossBar.removePlayer(p);
         // Le recalcul "tout le monde a vote ?" se fait au prochain tick de DEAD (toutes les secondes).
     }
@@ -642,6 +680,41 @@ public final class RewindServer {
                     abort(null);
                     return 1;
                 }))
+                .then(Commands.literal("director")
+                        .then(Commands.literal("skip").executes(ctx -> {
+                            DirectorBrain.skipTutorial(ctx.getSource().getPlayerOrException());
+                            return 1;
+                        }))
+                        .then(Commands.literal("again").executes(ctx -> {
+                            DirectorBrain.restartTutorial(ctx.getSource().getPlayerOrException());
+                            return 1;
+                        }))
+                        .then(Commands.literal("test").requires(s -> s.hasPermission(2))
+                                .executes(ctx -> {
+                                    DirectorBrain.test(ctx.getSource().getPlayerOrException(), -1);
+                                    return 1;
+                                })
+                                .then(Commands.argument("chapter", IntegerArgumentType.integer(0, 9)).executes(ctx -> {
+                                    DirectorBrain.test(ctx.getSource().getPlayerOrException(),
+                                            IntegerArgumentType.getInteger(ctx, "chapter"));
+                                    return 1;
+                                })))
+                        .then(Commands.literal("reset").requires(s -> s.hasPermission(3)).executes(ctx -> {
+                            DirectorBrain.resetAll();
+                            ctx.getSource().sendSuccess(() -> Component.translatable("teamrewind.director.cmd.reset"), true);
+                            return 1;
+                        })))
+                .then(Commands.literal("quest")
+                        .executes(ctx -> {
+                            QuestTracker.report(ctx.getSource());
+                            return 1;
+                        })
+                        .then(Commands.literal("complete").requires(s -> s.hasPermission(2))
+                                .then(Commands.argument("step", IntegerArgumentType.integer(1, 9)).executes(ctx -> {
+                                    QuestTracker.force(ctx.getSource().getPlayerOrException(),
+                                            IntegerArgumentType.getInteger(ctx, "step") - 1);
+                                    return 1;
+                                }))))
                 .then(Commands.literal("resetstats").requires(s -> s.hasPermission(3)).executes(ctx -> {
                     RunTracker.clearHistory(ctx.getSource().getServer());
                     ctx.getSource().sendSuccess(() -> Component.translatable("teamrewind.chat.stats_reset"), true);

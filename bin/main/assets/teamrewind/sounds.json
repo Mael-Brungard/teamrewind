@@ -39,6 +39,22 @@
       }
     ]
   },
+  "ui.quest": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "teamrewind:ui/quest"
+      }
+    ]
+  },
+  "ui.filter": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "teamrewind:ui/filter"
+      }
+    ]
+  },
   "ui.vote": {
     "category": "master",
     "sounds": [
@@ -269,6 +285,38 @@
     "sounds": [
       {
         "name": "teamrewind:world/rumble"
+      }
+    ]
+  },
+  "director.blip": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "teamrewind:director/blip"
+      }
+    ]
+  },
+  "director.laugh": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "teamrewind:director/laugh"
+      }
+    ]
+  },
+  "director.appear": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "teamrewind:director/appear"
+      }
+    ]
+  },
+  "director.leave": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "teamrewind:director/leave"
       }
     ]
   }

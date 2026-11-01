@@ -6,9 +6,9 @@ import java.util.Locale;
 import java.util.function.ToDoubleFunction;
 
 /**
- * Notation des joueurs et de l'équipe.
+ * Notation des joueurs et de l'équipe, relative à l'objectif : battre l'Ender Dragon.
  *
- * Note d'un joueur (sur 100) :
+ * <b>Conduite d'un joueur</b> (C, sur 100) : sa façon de jouer, quelle que soit l'avancée.
  * <pre>
  *   55                                     base
  *   + min(15, minutes de run)              la durée récompense toute l'équipe
@@ -20,7 +20,12 @@ import java.util.function.ToDoubleFunction;
  *   + min(8, dégâts infligés / 25)
  *   + min(5, distance / 800)
  * </pre>
- * Note d'équipe = moyenne des joueurs + jusqu'à 5 points pour la plus longue série sans dégâts.
+ * <b>Quête</b> (Q, sur 100) : voir {@link Quest#score} (92 % des points des actes franchis + 8 points de rythme).
+ * <pre>
+ *   note d'un joueur = 0.50 * Q  +  0.35 * C  +  15 * min(1, sa part des actes * nb de joueurs)
+ *   note d'équipe    = 0.60 * Q  +  0.40 * (moyenne des C + jusqu'à 5 points pour la plus longue série sans dégâts)
+ * </pre>
+ * Une run d'avant la 0.6 (sans quête) garde son ancienne formule : C seule, plus la série sans dégâts pour l'équipe.
  * Lettres : S >= 90, A >= 80, B >= 70, C >= 60, D >= 50, E >= 35, F en dessous.
  */
 public final class Scoring {
@@ -31,24 +36,54 @@ public final class Scoring {
         int n = Math.max(1, r.players.size());
         double total = r.totalTaken();
         double time = Math.min(15.0, r.ticks / 1200.0);
+        boolean quest = Quest.tracked(r);
+        double q = quest ? Quest.score(r) : 0.0;
+        int done = quest ? Quest.points(r) : 0;
 
         double sum = 0.0;
+        double conductSum = 0.0;
         for (PlayerStats p : r.players) {
             double share = total < 0.05 ? 0.5 : p.taken / total * n;
-            double s = 55.0 + time;
-            s += clamp(25.0 * (1.0 - share), -35.0, 25.0);
-            s -= Math.min(20.0, p.friendly * 2.0);
-            if (p.fatal) s -= 8.0;
-            s += Math.min(10.0, p.kills * 0.4);
-            s += Math.min(8.0, p.dealt / 25.0);
-            s += Math.min(5.0, p.distance / 800.0);
-            p.score = round1(clamp(s, 0.0, 100.0));
+            double c = 55.0 + time;
+            c += clamp(25.0 * (1.0 - share), -35.0, 25.0);
+            c -= Math.min(20.0, p.friendly * 2.0);
+            if (p.fatal) c -= 8.0;
+            c += Math.min(10.0, p.kills * 0.4);
+            c += Math.min(8.0, p.dealt / 25.0);
+            c += Math.min(5.0, p.distance / 800.0);
+            c = clamp(c, 0.0, 100.0);
+            conductSum += c;
+
+            if (!quest) {
+                p.score = round1(c);
+            } else {
+                // part des actes crédités à ce joueur, rapportée à une part équitable (1 = sa part ou plus)
+                double fair = done <= 0 ? 1.0 : Math.min(1.0, Quest.credit(r, p.id) / (double) done * n);
+                p.score = round1(clamp(0.50 * q + 0.35 * c + 15.0 * fair, 0.0, 100.0));
+            }
             sum += p.score;
         }
-        double team = r.players.isEmpty() ? 0.0 : sum / r.players.size();
-        team += Math.min(5.0, r.noHit / 1200.0 * 2.5);
+
+        double team;
+        if (!quest) {
+            team = r.players.isEmpty() ? 0.0 : sum / r.players.size();
+            team += Math.min(5.0, r.noHit / 1200.0 * 2.5);
+        } else {
+            double conduct = r.players.isEmpty() ? 0.0 : conductSum / r.players.size();
+            conduct = Math.min(100.0, conduct + Math.min(5.0, r.noHit / 1200.0 * 2.5));
+            team = 0.60 * q + 0.40 * conduct;
+        }
         r.score = round1(clamp(team, 0.0, 100.0));
         awards(r);
+    }
+
+    /**
+     * Lettre à afficher pendant la partie : pendant les premières minutes, tant qu'aucun acte n'est franchi, la note
+     * n'a pas de sens (elle serait un F injuste) : on affiche "?".
+     */
+    public static String liveGrade(RunRecord r, double score) {
+        if (!r.finished && Quest.tracked(r) && Quest.doneCount(r) == 0 && r.ticks < 4 * 60 * 20) return "?";
+        return grade(score);
     }
 
     /** Récompenses fun : une par catégorie, au joueur qui la mérite. */
@@ -73,6 +108,13 @@ public final class Scoring {
             give(r, "hunter", p -> p.kills, 1.0);
             give(r, "miner", p -> p.blocks, 20.0);
             give(r, "runner", p -> p.distance, 100.0);
+        }
+        if (Quest.tracked(r)) {
+            if (n >= 2) give(r, "pioneer", p -> Quest.credit(r, p.id), 1.0);
+            String slayer = r.questBy[Quest.DRAGON.ordinal()];
+            for (PlayerStats p : r.players) {
+                if (Quest.done(r, Quest.DRAGON) && p.id.equals(slayer)) p.awards.add("slayer");
+            }
         }
         give(r, "traitor", p -> p.friendly, 0.5);
         give(r, "cascadeur", p -> p.causes[Cause.FALL.ordinal()], 1.0);
@@ -122,6 +164,7 @@ public final class Scoring {
 
     public static int color(String grade) {
         return switch (grade) {
+            case "?" -> 0xFF8C8794;
             case "S" -> 0xFFE8C65A;
             case "A" -> 0xFF8FB35A;
             case "B" -> 0xFF4FA3A0;

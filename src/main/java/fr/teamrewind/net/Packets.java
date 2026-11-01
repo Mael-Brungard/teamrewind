@@ -4,6 +4,8 @@ import fr.teamrewind.RewindPhase;
 import fr.teamrewind.client.ClientHooks;
 import fr.teamrewind.server.ReplaySession;
 import fr.teamrewind.server.RewindServer;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 import java.util.function.Supplier;
 import net.minecraft.network.FriendlyByteBuf;
@@ -39,7 +41,7 @@ public final class Packets {
      * {@code chunks} paquets {@link ReplayChunkMsg} (0 = pas de replay), {@code frames} images, {@code bytes} octets.
      */
     public record TeamDeathMsg(UUID victim, String victimName, Component message,
-                               double x, double y, double z, int frames, int chunks, int bytes) {
+                               double x, double y, double z, int frames, int chunks, int bytes, boolean victory) {
         public void encode(FriendlyByteBuf buf) {
             buf.writeUUID(victim);
             buf.writeUtf(victimName);
@@ -50,12 +52,13 @@ public final class Packets {
             buf.writeVarInt(frames);
             buf.writeVarInt(chunks);
             buf.writeVarInt(bytes);
+            buf.writeBoolean(victory);
         }
 
         public static TeamDeathMsg decode(FriendlyByteBuf buf) {
             return new TeamDeathMsg(buf.readUUID(), buf.readUtf(), buf.readComponent(),
                     buf.readDouble(), buf.readDouble(), buf.readDouble(),
-                    buf.readVarInt(), buf.readVarInt(), buf.readVarInt());
+                    buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readBoolean());
         }
 
         public static void handle(TeamDeathMsg msg, Supplier<NetworkEvent.Context> ctx) {
@@ -192,6 +195,87 @@ public final class Packets {
         public static void handle(ScareMsg msg, Supplier<NetworkEvent.Context> ctx) {
             NetworkEvent.Context c = ctx.get();
             c.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> ClientHooks.onScare(msg)));
+            c.setPacketHandled(true);
+        }
+    }
+
+    /**
+     * Serveur -> client : le Directeur prend la parole.
+     *
+     * Chaque ligne est une cle de traduction de base ("teamrewind.director.roast.lowhp") : le client choisit parmi les
+     * variantes "cle.0", "cle.1"... qui existent dans sa langue ({@code variant} sert de graine, pour que le serveur
+     * puisse varier sans connaitre le nombre de variantes). Les arguments sont des textes deja prets (noms, nombres) ;
+     * un argument "@key:key.teamrewind.stats" devient le nom de la touche, tel que ce joueur l'a configuree.
+     * {@code chapter} : numero du chapitre du tutoriel (-1 = simple pique, pas de chapitre).
+     */
+    public record DirectorMsg(int chapter, List<Line> lines) {
+        public static final int MOOD_COLD = 0;  // froid, posé, clinique
+        public static final int MOOD_MOCK = 1;  // moqueur
+        public static final int MOOD_RAGE = 2;  // furieux
+        public static final int MOOD_GLEE = 3;  // ravi de leur malheur
+
+        public static final int MAX_LINES = 6;
+        public static final int MAX_ARGS = 6;
+
+        public record Line(String key, int variant, int mood, List<String> args) {}
+
+        public void encode(FriendlyByteBuf buf) {
+            buf.writeVarInt(chapter + 1);
+            int n = Math.min(lines.size(), MAX_LINES);
+            buf.writeVarInt(n);
+            for (int i = 0; i < n; i++) {
+                Line l = lines.get(i);
+                buf.writeUtf(l.key(), 96);
+                buf.writeVarInt(l.variant());
+                buf.writeVarInt(l.mood());
+                int a = Math.min(l.args().size(), MAX_ARGS);
+                buf.writeVarInt(a);
+                for (int k = 0; k < a; k++) buf.writeUtf(l.args().get(k), 64);
+            }
+        }
+
+        public static DirectorMsg decode(FriendlyByteBuf buf) {
+            int chapter = buf.readVarInt() - 1;
+            int n = Math.min(buf.readVarInt(), MAX_LINES);
+            List<Line> lines = new ArrayList<>(n);
+            for (int i = 0; i < n; i++) {
+                String key = buf.readUtf(96);
+                int variant = buf.readVarInt();
+                int mood = buf.readVarInt();
+                int a = Math.min(buf.readVarInt(), MAX_ARGS);
+                List<String> args = new ArrayList<>(a);
+                for (int k = 0; k < a; k++) args.add(buf.readUtf(64));
+                lines.add(new Line(key, variant, mood, args));
+            }
+            return new DirectorMsg(chapter, lines);
+        }
+
+        public static void handle(DirectorMsg msg, Supplier<NetworkEvent.Context> ctx) {
+            NetworkEvent.Context c = ctx.get();
+            c.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> ClientHooks.onDirector(msg)));
+            c.setPacketHandled(true);
+        }
+    }
+
+    /**
+     * Serveur -> clients : un acte de la quete du Dragon vient d'etre franchi (bandeau + son). {@code step} = Quest.ordinal(),
+     * {@code player} = qui l'a franchi (peut etre vide), {@code ticks} = temps de la run, {@code victory} = le Dragon est tombe.
+     */
+    public record QuestMsg(int step, String player, int ticks, boolean victory) {
+        public void encode(FriendlyByteBuf buf) {
+            buf.writeVarInt(step);
+            buf.writeUtf(player, 64);
+            buf.writeVarInt(ticks);
+            buf.writeBoolean(victory);
+        }
+
+        public static QuestMsg decode(FriendlyByteBuf buf) {
+            return new QuestMsg(buf.readVarInt(), buf.readUtf(64), buf.readVarInt(), buf.readBoolean());
+        }
+
+        public static void handle(QuestMsg msg, Supplier<NetworkEvent.Context> ctx) {
+            NetworkEvent.Context c = ctx.get();
+            c.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> ClientHooks.onQuest(msg)));
             c.setPacketHandled(true);
         }
     }

@@ -1,0 +1,220 @@
+# Player guide
+
+*Everything you need to play with Team Rewind. About ten minutes of reading, or let the Director explain it in-game: he does it very well, with contempt on top.*
+
+**Contents**: [The idea](#the-idea) · [Shared health](#shared-health) · [The Dragon quest](#the-dragon-quest) · [Grades and awards](#grades-and-awards) · [Death and the replay](#death-and-the-replay) · [Filters](#replay-filters) · [The vote and the new world](#the-vote-and-the-new-world) · [Statistics](#statistics-h-key) · [The Director](#the-director) · [Scares](#scares) · [Accessibility](#accessibility) · [Known limits](#known-limits)
+
+---
+
+## The idea
+
+You play Minecraft as a team with **one goal: kill the Ender Dragon**. But:
+
+- you share **a single health bar**;
+- the world is on **Hard** (the maximum of monsters, hitting harder);
+- your body **no longer heals by itself**;
+- when the bar hits zero, **the whole team dies** and the game is judged.
+
+Then you watch together how you died, you vote, the world is **wiped**, and you start again in a new world, trying to get further. Your grade depends on **how far you got toward the Dragon**, not just on how long you stayed alive.
+
+---
+
+## Shared health
+
+- The health bar at the top of the screen is **the same for everyone**: a hit taken by one is taken by all, a heal benefits all.
+- **Healing**: only **golden apples**, **potions** (Instant Health, Regeneration) and the like. Natural regeneration is off by default (see `[world] rules`).
+- **Absorption** hearts (golden apple) stay personal.
+- Friendly fire counts: hitting a teammate is held against you in the grade and the awards ("The Traitor").
+- **When health is low** (below 45 %): the screen pulses red, a heart beats, breathing quickens. These effects are meant to pile on the pressure, not to get in your way: **they stay at full strength for about 4 seconds** after a hit or when health crosses the threshold, then **fade out over a few seconds** (only a faint, silent red edge remains). A new hit brings them back. Duration is configurable: `lowHealthEffectSeconds`.
+
+---
+
+## The Dragon quest
+
+This is the **thread of the run**. Nine acts, in this suggested order, but the team may complete them in any order:
+
+| Act | Goal | Detection | Points | Suggested time |
+|---|---|---|---:|---:|
+| **I** · Iron Age | Smelt iron ore | vanilla advancement `story/smelt_iron` | 6 | 10 min |
+| **II** · Diamonds | Obtain a diamond | vanilla advancement `story/mine_diamond` | 9 | 22 min |
+| **III** · The Nether | Enter the Nether | vanilla advancement `story/enter_the_nether` | 11 | 30 min |
+| **IV** · Nether Fortress | Find a Nether Fortress | vanilla advancement `nether/find_fortress` | 9 | 40 min |
+| **V** · Blaze Rod | Obtain a Blaze rod | vanilla advancement `nether/obtain_blaze_rod` | 11 | 50 min |
+| **VI** · Eye of Ender | Hold an Eye of Ender | an Eye of Ender in a player's inventory | 9 | 60 min |
+| **VII** · The Stronghold | Enter the stronghold | vanilla advancement `story/follow_ender_eye` | 10 | 70 min |
+| **VIII** · The End | Enter the End | vanilla advancement `story/enter_the_end` | 12 | 80 min |
+| **IX** · The Ender Dragon | **Kill the Dragon** | death of the Ender Dragon | 23 | 95 min |
+
+*These are the base game's advancements (the "Story", "Nether" and "The End" tabs of the advancements screen): if you see them pop up in-game, the act is cleared.*
+
+**How it works**
+
+- **The team clears an act as soon as ONE of its players does.** That player is credited ("Pioneer").
+- The server checks advancements **once per second**. No data file to install: it works with any modpack that keeps the vanilla advancements.
+- An act **already done before the run** (for example if the world wasn't wiped, or a player joins with old progress) **doesn't count**. At every new run without a world wipe, the mod also revokes the quest advancements so they can be earned again.
+- At each act: a **banner** crosses the screen (number, name, who, when), a message goes to the chat, and **the Director comments** (coldly) then announces the next one.
+- On screen, under the run tracker, a small panel shows **the current act, how to do it, and the nine acts as pips** (can be hidden: `showQuest`). The **Quest** tab of the statistics (`H`) details everything: points, times, who did what, and whether the team was on pace.
+- If the team stalls for a long time, the Director pushes it toward the next act (mockingly).
+- **Victory**: when the Dragon dies, after a few seconds (to watch it fall and collect the experience), the run ends as a **victory**: golden cinematic, replay of the final moments, final grade, then the vote for a new world. You can also let the team keep playing (`endRunOnVictory = false`).
+
+> **The Director is not a kind guide.** He tells you what to do, not that he's pleased.
+
+---
+
+## Grades and awards
+
+Each run gets a **team grade**, and each player an **individual grade**, from **S to F** (S ≥ 90 · A ≥ 80 · B ≥ 70 · C ≥ 60 · D ≥ 50 · E ≥ 35 · F below).
+
+**Quest score Q (out of 100)**: 92 % of the points of the cleared acts + up to 8 points of **pace** (each act cleared within the suggested time gives its full bonus, slower gives less).
+
+**A player's conduct C (out of 100)**: how they played, whatever the progress.
+
+| | Points |
+|---|---|
+| base | 55 |
+| run length | + 1 per minute (max 15) |
+| their share of the health lost | from −35 to +25 (fair share = 0; untouched = +25) |
+| damage dealt to teammates | −2 per HP (max −20) |
+| taking the fatal blow | −8 |
+| monsters killed | +0.4 each (max 10) |
+| damage dealt to monsters | +1 per 25 HP (max 8) |
+| distance travelled | +1 per 800 blocks (max 5) |
+
+**Final grade**
+
+- **Player** = 50 % Q + 35 % C + up to 15 points for **their share of the acts achieved** (whoever moved the quest forward is rewarded).
+- **Team** = 60 % Q + 40 % (average of the Cs + up to 5 points for the longest streak without any damage).
+
+Consequences: dying fast without achieving anything gives an **F/E** whatever the conduct; killing the Dragon cleanly gives an **S**; a run that merely survives without progressing stays low. During the first 4 minutes with no act cleared, the live grade shows **?** (too early to judge).
+
+Runs from before version 0.6 keep their old formula (conduct only) in the history.
+
+**Awards** (one per category, hover the icon in the Autopsy for the description): MVP · The Dud · The Punching Bag (most damage taken) · The Ghost (least) · The Traitor (friendly fire) · The Hunter · The Miner · The Explorer · Finishing Blow · The Stuntman (falls) · The Toast (fire) · The Kamikaze (explosions) · **The Pioneer** (most act points) · **Dragon Slayer** (final blow on the Dragon). Comparison awards require at least 2 players.
+
+---
+
+## Death and the replay
+
+When shared health reaches 0:
+
+1. **The death is cancelled**: no death screen. Everyone becomes a **spectator**, monsters are **frozen**.
+2. **Cinematic** (≈ 5 s, a click skips it): black screen, a flatlining ECG, a "TIME OF DEATH" stamp, the victim's name, an epitaph. (On victory: the heart keeps beating, a golden "DRAGON SLAIN" stamp.)
+3. **Shared replay** of the **last 15 seconds** (configurable), recorded by the server: **all players watch the same video on the same second**. Anyone can pause, change speed or click the timeline: **everyone follows** (a notification says who did what).
+4. Each player chooses **whom to follow**: a third-person camera orbiting the player (drag to rotate, scroll to zoom, no free camera). The player is shown **in full** (body, armor, held items).
+
+### Replay controls
+
+| | |
+|---|---|
+| Timeline at the bottom | click or drag: **everyone** jumps to that moment (the last mark is the death) |
+| `Space` | play / pause |
+| `←` / `→` | −1 s / +1 s (`Shift`: 5 s) |
+| `B` | speed ×0.25 / ×0.5 / ×1 / ×2 |
+| `R` | restart from the beginning |
+| `C` / `Shift`+`C` | next / previous followed player (or click in the list at the top right) |
+| `V` / `Shift`+`V` | next / previous filter (or click in the filter bar) |
+| `K` | vote to restart |
+
+---
+
+## Replay filters
+
+A bar is shown **right above the timeline**: on the left the key that changes filter (`V` by default), then the four filters. The active filter is red, and **the bar pulses at the start of every replay** to remind you it exists. Hover a filter to read what it does. Your choice is kept from one replay to the next during the game session.
+
+| Filter | What it is for |
+|---|---|
+| **Clear** | A plain picture, no effect. The clearest for understanding. |
+| **Night** | Real night vision: light is amplified, you see what was hiding in the cave or the dead of night (a green tint reminds you the filter is on). |
+| **Threats** | **Hostile monsters glow through walls, with their name**, and a counter at the top tells **how many surrounded the followed player**: you see what killed you. |
+| **Wounds** | **Every hit taken** by a player is marked by a tick on the timeline and listed on the left (time, who). **Click** a tick or a line: everyone jumps **one second before** the hit, to see where it came from. The last (fatal) hit has a skull. |
+
+---
+
+## The vote and the new world
+
+1. During (and after) the replay, **everyone votes** to restart: button at the bottom, `K`, or `/rewind vote`. One **candle** per player lights up at each vote.
+2. When **everyone** has voted: countdown (the screen reddens), then the server **stops, wipes the world and restarts** with a new one. The run history and your statistics are kept (outside the world folder).
+3. Clients **reconnect by themselves** (for 4 minutes). The new world stays **frozen** until all players are back, then everyone starts **at the same time** ("AWAKEN").
+4. You keep your **grades and your regrets**, not your huts.
+
+The reset only works on a **dedicated server** (see the [server guide](server.md)). In singleplayer/LAN the vote simply returns to the game.
+
+---
+
+## Statistics (`H` key)
+
+Available **everywhere**, including mid-game.
+
+| Tab | Content |
+|---|---|
+| **Survival** | The live run: provisional grade, health lost per player and cause, healing, monsters killed, blocks mined, distance, hit-free streak. |
+| **Quest** | The nine acts: goal, hint, time, who did it, on pace or not, points bar. |
+| **Autopsy** | Recap of the last run: the grade scrolls then freezes (stamp), podium, awards. |
+| **Graveyard** | The history: one tombstone per run, grade curve. |
+| **Pantheon** | The overall ranking and records, as a tombstone podium. |
+
+The on-screen tracker (`G` to show/hide) shows the run's state at the top left, "−3.5 HP Alex" bubbles at each hit, and under it the **current objective**.
+
+Hidden surprises exist in the stats screen: five quick clicks on the title skull, and the Konami code (`↑ ↑ ↓ ↓ ← → ← → B A`). See for yourself.
+
+---
+
+## The Director
+
+**The Director** is a character: a **pixel-art mad doctor** who appears in an old monitor in the corner of the screen (CRT line, snow, rolling eyes, a mouth that opens on every syllable, laughter). Each sentence is typed letter by letter with a babbling voice, and is **copied to the chat** so you can reread it.
+
+He is **cruel but rare**:
+
+**1. The tutorial**, told as a horror story (10 chapters, each player advances at their own pace, progress is kept from world to world):
+
+| Chapter | When | He explains |
+|---|---|---|
+| I · The Institute | 15 s after you arrive | the story: you are his guinea pigs |
+| II · The Shared Heart | ~2 min later | shared health |
+| III · The Only Goal | ~1.5 min later | **the Dragon quest**, the on-screen objective, grading |
+| IV · Medicine | when health drops (or ~4 min) | healing: golden apples, potions |
+| V · The Register | ~2.5 min later | statistics (`H`), grades |
+| VI · The Shadows | ~3 min later | the scares (no damage at all) |
+| VII · The Tape | at your first death | the replay, cameras, **the filters** |
+| VIII · The Candle | during the vote | the vote, the world about to be wiped |
+| IX · Rebirth | start of the next run | what you keep after a reset |
+| X · The Pact | later | he stops explaining and just mocks |
+
+He **never speaks mid-fight** (monster within 14 blocks or a hit taken in the last 8 s) and never twice within 45 s. The keys he mentions are **the ones you configured**.
+
+**2. Roasts and comments**: at each **quest act cleared** (he comments then announces the next), when the team **stalls**, at **death** (he critiques the scoreboard: grade, length, record, and how far you got in the quest), or mid-game: low health, big hit (lines specific to falls, explosions, fire, arrows, drowning, monsters), friendly fire, survival milestones, unbalanced damage, a laggard holding up the vote, return after a long absence. A shared cooldown, a per-run cap and an adjustable probability keep him from being overwhelming.
+
+Annoyed? `/rewind director skip` ends his tutorial for you; `/rewind director again` restarts it. On the client, `popup = false` keeps only the chat; `voiceVolume = 0` mutes his voice. His lines exist in French and English and can be changed with a resource pack (see [configuration](configuration.md#customizing-the-director)).
+
+---
+
+## Scares
+
+To keep the fear alive, a "Fear Director" triggers **small random scares**, more frequent as health drops: footsteps and knocks behind you, a music box, scratching, flickering light, screen snow, **two red eyes** in the dark, whispers, fake `<???>` chat messages, the Warden's darkness.
+
+**None deal damage** and none spawn monsters: they are sounds and screen effects. They never trigger in the first minute of a run, nor (for the darkness) when a hostile monster is nearby. Intensity from 1 (discreet) to 3 (nightmare), or disable entirely: see `[horror]`.
+
+---
+
+## Accessibility
+
+- **`reduceFlashing = true`** (client) turns off flashes, blinking, camera shake and jumpscares at once; each effect also has its own switch.
+- Separate **volumes**: UI sounds, ambience, heartbeat, the Director's voice.
+- **Low-health effects** adjustable in duration or disabled.
+- **Text** in French and English (any other language shows English).
+- The Director's lines are also in the **chat** (rereadable, copyable).
+- Everything is **configurable without touching code**, on the server (`config/teamrewind-common.toml`) and for each player (`config/teamrewind-client.toml`).
+
+---
+
+## Known limits
+
+- **Blocks are not replayed**: during the replay the scenery is in its final state. No in-game particles or sounds in the replay.
+- A player on a horse or in a boat is replayed standing next to their mount.
+- The server records entities within `recordRadius` blocks of a player (at most 600 per frame). Players are always recorded.
+- On death, distant spectators (over 48 blocks away or in another dimension) are teleported to the place of death so the replay plays on the real scenery; `/rewind abort` puts them back.
+- Non-living entities (arrows, items, TNT) keep moving server-side during the vote.
+- The shared clock has a network offset of about one frame; position is resynchronized every 2 seconds.
+- The Director only speaks to players who have the mod, and the tutorial advances **per player** (a newcomer starts at chapter I).
+- Stats only count online players: a player joining mid-run is added at that moment.
+- The quest relies on **vanilla advancements**: a modpack that removes or alters them can prevent detection (see the [FAQ](faq.md#a-quest-act-isnt-validated)).

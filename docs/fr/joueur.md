@@ -1,0 +1,220 @@
+# Guide du joueur
+
+*Tout ce qu'il faut savoir pour jouer avec Team Rewind. Comptez dix minutes de lecture, ou laissez le Directeur vous l'expliquer en jeu : il le fait très bien, avec le mépris en plus.*
+
+**Sommaire** : [Le principe](#le-principe) · [La vie partagée](#la-vie-partagée) · [La quête du Dragon](#la-quête-du-dragon) · [Notes et récompenses](#notes-et-récompenses) · [La mort et le replay](#la-mort-et-le-replay) · [Les filtres](#les-filtres-du-replay) · [Le vote et le nouveau monde](#le-vote-et-le-nouveau-monde) · [Les statistiques](#les-statistiques-touche-h) · [Le Directeur](#le-directeur) · [Les frayeurs](#les-frayeurs) · [Accessibilité](#accessibilité) · [Limites connues](#limites-connues)
+
+---
+
+## Le principe
+
+Vous jouez à Minecraft en équipe avec **un seul objectif : tuer l'Ender Dragon**. Mais :
+
+- vous partagez **une seule barre de vie** ;
+- le monde est en difficulté **Difficile** (le maximum de monstres, qui frappent plus fort) ;
+- votre corps **ne guérit plus tout seul** ;
+- quand la barre tombe à zéro, **l'équipe entière meurt**, et la partie est jugée.
+
+Alors vous regardez ensemble comment vous êtes morts, vous votez, le monde est **effacé**, et vous recommencez avec un monde neuf, en essayant d'aller plus loin. Votre note dépend de **la progression vers le Dragon**, pas seulement du temps passé en vie.
+
+---
+
+## La vie partagée
+
+- La barre de vie en haut de l'écran est **la même pour tous** : un coup reçu par l'un est retiré à tous, une guérison profite à tous.
+- Les **soins** : seulement les **pommes dorées**, les **potions** (Soin instantané, Régénération) et assimilés. La régénération naturelle est coupée par défaut (voir `[world] rules`).
+- Les **PV d'absorption** (pomme dorée) restent personnels.
+- Les tirs amis comptent : frapper un coéquipier lui est reproché dans la note et dans les récompenses (« Le Traître »).
+- **Quand la vie est basse** (sous 45 %) : l'écran pulse en rouge, un cœur bat, la respiration s'accélère. Ces effets sont là pour vous mettre la pression, pas pour vous gêner : **ils restent à pleine intensité environ 4 secondes** après un coup ou quand la vie passe sous le seuil, puis **s'estompent en quelques secondes** (il ne reste qu'un filet rouge discret et silencieux). Un nouveau coup les rallume. Durée réglable : `lowHealthEffectSeconds`.
+
+---
+
+## La quête du Dragon
+
+C'est **le fil conducteur** de la run. Neuf actes, toujours dans cet ordre conseillé, mais l'équipe peut les franchir dans l'ordre qu'elle veut :
+
+| Acte | Objectif | Détection | Points | Temps conseillé |
+|---|---|---|---:|---:|
+| **I** · L'âge du fer | Faire fondre du minerai de fer | progrès vanilla `story/smelt_iron` | 6 | 10 min |
+| **II** · Les diamants | Obtenir un diamant | progrès vanilla `story/mine_diamond` | 9 | 22 min |
+| **III** · Le Nether | Entrer dans le Nether | progrès vanilla `story/enter_the_nether` | 11 | 30 min |
+| **IV** · La forteresse du Nether | Trouver une forteresse du Nether | progrès vanilla `nether/find_fortress` | 9 | 40 min |
+| **V** · Le bâton de Blaze | Obtenir un bâton de Blaze | progrès vanilla `nether/obtain_blaze_rod` | 11 | 50 min |
+| **VI** · L'Œil d'Ender | Posséder un Œil d'Ender | un Œil d'Ender dans l'inventaire d'un joueur | 9 | 60 min |
+| **VII** · La forteresse enterrée | Entrer dans la forteresse (stronghold) | progrès vanilla `story/follow_ender_eye` | 10 | 70 min |
+| **VIII** · L'End | Entrer dans l'End | progrès vanilla `story/enter_the_end` | 12 | 80 min |
+| **IX** · L'Ender Dragon | **Tuer le Dragon** | mort de l'Ender Dragon | 23 | 95 min |
+
+*Les progrès sont ceux du jeu de base (onglets « Histoire », « Nether » et « L'End » du menu des progrès) : si vous les voyez s'afficher en jeu, l'acte est franchi.*
+
+**Comment ça marche**
+
+- **L'équipe franchit un acte dès qu'UN de ses joueurs le réussit.** Le joueur est crédité (« Pionnier »).
+- Le serveur vérifie les progrès **une fois par seconde**. Aucun fichier de données à installer : ça marche avec n'importe quel modpack qui garde les progrès vanilla.
+- Un acte **déjà accompli avant la run** (par exemple si le monde n'a pas été effacé, ou si un joueur arrive avec d'anciens progrès) **ne compte pas**. À chaque nouvelle run sans effacement du monde, le mod retire aussi les progrès de la quête pour qu'on puisse les refaire.
+- À chaque acte : un **bandeau** barre l'écran (numéro, nom, qui, quand), un message part dans le chat, et **le Directeur commente** (froidement) puis annonce le suivant.
+- À l'écran, sous le suivi de run, un petit panneau indique **l'acte en cours, comment le faire, et les neuf actes en pastilles** (désactivable : `showQuest`). L'onglet **Quête** des statistiques (`H`) détaille tout : points, temps, qui a fait quoi, et si l'équipe était dans les temps.
+- Si l'équipe stagne longtemps, le Directeur la pousse vers l'acte suivant (en se moquant).
+- **Victoire** : quand le Dragon meurt, après quelques secondes (pour le voir tomber et ramasser l'expérience), la run se termine en **victoire** : cinématique dorée, replay des derniers instants, note finale, puis vote pour recommencer un monde neuf. Vous pouvez aussi laisser l'équipe continuer à jouer (`endRunOnVictory = false`).
+
+> **Le Directeur n'est pas un guide bienveillant.** Il vous dit quoi faire, pas qu'il est content.
+
+---
+
+## Notes et récompenses
+
+Chaque run reçoit une **note d'équipe**, et chaque joueur sa **note individuelle**, de **S à F** (S ≥ 90 · A ≥ 80 · B ≥ 70 · C ≥ 60 · D ≥ 50 · E ≥ 35 · F en dessous).
+
+**Note de quête Q (sur 100)** : 92 % des points des actes franchis + jusqu'à 8 points de **rythme** (chaque acte franchi dans le temps conseillé donne son bonus complet, plus lent donne moins).
+
+**Conduite C d'un joueur (sur 100)** : sa façon de jouer, quelle que soit l'avancée.
+
+| | Points |
+|---|---|
+| base | 55 |
+| durée de la run | + 1 par minute (max 15) |
+| sa part des PV perdus | de −35 à +25 (part équitable = 0 ; intouché = +25) |
+| dégâts infligés à ses coéquipiers | −2 par PV (max −20) |
+| coup fatal encaissé | −8 |
+| monstres tués | +0,4 chacun (max 10) |
+| dégâts infligés aux monstres | +1 par 25 PV (max 8) |
+| distance parcourue | +1 par 800 blocs (max 5) |
+
+**Note finale**
+
+- **Joueur** = 50 % Q + 35 % C + jusqu'à 15 points pour **sa part des actes réalisés** (celui qui a fait avancer la quête est récompensé).
+- **Équipe** = 60 % Q + 40 % (moyenne des C + jusqu'à 5 points pour la plus longue série sans aucun dégât).
+
+Conséquences : mourir vite sans rien accomplir donne un **F/E** quelle que soit la conduite ; tuer le Dragon proprement donne un **S** ; une run qui ne fait que survivre sans avancer plafonne bas. Pendant les 4 premières minutes sans acte franchi, la note en direct affiche **?** (trop tôt pour juger).
+
+Les runs d'avant la version 0.6 gardent leur ancienne formule (conduite seule) dans l'historique.
+
+**Récompenses** (une par catégorie, survolez l'icône dans l'Autopsie pour la description) : MVP · Le Boulet · Le Punching-ball (le plus de dégâts encaissés) · Le Fantôme (le moins) · Le Traître (tirs amis) · Le Chasseur · Le Mineur · L'Explorateur · Coup de grâce · Le Cascadeur (chutes) · Le Grillé (feu) · Le Kamikaze (explosions) · **Le Pionnier** (le plus de points d'actes) · **Tueur de Dragon** (coup fatal sur le Dragon). Les récompenses de comparaison ne sont données qu'à partir de 2 joueurs.
+
+---
+
+## La mort et le replay
+
+Quand la vie partagée tombe à 0 :
+
+1. **La mort est annulée** : pas d'écran de mort. Tout le monde passe en **spectateur**, les monstres sont **figés**.
+2. **Cinématique** (≈ 5 s, un clic la passe) : écran noir, électrocardiogramme qui s'aplatit, tampon « DÉCÈS CONSTATÉ », nom de la victime, épitaphe. (En cas de victoire : le cœur continue de battre, tampon doré « DRAGON ABATTU ».)
+3. **Replay partagé** des **15 dernières secondes** (réglable), enregistré par le serveur : **tous les joueurs voient la même vidéo à la même seconde**. N'importe qui peut mettre en pause, changer la vitesse, cliquer sur la timeline : **tout le monde suit** (une notification dit qui a fait quoi).
+4. Chacun choisit **qui suivre** : caméra à la 3ᵉ personne qui tourne autour du joueur (glissez pour tourner, molette pour zoomer, pas de caméra libre). Le joueur est affiché **en entier** (corps, armure, objets en main).
+
+### Commandes du replay
+
+| | |
+|---|---|
+| Timeline en bas | cliquez ou glissez : **tout le monde** saute à cet instant (le dernier trait, c'est la mort) |
+| `Espace` | lecture / pause |
+| `←` / `→` | −1 s / +1 s (`Maj` : 5 s) |
+| `B` | vitesse ×0.25 / ×0.5 / ×1 / ×2 |
+| `R` | revoir depuis le début |
+| `C` / `Maj`+`C` | joueur suivi suivant / précédent (ou cliquez dans la liste en haut à droite) |
+| `V` / `Maj`+`V` | filtre suivant / précédent (ou cliquez dans la barre des filtres) |
+| `K` | voter pour recommencer |
+
+---
+
+## Les filtres du replay
+
+Une barre est affichée **juste au-dessus de la timeline** : à gauche la touche de changement de filtre (`V` par défaut), puis les quatre filtres. Le filtre actif est en rouge, et **la barre clignote au début de chaque replay** pour vous rappeler qu'elle existe. Survolez un filtre pour lire ce qu'il fait. Votre choix est gardé d'un replay à l'autre pendant la session de jeu.
+
+| Filtre | À quoi il sert |
+|---|---|
+| **Net** | Image nette, sans effet. La plus lisible pour comprendre. |
+| **Nuit** | Vision nocturne réelle : la lumière est amplifiée, vous voyez ce qui se cachait dans la grotte ou la nuit noire (un voile vert rappelle que le filtre est actif). |
+| **Menaces** | Les **monstres hostiles brillent à travers les murs, avec leur nom**, et un compteur en haut annonce **combien entouraient le joueur suivi** : vous voyez ce qui vous a tués. |
+| **Blessures** | **Chaque coup reçu** par un joueur est repéré par un trait sur la timeline et listé à gauche (heure, qui). **Cliquez** sur un trait ou une ligne : tout le monde saute **une seconde avant** le coup, pour voir d'où il venait. Le dernier coup (le fatal) porte une tête de mort. |
+
+---
+
+## Le vote et le nouveau monde
+
+1. Pendant le replay (et après), **chacun vote** pour recommencer : bouton en bas, touche `K`, ou `/rewind vote`. Une **bougie** par joueur s'allume à chaque vote.
+2. Quand **tout le monde** a voté : compte à rebours (l'écran rougit), puis le serveur **s'arrête, efface le monde et redémarre** avec un monde neuf. L'historique des runs et vos statistiques sont conservés (hors du dossier du monde).
+3. Les clients **se reconnectent tout seuls** (pendant 4 minutes). Le nouveau monde reste **figé** jusqu'à ce que tous les joueurs soient revenus, puis tout le monde démarre **en même temps** (« ÉVEILLEZ-VOUS »).
+4. Vous gardez vos **notes et vos remords**, pas vos cabanes.
+
+Le reset ne fonctionne que sur un **serveur dédié** (voir le [guide serveur](serveur.md)). En solo/LAN, le vote ramène simplement au jeu.
+
+---
+
+## Les statistiques (touche `H`)
+
+Accessible **partout**, aussi en pleine partie.
+
+| Onglet | Contenu |
+|---|---|
+| **Survie** | La run en direct : note provisoire, PV perdus par joueur et par cause, soins, monstres tués, blocs minés, distance, série sans coup. |
+| **Quête** | Les neuf actes : objectif, indice, temps, qui l'a fait, dans les temps ou non, barre de points. |
+| **Autopsie** | Récap de la dernière run : la note qui défile puis se fige (tampon), podium, récompenses. |
+| **Cimetière** | L'historique : une pierre tombale par run, courbe des notes. |
+| **Panthéon** | Le classement général et les records, en podium de pierres tombales. |
+
+Le suivi à l'écran (`G` pour l'afficher/masquer) montre en haut à gauche l'état de la run, des bulles « −3.5 PV Alex » à chaque coup, et sous lui l'**objectif en cours**.
+
+Des surprises cachées existent dans l'écran des stats : cinq clics rapides sur le crâne du titre, et le code Konami (`↑ ↑ ↓ ↓ ← → ← → B A`). À vous de voir.
+
+---
+
+## Le Directeur
+
+**Le Directeur** est un personnage : un **docteur fou pixel-art** qui apparaît dans un vieux moniteur au coin de l'écran (ligne de tube cathodique, neige, yeux qui roulent, bouche qui s'ouvre à chaque syllabe, rire). Chaque phrase s'écrit lettre par lettre avec une voix de borborygmes, et est **copiée dans le chat** pour pouvoir la relire.
+
+Il est **cruel mais rare** :
+
+**1. Le tutoriel**, raconté comme une histoire d'horreur (10 chapitres, chaque joueur avance à son rythme, la progression est conservée d'un monde à l'autre) :
+
+| Chapitre | Quand | Il explique |
+|---|---|---|
+| I · L'Institut | 15 s après votre arrivée | l'histoire : vous êtes ses cobayes |
+| II · Le cœur commun | ~2 min plus tard | la vie partagée |
+| III · Le seul but | ~1,5 min plus tard | **la quête du Dragon**, l'objectif à l'écran, la notation |
+| IV · La médecine | quand la vie baisse (ou ~4 min) | les soins : pommes dorées, potions |
+| V · Le registre | ~2,5 min plus tard | les statistiques (`H`), les notes |
+| VI · Les ombres | ~3 min plus tard | les frayeurs (sans aucun dégât) |
+| VII · La bande | à votre première mort | le replay, les caméras, **les filtres** |
+| VIII · La bougie | pendant le vote | le vote, le monde qui sera effacé |
+| IX · La renaissance | début de la run suivante | ce que vous gardez après un reset |
+| X · Le pacte | plus tard | il arrête d'expliquer et se contente de se moquer |
+
+Il ne parle **jamais en plein combat** (monstre à moins de 14 blocs ou coup reçu depuis moins de 8 s) et jamais deux fois à moins de 45 s d'intervalle. Les touches qu'il cite sont **celles que vous avez configurées**.
+
+**2. Les piques et les commentaires** : à chaque **acte de la quête franchi** (il commente puis annonce le suivant), quand l'équipe **stagne**, à la **mort** (il critique le tableau des scores : note, durée, record, et jusqu'où vous êtes allés dans la quête), ou en cours de partie : vie basse, gros coup (phrases propres aux chutes, explosions, feu, flèches, noyade, monstres), tir ami, jalons de survie, déséquilibre des dégâts, retardataire au vote, retour après une longue absence. Un délai commun, un plafond par run et une probabilité réglable l'empêchent d'être envahissant.
+
+Il vous agace ? `/rewind director skip` met fin à son tutoriel pour vous ; `/rewind director again` le relance. Côté client, `popup = false` ne garde que le chat ; `voiceVolume = 0` coupe sa voix. Ses phrases existent en français et en anglais et sont modifiables par resource pack (voir [configuration](configuration.md#personnaliser-le-directeur)).
+
+---
+
+## Les frayeurs
+
+Pour entretenir la peur, un « Directeur de la Peur » déclenche de **petites frayeurs au hasard**, de plus en plus fréquentes quand la vie baisse : pas et coups dans le dos, boîte à musique, grattements, lumière qui vacille, neige à l'écran, **deux yeux rouges** dans le noir, chuchotements, faux messages `<???>` dans le chat, noirceur du Warden.
+
+**Aucune ne fait de dégâts** et aucune ne fait apparaître de monstre : ce sont des sons et des effets d'écran. Elles ne se déclenchent jamais dans la première minute d'une run, ni quand un monstre hostile est proche (pour la noirceur). Intensité de 1 (discret) à 3 (cauchemar), ou désactivation complète : voir `[horror]`.
+
+---
+
+## Accessibilité
+
+- **`reduceFlashing = true`** (client) coupe d'un coup les flashs, clignotements, tremblements de caméra et jumpscares ; chaque effet a aussi son interrupteur.
+- **Volumes** séparés : sons d'interface, ambiance, battements de cœur, voix du Directeur.
+- **Effets de vie basse** réglables en durée ou désactivables.
+- **Textes** en français et en anglais (autre langue : anglais).
+- Les phrases du Directeur sont aussi dans le **chat** (relisibles, copiables).
+- Tout est **configurable sans toucher au code**, côté serveur (`config/teamrewind-common.toml`) et côté joueur (`config/teamrewind-client.toml`).
+
+---
+
+## Limites connues
+
+- Les **blocs ne sont pas rejoués** : pendant le replay le décor est dans son état final. Pas de particules ni de sons du jeu dans le replay.
+- Un joueur à cheval ou en bateau est rejoué debout à côté de sa monture.
+- Le serveur enregistre les entités à moins de `recordRadius` blocs d'un joueur (600 au plus par image). Les joueurs sont toujours enregistrés.
+- À la mort, les spectateurs éloignés (plus de 48 blocs ou autre dimension) sont téléportés sur le lieu de la mort pour que le replay se joue sur le vrai décor ; `/rewind abort` les remet où ils étaient.
+- Les entités non vivantes (flèches, objets, TNT) continuent de bouger côté serveur pendant le vote.
+- L'horloge partagée a un décalage réseau de l'ordre d'une image ; la position est resynchronisée toutes les 2 secondes.
+- Le Directeur ne parle qu'aux joueurs qui ont le mod, et le tutoriel avance **par joueur** (un nouveau repart du chapitre I).
+- Les stats ne comptent que les joueurs en ligne : un joueur qui arrive en cours de run est ajouté à ce moment-là.
+- La quête repose sur les **progrès vanilla** : un modpack qui les supprime ou les modifie peut empêcher la détection (voir la [FAQ](faq.md#un-acte-de-la-quête-nest-pas-validé)).
