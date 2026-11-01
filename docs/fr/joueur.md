@@ -2,7 +2,7 @@
 
 *Tout ce qu'il faut savoir pour jouer avec Team Rewind. Comptez dix minutes de lecture, ou tapez `/rewind story` en jeu : le Directeur vous l'explique en deux minutes, avec le mépris en plus.*
 
-**Sommaire** : [Le principe](#le-principe) · [La vie partagée](#la-vie-partagée) · [La quête du Dragon](#la-quête-du-dragon) · [Notes et récompenses](#notes-et-récompenses) · [La mort et le replay](#la-mort-et-le-replay) · [Les filtres](#les-filtres-du-replay) · [Le vote et le nouveau monde](#le-vote-et-le-nouveau-monde) · [Les statistiques](#les-statistiques-touche-h) · [Le Directeur](#le-directeur) · [Les frayeurs](#les-frayeurs) · [Accessibilité](#accessibilité) · [Limites connues](#limites-connues)
+**Sommaire** : [Le principe](#le-principe) · [La vie partagée](#la-vie-partagée) · [La quête du Dragon](#la-quête-du-dragon) · [Notes et récompenses](#notes-et-récompenses) · [La mort et le replay](#la-mort-et-le-replay) · [Les filtres](#les-filtres-du-replay) · [Le vote et le nouveau monde](#le-vote-et-le-nouveau-monde) · [Les statistiques](#les-statistiques-touche-h) · [Le Directeur](#le-directeur) · [L'écran d'accueil](#lécran-daccueil) · [Les frayeurs](#les-frayeurs) · [Accessibilité](#accessibilité) · [Limites connues](#limites-connues)
 
 ---
 
@@ -182,6 +182,20 @@ Il est **trash, ordurier et rare** : quand il parle, il insulte, il jure et il s
 **3. Une erreur.** Pour s'en moquer : vie basse ou critique, gros coup (phrases propres aux chutes, explosions, feu, flèches, noyade, monstres), **tir ami**, équipe qui **stagne**, retardataire au vote, et la critique de **fin de run** (note, durée, record, jusqu'où vous êtes allés dans la quête). Par défaut : 4 minutes minimum entre deux piques pour toute l'équipe, 5 piques par run au plus, et une probabilité réglable.
 
 Il vous agace ? `/rewind director skip` coupe ses astuces pour vous ; `/rewind director again` les rétablit. Côté client, `popup = false` ne garde que le chat ; `voiceVolume = 0` coupe sa voix. Ses phrases existent en français et en anglais et sont modifiables par resource pack (voir [configuration](configuration.md#personnaliser-le-directeur)).
+
+---
+
+## L'écran d'accueil
+
+Le menu principal de Minecraft est remplacé par **la salle d'observation du Directeur** : un fond noir qui respire, le docteur fou qui sort de l'ombre à droite, le logo **TEAM REWIND** qui saigne et « rembobine » de temps en temps (◀◀), et un horodatage de cassette qui défile en haut à gauche.
+
+- **Les boutons** (Jeu solo, Multijoueur, Mods, Options, Quitter) sont rangés à gauche. Ils font exactement ce que font ceux de Minecraft ; les boutons ajoutés par d'autres mods rejoignent la même colonne. Le bouton Realms est caché (option `hideRealms`).
+- **Le Directeur vous regarde** : ses yeux suivent la souris, et quand vous la laissez tranquille ils se baladent. Il vous accueille à la première ouverture (autrement en pleine nuit), glisse une remarque de temps en temps, et commente un bouton si vous vous y attardez.
+- **La lumière vacille**, et environ toutes les une à deux minutes elle saute une seconde : quand elle revient, il est plus près. Coupé par `reduceFlashing` ou par `jumpscares = false`.
+- **Le son** : la nappe angoissante remplace la musique douce du menu (`[title] ambience`, volume `ambienceVolume`).
+- **Bouton serveur** : si `serverAddress` est renseigné dans la config du modpack, une ligne **« Rejoindre … »** apparaît tout en haut du menu et se connecte directement.
+
+Tout se règle dans la section `[title]` du fichier client ([configuration](configuration.md)), et `enabled = false` rend l'écran d'origine. Si un autre mod (ou votre modpack) remplace déjà l'écran d'accueil, c'est le sien qui s'affiche : Team Rewind ne remplace que l'écran de Minecraft d'origine.
 
 ---
 

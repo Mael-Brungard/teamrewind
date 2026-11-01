@@ -109,7 +109,7 @@ La première frayeur n'arrive jamais dans la minute qui suit le départ de la ru
 | *(racine)* | `showQuest` | `true` | Affiche l'objectif en cours (la quête du Dragon) sous le suivi de run. |
 | *(racine)* | `language` | `"fr"` | Langue des textes du mod : `"fr"` (défaut), `"en"`, ou `"auto"` pour suivre la langue du jeu (anglais pour toute langue autre que le français). Le texte de Minecraft lui-même (noms d'objets, noms des touches) reste dans la langue du jeu. |
 | `[audio]` | `uiVolume` | `1.0` (0–2) | Sons d'interface (`0` = muet). |
-| `[audio]` | `ambienceVolume` | `0.45` (0–1) | Nappe angoissante du replay et des stats (`0` = aucune). |
+| `[audio]` | `ambienceVolume` | `0.45` (0–1) | Nappe angoissante du replay, des stats et de l'écran d'accueil (`0` = aucune). |
 | `[audio]` | `heartbeatVolume` | `0.8` (0–1) | Battement de cœur quand la vie est basse (`0` = aucun). |
 | `[fx]` | `lowHealthEffects` | `true` | Vignette rouge, battements de cœur et respiration quand la vie est basse. |
 | `[fx]` | `lowHealthEffectSeconds` | `4.0` (0–60) | Durée à pleine intensité après un coup, puis les effets **s'estompent** (il ne reste qu'un filet rouge discret, sans son). `0` = ne s'allument jamais, `60` = presque jamais estompés. |
@@ -121,6 +121,17 @@ La première frayeur n'arrive jamais dans la minute qui suit le départ de la ru
 | `[director]` | `popup` | `true` | Petite bulle pixel-art du Directeur (`false` = ses phrases n'apparaissent que dans le chat). |
 | `[director]` | `chatCopy` | `true` | Garde une copie de ce qu'il dit dans le chat. |
 | `[director]` | `voiceVolume` | `0.9` (0–1.5) | Volume de sa voix (`0` = muet). |
+| `[title]` | `enabled` | `true` | Remplace l'écran d'accueil de Minecraft par celui de Team Rewind (`false` = l'écran d'origine). Si un autre mod l'a déjà remplacé, le sien est gardé. |
+| `[title]` | `packName` | `""` | Nom du modpack, écrit sous le logo. Vide = rien. |
+| `[title]` | `packVersion` | `""` | Version du modpack, écrite après son nom. |
+| `[title]` | `tagline` | `""` | Phrase sous le logo. Vide = « Une vie. Pour tous. » (suit `language`). |
+| `[title]` | `serverAddress` | `""` | Adresse du serveur du modpack (`jeu.exemple.fr` ou `jeu.exemple.fr:25566`). Renseignée, elle ajoute un bouton **Rejoindre** tout en haut du menu qui s'y connecte directement. Vide = pas de bouton. |
+| `[title]` | `serverName` | `""` | Nom affiché sur ce bouton. Vide = l'adresse. |
+| `[title]` | `hideRealms` | `true` | Cache le bouton Minecraft Realms. |
+| `[title]` | `directorLines` | `true` | Le Directeur parle sur l'écran d'accueil (bienvenue, remarques sur les boutons). `false` = il se contente de regarder. |
+| `[title]` | `ambience` | `true` | Remplace la musique du menu de Minecraft par la nappe angoissante du mod (volume : `ambienceVolume`). Avec `ambienceVolume = 0`, la musique d'origine reste. |
+
+Pour un modpack : mettez `packName`, `packVersion` et `serverAddress` dans le fichier `config/teamrewind-client.toml` livré avec le pack, les joueurs l'auront déjà rempli.
 
 ---
 
@@ -174,4 +185,4 @@ Toutes ses phrases sont dans les fichiers de langue (`assets/teamrewind/lang/fr_
 
 ## Régénérer les sons et les textures
 
-Tous les assets sont **générés par des scripts** (aucun fichier externe) : `tools/gen_sounds.py` (numpy, scipy et ffmpeg), `tools/gen_textures.py` et `tools/gen_director_art.py` (Pillow, numpy). Les fichiers générés sont déjà inclus dans le projet ; relancez un script seulement si vous voulez les modifier. `gen_sounds.py --only nom1,nom2` ne régénère que les sons demandés.
+Tous les assets sont **générés par des scripts** (aucun fichier externe) : `tools/gen_sounds.py` (numpy, scipy et ffmpeg), `tools/gen_textures.py` et `tools/gen_director_art.py` (Pillow, numpy), plus `tools/gen_server_icon.py` (l'icône de la liste des serveurs, Pillow). Les fichiers générés sont déjà inclus dans le projet ; relancez un script seulement si vous voulez les modifier. `gen_sounds.py --only nom1,nom2` ne régénère que les sons demandés.

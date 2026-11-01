@@ -111,6 +111,15 @@ Since 0.6.1 it no longer uses the potion effect (which shader packs ignore): the
 ### The scares bother me
 `[horror] enableScares = false`, or `scareIntensity = 1`. Client side, `reduceFlashing = true` removes flashes, shake and jumpscares. No scare deals damage.
 
+### I want Minecraft's normal title screen
+In `teamrewind-client.toml`: `[title] enabled = false`. If another mod or the modpack already replaces the title screen, theirs is shown: Team Rewind only replaces Minecraft's original screen.
+
+### How do I put the modpack's name and a "Join" button?
+In the client config shipped with the modpack: `[title] packName = "My Modpack"`, `packVersion = "1.0"`, `serverAddress = "play.example.com"` and `serverName = "My Server"`. The button connects directly, without going through the Multiplayer list.
+
+### The menu music is gone
+That is intended: the dread drone replaces it. `[title] ambience = false` brings the original music back; with `[audio] ambienceVolume = 0`, nothing is replaced.
+
 ### The difficulty always goes back to Hard
 That's intended (`[world] difficulty = "hard"` with `lockDifficulty = true`). Set `lockDifficulty = false`, or `difficulty = ""` to enforce nothing.
 
@@ -147,6 +156,7 @@ The project is built by the provided GitHub workflow. It was written without acc
 - `client/HorrorFx.java`: `ViewportEvent.ComputeCameraAngles`.
 - `client/DirectorPopup.java`: `GuiGraphics#enableScissor`, `StringSplitter#splitLines`, `ChatComponent#addMessage`, `Component#keybind`.
 - `client/Tr.java`, `client/ClientSetup.java`, `client/ClientEvents.java`: `ResourceManager#getResourceStack(ResourceLocation)`, `MutableComponent.create`, `TranslatableContents#getKey / #getArgs`, `RegisterClientReloadListenersEvent`, `ClientChatReceivedEvent#setMessage`.
+- `client/HorrorTitleScreen.java`, `client/ClientEvents.java`: `ScreenEvent.Opening#setNewScreen`, subclassing `TitleScreen` (constructor `TitleScreen(boolean)`), `Button`'s protected constructor and `Button.DEFAULT_NARRATION`, `AbstractWidget#setX / #setY / #playDownSound`, the widgets' `width` / `height` fields, `ConnectScreen.startConnecting(Screen, Minecraft, ServerAddress, ServerData, boolean)`, `ServerData(String, String, boolean)`, `MusicManager#stopPlaying`.
 - `server/QuestTracker.java`: `ServerAdvancementManager#getAdvancement(ResourceLocation)`, `PlayerAdvancements#getOrStartProgress`, `LivingDeathEvent` on `EnderDragon`.
 - `server/WorldRules.java`: running `/difficulty` and `/gamerule` through the dispatcher, `Level#getDifficulty`.
 - `server/DirectorBrain.java`: `Level#getEntitiesOfClass`, `GameRules.RULE_NATURAL_REGENERATION`.

@@ -1,0 +1,24 @@
+# Team Rewind : apparence dans la liste des serveurs / look in the server list
+#
+# A COLLER dans le server.properties existant, serveur ARRETE : remplacez uniquement ces lignes.
+# NE REMPLACEZ PAS le fichier entier (vous perdriez port, whitelist, etc.).
+# PASTE into your existing server.properties with the server STOPPED: replace only these lines.
+# Do NOT replace the whole file (you would lose your port, whitelist, etc.).
+
+# Description (2 lignes) / description (2 lines) : francais
+motd=\u00A74\u00A7lTEAM REWIND \u00A7r\u00A78| \u00A7cUne vie pour tous\n\u00A77Une mort, et tout le monde \u00A74recommence\u00A77.
+# English : remplacez la ligne ci-dessus par celle-ci / replace the line above with this one
+#motd=\u00A74\u00A7lTEAM REWIND \u00A7r\u00A78| \u00A7cOne life for all\n\u00A77One death, and everybody \u00A74starts over\u00A77.
+# Autres modeles / other presets : python3 tools/motd.py directeur|sobre|director|plain
+
+# nombre de places affiche dans la liste (0/8) ; 2 a 8 joueurs est le public vise
+max-players=8
+
+# false : la liste montre qui est connecte (survol du compteur)
+hide-online-players=false
+
+# true : le serveur repond a la liste. A false la liste le montre injoignable
+enable-status=true
+
+# L'icone n'est pas dans ce fichier : server-icon.png (64x64) a la racine du serveur.
+# The icon is not in this file: server-icon.png (64x64) at the server root.

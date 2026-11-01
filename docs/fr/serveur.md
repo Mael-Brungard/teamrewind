@@ -2,7 +2,7 @@
 
 *Pour les personnes qui installent et administrent un serveur Team Rewind.*
 
-**Sommaire** : [Prérequis](#prérequis) · [Compiler le .jar](#compiler-le-jar) · [Installer](#installer) · [Hébergeur avec panel](#hébergeur-avec-panel-pterodactyl-oragon-cloud) · [Ce que le reset supprime](#ce-que-le-reset-supprime-et-ce-quil-garde) · [Règles du monde](#règles-du-monde) · [Fichiers créés](#fichiers-créés) · [Autres mods de vie partagée](#autres-mods-de-vie-partagée) · [Mettre à jour](#mettre-à-jour)
+**Sommaire** : [Prérequis](#prérequis) · [Compiler le .jar](#compiler-le-jar) · [Installer](#installer) · [Hébergeur avec panel](#hébergeur-avec-panel-pterodactyl-oragon-cloud) · [Liste des serveurs](#apparence-dans-la-liste-des-serveurs) · [Ce que le reset supprime](#ce-que-le-reset-supprime-et-ce-quil-garde) · [Règles du monde](#règles-du-monde) · [Fichiers créés](#fichiers-créés) · [Autres mods de vie partagée](#autres-mods-de-vie-partagée) · [Mettre à jour](#mettre-à-jour)
 
 ---
 
@@ -22,7 +22,7 @@ Ce dépôt contient le **code source** ; le `.jar` s'obtient en compilant. Dans 
 
 1. Créez un dépôt GitHub (gratuit, privé si vous voulez) et envoyez-y **tout le contenu du dossier**, y compris le dossier caché `.github`.
 2. Ouvrez l'onglet **Actions** : le workflow « Build du mod » se lance tout seul (sinon *Run workflow*).
-3. Quand il est vert, ouvrez l'exécution et téléchargez l'artefact **teamrewind-jar** : un zip qui contient `teamrewind-0.6.2.jar`.
+3. Quand il est vert, ouvrez l'exécution et téléchargez l'artefact **teamrewind-jar** : un zip qui contient `teamrewind-0.6.3.jar`.
 4. Workflow rouge ? Ouvrez le journal et copiez l'erreur de compilation.
 
 ### Option B : sur votre PC
@@ -33,7 +33,7 @@ Prérequis : **JDK 17** (ForgeGradle 6 n'est garanti qu'avec Java 17 ; si vous a
 ./gradlew build            (Windows : gradlew.bat build)
 ```
 
-Le mod est dans `build/libs/teamrewind-0.6.2.jar`. Pour développer : `./gradlew genEclipseRuns` ou `genIntellijRuns`, puis ouvrez le dossier dans votre IDE.
+Le mod est dans `build/libs/teamrewind-0.6.3.jar`. Pour développer : `./gradlew genEclipseRuns` ou `genIntellijRuns`, puis ouvrez le dossier dans votre IDE.
 
 ---
 
@@ -53,6 +53,68 @@ Vous n'utilisez **pas** le script de boucle : c'est le panel qui lance le serveu
 2. Quand le mod arrête le serveur pour le reset, le panel le voit comme un arrêt inattendu et le **relance tout seul si la détection de crash est active** (réglage par défaut de Pterodactyl, mais votre hébergeur peut l'avoir coupée). Testez avec `/rewind test` puis un vote : le serveur doit se relancer seul au bout de quelques secondes.
 3. S'il reste éteint, le monde a quand même été vidé : cliquez sur **Start**. Les clients retentent la connexion pendant 4 minutes. Pour automatiser, créez dans **Schedules** une tâche toutes les minutes (`* * * * *`) avec l'action « Send power action : Start » : elle ne fait rien quand le serveur tourne.
 4. Le fichier `restart.flag` créé à la racine reste là, sans effet : il ne sert qu'au script de boucle.
+
+---
+
+## Apparence dans la liste des serveurs
+
+Ce que vos joueurs voient dans **Multijoueur** avant même de se connecter : une icône, une description sur deux lignes, le nombre de places et les joueurs en ligne. Le dossier [`server-config/`](../../server-config/) contient tout, prêt à l'emploi : l'icône, les lignes de `server.properties` et un mini-guide.
+
+| Élément | D'où il vient |
+|---|---|
+| **Icône** | le fichier `server-icon.png` à la racine du serveur, **64 × 64 pixels exactement** |
+| **Description** | la ligne `motd=` de `server.properties` : deux lignes, avec des couleurs |
+| **Places** (`0/8`) et joueurs en ligne | `max-players` et `hide-online-players` |
+| **Nom** de l'entrée | celui que **chaque joueur tape** en ajoutant le serveur : le serveur ne l'envoie pas |
+| Ping, version | automatique |
+
+### En 4 étapes
+
+1. **Arrêtez le serveur.** Il garde ses réglages en mémoire et peut les réécrire par-dessus les vôtres.
+2. Envoyez `server-icon.png` à côté de `server.properties`, à la racine (panel : onglet **Files**, bouton **Upload**). Le nom doit être exactement `server-icon.png`, en minuscules : Linux distingue les majuscules, et Windows peut cacher un `.png.png`.
+3. Ouvrez `server.properties` et **remplacez seulement ces lignes** (les commentaires `#` sont facultatifs). Ne collez pas un fichier entier : vous perdriez votre port, votre whitelist, etc.
+
+   ```
+   motd=\u00A74\u00A7lTEAM REWIND \u00A7r\u00A78| \u00A7cUne vie pour tous\n\u00A77Une mort, et tout le monde \u00A74recommence\u00A77.
+   max-players=8
+   hide-online-players=false
+   enable-status=true
+   ```
+
+4. Démarrez, puis dans Minecraft ouvrez **Multijoueur** et actualisez la liste. Vos joueurs voient :
+
+   > **TEAM REWIND** | Une vie pour tous  
+   > Une mort, et tout le monde recommence.
+
+L'icône et la description sont lues **au démarrage** : tout changement demande un redémarrage. Le reset du mod ne touche pas à ces fichiers (il ne vide que le dossier du monde) : l'apparence survit à chaque run.
+
+### Changer la description
+
+Le plus simple : sur un PC avec Python 3, `python3 tools/motd.py` fabrique la ligne `motd=` à coller.
+
+```
+python3 tools/motd.py                                            # le modèle par défaut
+python3 tools/motd.py directeur                                  # horreur, directeur, sobre (horror, director, plain en anglais)
+python3 tools/motd.py "&4&lMon serveur" "&7Ma deuxième ligne"    # vos textes
+```
+
+Écrivez les couleurs avec `&` (`&4` rouge foncé, `&c` rouge, `&7` gris, `&8` gris foncé, `&f` blanc, `&l` gras, `&r` remise à zéro ; les autres couleurs sont dans l'en-tête du script). Il convertit tout seul ce qui piège et mesure chaque ligne : elle doit tenir en **271 pixels**, soit environ 45 caractères, sinon elle est coupée.
+
+À la main, le fichier `server.properties` est lu en ISO-8859-1 : écrivez les caractères spéciaux en séquences, sinon un accent s'affiche « Ã© » :
+
+| Vous voulez | Écrivez |
+|---|---|
+| un code de couleur (`§4`) | `\u00A74` |
+| passer à la 2<sup>e</sup> ligne | `\n` |
+| é è à ç ù ê | `\u00E9` `\u00E8` `\u00E0` `\u00E7` `\u00F9` `\u00EA` |
+
+### Une autre icône
+
+Un PNG de **64 × 64 pixels**, ni 63 ni 128 : sinon la console affiche `Couldn't load server icon` et la liste montre l'icône grise par défaut. `tools/gen_server_icon.py` (Pillow) redessine celle fournie, qui reprend le portrait du Directeur.
+
+### Côté joueurs
+
+Chaque joueur choisit le nom de l'entrée en ajoutant le serveur : donnez-leur le nom et l'adresse à saisir. Si vous distribuez un modpack, ajoutez le serveur une fois dans le jeu et joignez au pack le `servers.dat` obtenu (dossier du jeu) ; selon le launcher, il peut remplacer la liste d'un joueur qui en a déjà une.
 
 ---
 

@@ -27,6 +27,15 @@ public final class Config {
     public static final ForgeConfigSpec.BooleanValue DIRECTOR_POPUP;
     public static final ForgeConfigSpec.BooleanValue DIRECTOR_CHAT;
     public static final ForgeConfigSpec.DoubleValue DIRECTOR_VOLUME;
+    public static final ForgeConfigSpec.BooleanValue TITLE_ENABLED;
+    public static final ForgeConfigSpec.ConfigValue<String> TITLE_PACK_NAME;
+    public static final ForgeConfigSpec.ConfigValue<String> TITLE_PACK_VERSION;
+    public static final ForgeConfigSpec.ConfigValue<String> TITLE_TAGLINE;
+    public static final ForgeConfigSpec.ConfigValue<String> TITLE_SERVER_NAME;
+    public static final ForgeConfigSpec.ConfigValue<String> TITLE_SERVER_ADDRESS;
+    public static final ForgeConfigSpec.BooleanValue TITLE_HIDE_REALMS;
+    public static final ForgeConfigSpec.BooleanValue TITLE_DIRECTOR_LINES;
+    public static final ForgeConfigSpec.BooleanValue TITLE_AMBIENCE;
 
     // ---- Serveur (config/teamrewind-common.toml) ----
     public static final ForgeConfigSpec.BooleanValue SHARED_HEALTH;
@@ -305,6 +314,41 @@ public final class Config {
         DIRECTOR_VOLUME = client
                 .comment("Volume de sa voix (borborygmes, rire, apparition). 0 = muet.")
                 .defineInRange("voiceVolume", 0.9, 0.0, 1.5);
+        client.pop();
+
+        client.push("title");
+        TITLE_ENABLED = client
+                .comment("Remplace l'ecran d'accueil de Minecraft par celui de Team Rewind (la salle d'observation du Directeur).",
+                        "false = l'ecran d'origine. Si un autre mod ou le modpack a deja remplace l'ecran d'accueil, le sien est conserve.")
+                .define("enabled", true);
+        TITLE_PACK_NAME = client
+                .comment("Nom du modpack, ecrit en petit sous le logo (par exemple \"Mon Modpack\"). Vide = rien.")
+                .define("packName", "");
+        TITLE_PACK_VERSION = client
+                .comment("Version du modpack, ecrite apres son nom (par exemple \"1.2.0\"). Vide = rien.")
+                .define("packVersion", "");
+        TITLE_TAGLINE = client
+                .comment("Phrase sous le logo. Vide = la phrase du mod (\"Une vie. Pour tous.\", suit l'option language).")
+                .define("tagline", "");
+        TITLE_SERVER_ADDRESS = client
+                .comment("Adresse du serveur du modpack (par exemple \"jeu.exemple.fr\" ou \"jeu.exemple.fr:25566\").",
+                        "Si elle est renseignee, un bouton \"Rejoindre\" apparait tout en haut du menu et se connecte directement.",
+                        "Vide = pas de bouton. Ideal a mettre dans la config livree avec le modpack.")
+                .define("serverAddress", "");
+        TITLE_SERVER_NAME = client
+                .comment("Nom du serveur affiche sur le bouton \"Rejoindre\". Vide = l'adresse.")
+                .define("serverName", "");
+        TITLE_HIDE_REALMS = client
+                .comment("Cache le bouton Minecraft Realms du menu.")
+                .define("hideRealms", true);
+        TITLE_DIRECTOR_LINES = client
+                .comment("Le Directeur parle sur l'ecran d'accueil (bienvenue, remarques quand on s'attarde sur un bouton).",
+                        "false = il se contente de regarder.")
+                .define("directorLines", true);
+        TITLE_AMBIENCE = client
+                .comment("Remplace la musique du menu de Minecraft par la nappe angoissante du mod (son volume : audio.ambienceVolume).",
+                        "false = la musique d'origine. Avec ambienceVolume a 0, la musique d'origine reste de toute facon.")
+                .define("ambience", true);
         client.pop();
 
         CLIENT_SPEC = client.build();

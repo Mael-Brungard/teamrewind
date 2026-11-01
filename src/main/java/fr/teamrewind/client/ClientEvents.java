@@ -4,14 +4,18 @@ import fr.teamrewind.Config;
 import fr.teamrewind.RewindPhase;
 import fr.teamrewind.TeamRewind;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientChatReceivedEvent;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.client.event.RenderGuiOverlayEvent;
 import net.minecraftforge.client.event.RenderLivingEvent;
+import net.minecraftforge.client.event.ScreenEvent;
 import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -47,6 +51,22 @@ public final class ClientEvents {
             if (mc.screen == null) mc.setScreen(new ReplayScreen());
             ReplayPlayer.tick();
         }
+    }
+
+    /**
+     * L'ecran d'accueil de Minecraft devient celui de Team Rewind. Priorite basse : si un autre mod (ou le modpack) a deja
+     * remplace l'ecran d'accueil par le sien, on le laisse tranquille (on ne remplace que le TitleScreen d'origine).
+     */
+    @SubscribeEvent(priority = EventPriority.LOW)
+    public static void onScreenOpening(ScreenEvent.Opening e) {
+        Screen next = e.getNewScreen();
+        if (next == null || next.getClass() != TitleScreen.class) return;
+        try {
+            if (!Config.TITLE_ENABLED.get()) return;
+        } catch (RuntimeException ex) {
+            return; // la config client n'est pas encore chargee : l'ecran d'origine
+        }
+        e.setNewScreen(new HorrorTitleScreen());
     }
 
     /** Les messages du mod envoyes par le serveur (commandes, annonces) arrivent dans la langue choisie pour le mod. */

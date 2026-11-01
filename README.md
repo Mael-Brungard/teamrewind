@@ -21,6 +21,7 @@ Conçu pour les modpacks d'horreur et les serveurs entre amis (2 à 8 joueurs), 
 | 🔦 **Quatre filtres utiles** | **Net**, **Nuit** (vraie vision nocturne), **Menaces** (les monstres brillent à travers les murs + compteur), **Blessures** (chaque coup reçu repéré sur la timeline, clic pour y sauter). |
 | 🕯️ **Vote par bougies** | Tout le monde allume sa bougie : le monde est **entièrement effacé** (blocs, structures, Nether, End, inventaires, progrès) et un monde neuf démarre quand tout le monde est revenu. |
 | 🧑‍⚕️ **Le Directeur** | Un docteur fou pixel-art dans un vieux moniteur : petite bulle discrète en haut à droite : `/rewind story` lui fait raconter le concept du mod (2 min), il annonce chaque acte de la quête, signale les nouveautés et se moque de vos erreurs. Rare, jamais aimable. |
+| 🖥️ **Écran d'accueil** | Le menu principal devient la salle d'observation du Directeur : il sort de l'ombre, ses yeux suivent la souris, le logo saigne. **Nom du modpack et bouton « Rejoindre » configurables**, compatible avec les boutons des autres mods. |
 | 😱 **Horreur** | Direction artistique VHS/cimetière, sang à l'écran, battements de cœur quand la vie est basse (qui **s'estompent après quelques secondes** pour vous laisser jouer), frayeurs aléatoires **sans aucun dégât**, 40 sons synthétisés, cinématique de mort. |
 | ♿ **Accessible** | Option « moins de flashs » (coupe flashs, tremblements, jumpscares), volumes réglables, textes en français et anglais, tout se règle sans toucher au code. |
 
@@ -32,7 +33,7 @@ Conçu pour les modpacks d'horreur et les serveurs entre amis (2 à 8 joueurs), 
 
 > Le mod doit être installé **sur le serveur ET chez chaque joueur, dans la même version.**
 
-1. **Récupérez le `.jar`** (`teamrewind-0.6.2.jar`) : compilez-le (gratuitement, sans rien installer, via GitHub : voir [Compiler](docs/fr/serveur.md#compiler-le-jar)) ou récupérez celui d'une version publiée.
+1. **Récupérez le `.jar`** (`teamrewind-0.6.3.jar`) : compilez-le (gratuitement, sans rien installer, via GitHub : voir [Compiler](docs/fr/serveur.md#compiler-le-jar)) ou récupérez celui d'une version publiée.
 2. **Copiez-le dans le dossier `mods/`** du serveur et de chaque joueur (Forge 1.20.1, version 47.x ; testé avec 47.4.8, Java 17).
 3. **Lancez.** Les valeurs par défaut sont prévues pour jouer immédiatement. Dans `server.properties`, laissez `level-seed=` **vide** pour obtenir un monde différent à chaque run.
 
@@ -62,7 +63,7 @@ Commandes : `/rewind vote`, `/rewind quest`, `/rewind story`, `/rewind director 
 | Pour qui | Document |
 |---|---|
 | **Joueurs** | [Guide du joueur](docs/fr/joueur.md) : vie partagée, quête, notes, replay, filtres, Directeur |
-| **Admins de serveur** | [Guide serveur](docs/fr/serveur.md) : installation, reset du monde, Pterodactyl, compilation, fichiers créés |
+| **Admins de serveur** | [Guide serveur](docs/fr/serveur.md) : installation, reset du monde, Pterodactyl, compilation, fichiers créés, **icône et description dans la liste des serveurs** |
 | **Tout régler** | [Configuration & commandes](docs/fr/configuration.md) : chaque option, sa valeur par défaut, son effet |
 | **En cas de souci** | [FAQ & dépannage](docs/fr/faq.md) |
 | **Historique** | [CHANGELOG](CHANGELOG.md) |

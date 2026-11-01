@@ -111,6 +111,15 @@ Depuis la 0.6.1, il n'utilise plus l'effet de potion (que les packs de shaders i
 ### Les frayeurs me gênent
 `[horror] enableScares = false`, ou `scareIntensity = 1`. Côté client, `reduceFlashing = true` supprime flashs, tremblements et jumpscares. Aucune frayeur ne fait de dégâts.
 
+### Je veux l'écran d'accueil normal de Minecraft
+Dans `teamrewind-client.toml` : `[title] enabled = false`. Si un autre mod ou le modpack remplace déjà l'écran d'accueil, c'est le sien qui s'affiche : Team Rewind ne remplace que l'écran de Minecraft d'origine.
+
+### Comment mettre le nom du modpack et un bouton « Rejoindre » ?
+Dans la config client livrée avec le modpack : `[title] packName = "Mon Modpack"`, `packVersion = "1.0"`, `serverAddress = "jeu.exemple.fr"` et `serverName = "Mon Serveur"`. Le bouton se connecte directement, sans passer par la liste Multijoueur.
+
+### La musique du menu a disparu
+C'est voulu : la nappe angoissante la remplace. `[title] ambience = false` rend la musique d'origine ; avec `[audio] ambienceVolume = 0`, rien n'est remplacé.
+
 ### La difficulté revient toujours à Difficile
 C'est voulu (`[world] difficulty = "hard"` avec `lockDifficulty = true`). Mettez `lockDifficulty = false`, ou `difficulty = ""` pour ne rien imposer.
 
@@ -147,6 +156,7 @@ Le projet est compilé par le workflow GitHub fourni. Il a été écrit sans acc
 - `client/HorrorFx.java` : `ViewportEvent.ComputeCameraAngles`.
 - `client/DirectorPopup.java` : `GuiGraphics#enableScissor`, `StringSplitter#splitLines`, `ChatComponent#addMessage`, `Component#keybind`.
 - `client/Tr.java`, `client/ClientSetup.java`, `client/ClientEvents.java` : `ResourceManager#getResourceStack(ResourceLocation)`, `MutableComponent.create`, `TranslatableContents#getKey / #getArgs`, `RegisterClientReloadListenersEvent`, `ClientChatReceivedEvent#setMessage`.
+- `client/HorrorTitleScreen.java`, `client/ClientEvents.java` : `ScreenEvent.Opening#setNewScreen`, sous-classe de `TitleScreen` (constructeur `TitleScreen(boolean)`), constructeur protégé de `Button` et `Button.DEFAULT_NARRATION`, `AbstractWidget#setX / #setY / #playDownSound`, champs `width` / `height` des composants, `ConnectScreen.startConnecting(Screen, Minecraft, ServerAddress, ServerData, boolean)`, `ServerData(String, String, boolean)`, `MusicManager#stopPlaying`.
 - `server/QuestTracker.java` : `ServerAdvancementManager#getAdvancement(ResourceLocation)`, `PlayerAdvancements#getOrStartProgress`, `LivingDeathEvent` sur `EnderDragon`.
 - `server/WorldRules.java` : exécution de `/difficulty` et `/gamerule` par le dispatcher, `Level#getDifficulty`.
 - `server/DirectorBrain.java` : `Level#getEntitiesOfClass`, `GameRules.RULE_NATURAL_REGENERATION`.

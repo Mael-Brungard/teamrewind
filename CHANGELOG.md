@@ -2,12 +2,23 @@
 
 🇫🇷 Français · [🇬🇧 English](CHANGELOG.en.md)
 
+## 0.6.3 · « La salle d'observation »
+
+**Un écran d'accueil d'horreur, et de quoi y mettre le nom du modpack.**
+
+- **Nouvel écran d'accueil** : le menu principal de Minecraft devient la salle d'observation du Directeur. Fond noir qui respire, portrait du Directeur qui sort de l'ombre (ses yeux suivent la souris), logo « TEAM REWIND » qui saigne et rembobine, horodatage de cassette, boutons rangés en lignes de menu à gauche, lumière qui vacille et qui saute de temps en temps, nappe angoissante à la place de la musique du menu. Dessiné sans texture supplémentaire.
+- **Le Directeur parle sur l'accueil** : bienvenue (un autre texte en pleine nuit), remarques occasionnelles, et un commentaire quand on s'attarde sur un bouton. Même ton que le reste.
+- **Pensé pour les modpacks** : section `[title]` du fichier client avec le nom et la version du modpack sous le logo, une phrase d'accroche, et un bouton **Rejoindre** vers le serveur du pack (`serverAddress`). Les boutons ajoutés par d'autres mods restent utilisables ; si un autre mod remplace déjà l'écran d'accueil, c'est le sien qui reste. `enabled = false` rend l'écran d'origine.
+- Accessibilité : `reduceFlashing` coupe les clignotements, glitchs et frayeurs de l'accueil ; `jumpscares = false` coupe la frayeur.
+- Réseau inchangé (protocole 6) : le serveur n'est pas concerné.
+
 ## 0.6.2 · « L'ordure du Directeur »
 
 - **Le Directeur est devenu trash** : toutes ses répliques (français et anglais) sont réécrites sans filtre, avec insultes, jurons et violence de film d'horreur. **Langage grossier** : `enableDirector = false` le coupe, un resource pack peut réécrire ses phrases.
 - **Une histoire qui suit la quête** : à chaque acte franchi, une étape du récit (le fer et l'expérience qui commence, le Nether « mon jardin », la forteresse et ses anciens cobayes, la cave du Dragon, l'End sans retour, la mort de sa pièce maîtresse), puis l'annonce de l'acte suivant. Une seule réplique par acte. Si l'équipe a été trop lente (plus de 1,7 fois le temps conseillé), une variante encore plus ordurière.
 - La visite guidée `/rewind story`, les astuces, les piques et les commandes `/rewind director …` passent au même ton.
 - Documentation : comment **repartir de zéro avec les réglages par défaut** (fichiers à supprimer) dans la FAQ.
+- **Liste des serveurs** : dossier `server-config/` (icône `server-icon.png` 64 × 64 avec le portrait du Directeur, lignes de `server.properties` pour la description, les places et les joueurs en ligne), outil `tools/motd.py` pour écrire sa description sans se battre avec les `\u00A7`, et section dans le [guide serveur](docs/fr/serveur.md#apparence-dans-la-liste-des-serveurs). Aucun changement dans le `.jar`.
 - Protocole inchangé (6).
 
 ## 0.6.1 · « Plus discret »

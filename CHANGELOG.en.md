@@ -2,12 +2,23 @@
 
 [🇫🇷 Français](CHANGELOG.md) · 🇬🇧 English
 
+## 0.6.3 · "The observation room"
+
+**A horror title screen, and a place to put the modpack's name.**
+
+- **New title screen**: Minecraft's main menu becomes the Director's observation room. A black background that breathes, the Director's portrait emerging from the shadows (his eyes follow the mouse), a "TEAM REWIND" logo that bleeds and rewinds, a tape timestamp, the buttons lined up as menu rows on the left, a light that flickers and now and then cuts out, and the dread drone in place of the menu music. Drawn without any extra texture.
+- **The Director talks on the title screen**: a greeting (different in the middle of the night), occasional remarks, and a comment when you linger on a button. Same tone as the rest.
+- **Made for modpacks**: a `[title]` section in the client file with the modpack's name and version under the logo, a tagline, and a **Join** button to the pack's server (`serverAddress`). Buttons added by other mods stay usable; if another mod already replaces the title screen, theirs stays. `enabled = false` brings the original screen back.
+- Accessibility: `reduceFlashing` turns off the title screen's flicker, glitches and scares; `jumpscares = false` turns off the scare.
+- Network unchanged (protocol 6): the server is not concerned.
+
 ## 0.6.2 · "The Director's a bastard"
 
 - **The Director went trash**: all his lines (French and English) are rewritten with no filter: insults, swearing and horror-movie violence. **Coarse language**: `enableDirector = false` turns him off, a resource pack can rewrite his lines.
 - **A story that follows the quest**: at each act cleared, a step of the tale (the iron and the experiment beginning, the Nether "my backyard", the fortress and his old test subjects, the Dragon's basement, the End with no way back, the death of his masterpiece), then the announcement of the next act. One line per act. If the team was too slow (more than 1.7 times the recommended time), an even fouler variant.
 - The `/rewind story` guided tour, the tips, the roasts and the `/rewind director …` commands switch to the same tone.
 - Documentation: how to **start over from zero with default settings** (which files to delete) in the FAQ.
+- **Server list**: `server-config/` folder (64 × 64 `server-icon.png` with the Director's portrait, `server.properties` lines for the description, the slots and the online players), a `tools/motd.py` helper to write your description without fighting the `\u00A7`, and a section in the [server guide](docs/en/server.md#look-in-the-server-list). No change in the `.jar`.
 - Protocol unchanged (6).
 
 ## 0.6.1 · "Lower profile"

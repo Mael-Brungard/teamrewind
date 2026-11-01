@@ -21,6 +21,7 @@ Built for horror modpacks and servers of friends (2 to 8 players), but usable an
 | 🔦 **Four useful filters** | **Clear**, **Night** (true night vision), **Threats** (monsters glow through walls + a counter), **Wounds** (every hit taken marked on the timeline, click to jump to it). |
 | 🕯️ **Candle vote** | Everyone lights their candle: the world is **entirely wiped** (blocks, structures, Nether, End, inventories, advancements) and a new one starts when everybody is back. |
 | 🧑‍⚕️ **The Director** | A pixel-art mad doctor in an old monitor: a discreet little bubble at the top right: `/rewind story` makes him tell the mod's concept (2 min), he announces every quest act, points out what's new and mocks your mistakes. Rare, never kind. |
+| 🖥️ **Title screen** | The main menu becomes the Director's observation room: he emerges from the shadows, his eyes follow the mouse, the logo bleeds. **Configurable modpack name and "Join" button**, compatible with other mods' buttons. |
 | 😱 **Horror** | VHS/graveyard art direction, blood on screen, a heartbeat when health is low (which **fades after a few seconds** so you can play), random scares **that never deal damage**, 40 synthesized sounds, death cinematic. |
 | ♿ **Accessible** | "Reduce flashing" option (no flashes, shake or jumpscares), adjustable volumes, French and English text, everything configurable without touching code. |
 
@@ -32,7 +33,7 @@ Built for horror modpacks and servers of friends (2 to 8 players), but usable an
 
 > The mod must be installed **on the server AND on every player's game, in the same version.**
 
-1. **Get the `.jar`** (`teamrewind-0.6.2.jar`): build it (free, nothing to install, through GitHub: see [Building](docs/en/server.md#building-the-jar)) or grab a published one.
+1. **Get the `.jar`** (`teamrewind-0.6.3.jar`): build it (free, nothing to install, through GitHub: see [Building](docs/en/server.md#building-the-jar)) or grab a published one.
 2. **Put it in the `mods/` folder** of the server and of every player (Forge 1.20.1, version 47.x; tested with 47.4.8, Java 17).
 3. **Launch.** The defaults are ready to play. In `server.properties`, leave `level-seed=` **empty** to get a different world every run.
 
@@ -62,7 +63,7 @@ Commands: `/rewind vote`, `/rewind quest`, `/rewind story`, `/rewind director sk
 | For | Document |
 |---|---|
 | **Players** | [Player guide](docs/en/player.md): shared health, quest, grades, replay, filters, the Director |
-| **Server admins** | [Server guide](docs/en/server.md): install, world reset, Pterodactyl, building, created files |
+| **Server admins** | [Server guide](docs/en/server.md): install, world reset, Pterodactyl, building, created files, **icon and description in the server list** |
 | **Tuning everything** | [Configuration & commands](docs/en/configuration.md): every option, default and effect |
 | **Troubleshooting** | [FAQ](docs/en/faq.md) |
 | **History** | [CHANGELOG](CHANGELOG.en.md) |

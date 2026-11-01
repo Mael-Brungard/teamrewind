@@ -2,7 +2,7 @@
 
 *Everything you need to play with Team Rewind. About ten minutes of reading, or type `/rewind story` in-game: the Director explains it in two minutes, with contempt on top.*
 
-**Contents**: [The idea](#the-idea) · [Shared health](#shared-health) · [The Dragon quest](#the-dragon-quest) · [Grades and awards](#grades-and-awards) · [Death and the replay](#death-and-the-replay) · [Filters](#replay-filters) · [The vote and the new world](#the-vote-and-the-new-world) · [Statistics](#statistics-h-key) · [The Director](#the-director) · [Scares](#scares) · [Accessibility](#accessibility) · [Known limits](#known-limits)
+**Contents**: [The idea](#the-idea) · [Shared health](#shared-health) · [The Dragon quest](#the-dragon-quest) · [Grades and awards](#grades-and-awards) · [Death and the replay](#death-and-the-replay) · [Filters](#replay-filters) · [The vote and the new world](#the-vote-and-the-new-world) · [Statistics](#statistics-h-key) · [The Director](#the-director) · [The title screen](#the-title-screen) · [Scares](#scares) · [Accessibility](#accessibility) · [Known limits](#known-limits)
 
 ---
 
@@ -182,6 +182,20 @@ On top of that, at each **quest act cleared**, a step of his story followed by t
 **3. A mistake.** To mock it: low or critical health, big hit (lines specific to falls, explosions, fire, arrows, drowning, monsters), **friendly fire**, a team that **stalls**, a laggard holding up the vote, and the **end-of-run** critique (grade, length, record, how far you got in the quest). By default: at least 4 minutes between two roasts for the whole team, at most 5 roasts per run, and an adjustable probability.
 
 Annoyed? `/rewind director skip` turns off his tips for you; `/rewind director again` brings them back. On the client, `popup = false` keeps only the chat; `voiceVolume = 0` mutes his voice. His lines exist in French and English and can be changed with a resource pack (see [configuration](configuration.md#customizing-the-director)).
+
+---
+
+## The title screen
+
+Minecraft's main menu is replaced by **the Director's observation room**: a black background that breathes, the mad doctor emerging from the shadows on the right, the **TEAM REWIND** logo that bleeds and now and then "rewinds" (◀◀), and a tape-style timestamp ticking at the top left.
+
+- **The buttons** (Singleplayer, Multiplayer, Mods, Options, Quit) are lined up on the left. They do exactly what Minecraft's do; buttons added by other mods join the same column. The Realms button is hidden (`hideRealms` option).
+- **The Director watches you**: his eyes follow the mouse, and when you leave it alone they wander. He greets you the first time it opens (differently in the middle of the night), drops a remark now and then, and comments on a button if you linger on it.
+- **The light flickers**, and about every minute or two it cuts out for a second: when it comes back, he is closer. Turned off by `reduceFlashing` or by `jumpscares = false`.
+- **Sound**: the dread drone replaces the soft menu music (`[title] ambience`, volume `ambienceVolume`).
+- **Server button**: if `serverAddress` is set in the modpack's config, a **"Join …"** line appears at the very top of the menu and connects directly.
+
+Everything is set in the `[title]` section of the client file ([configuration](configuration.md)), and `enabled = false` brings the original screen back. If another mod (or your modpack) already replaces the title screen, theirs is shown: Team Rewind only replaces Minecraft's original screen.
 
 ---
 

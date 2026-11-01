@@ -2,7 +2,7 @@
 
 *For people who install and run a Team Rewind server.*
 
-**Contents**: [Requirements](#requirements) · [Building the .jar](#building-the-jar) · [Installing](#installing) · [Panel hosts](#panel-hosts-pterodactyl-oragon-cloud) · [What the reset deletes](#what-the-reset-deletes-and-what-it-keeps) · [World rules](#world-rules) · [Created files](#created-files) · [Other shared-health mods](#other-shared-health-mods) · [Updating](#updating)
+**Contents**: [Requirements](#requirements) · [Building the .jar](#building-the-jar) · [Installing](#installing) · [Panel hosts](#panel-hosts-pterodactyl-oragon-cloud) · [Server list look](#look-in-the-server-list) · [What the reset deletes](#what-the-reset-deletes-and-what-it-keeps) · [World rules](#world-rules) · [Created files](#created-files) · [Other shared-health mods](#other-shared-health-mods) · [Updating](#updating)
 
 ---
 
@@ -22,7 +22,7 @@ This repository contains the **source code**; the `.jar` is obtained by building
 
 1. Create a GitHub repository (free, private if you want) and upload **the whole folder**, including the hidden `.github` folder.
 2. Open the **Actions** tab: the "Build du mod" workflow starts by itself (otherwise *Run workflow*).
-3. When it is green, open the run and download the **teamrewind-jar** artifact: a zip containing `teamrewind-0.6.2.jar`.
+3. When it is green, open the run and download the **teamrewind-jar** artifact: a zip containing `teamrewind-0.6.3.jar`.
 4. Red workflow? Open the log and copy the compile error.
 
 ### Option B: on your PC
@@ -33,7 +33,7 @@ Requirement: **JDK 17** (ForgeGradle 6 is only guaranteed with Java 17; if you h
 ./gradlew build            (Windows: gradlew.bat build)
 ```
 
-The mod is in `build/libs/teamrewind-0.6.2.jar`. To develop: `./gradlew genEclipseRuns` or `genIntellijRuns`, then open the folder in your IDE.
+The mod is in `build/libs/teamrewind-0.6.3.jar`. To develop: `./gradlew genEclipseRuns` or `genIntellijRuns`, then open the folder in your IDE.
 
 ---
 
@@ -53,6 +53,68 @@ You do **not** use the loop script: the panel starts the server.
 2. When the mod stops the server for the reset, the panel sees an unexpected stop and **restarts it by itself if crash detection is on** (Pterodactyl's default, but your host may have disabled it). Test with `/rewind test` then a vote: the server should restart by itself after a few seconds.
 3. If it stays off, the world was wiped anyway: click **Start**. Clients retry the connection for 4 minutes. To automate, create in **Schedules** a task every minute (`* * * * *`) with the action "Send power action: Start": it does nothing while the server is running.
 4. The `restart.flag` file created at the root stays there, harmless: it is only used by the loop script.
+
+---
+
+## Look in the server list
+
+What your players see in **Multiplayer** before even connecting: an icon, a two-line description, the player slots and who is online. The [`server-config/`](../../server-config/) folder has everything ready to use: the icon, the `server.properties` lines and a mini guide.
+
+| Element | Where it comes from |
+|---|---|
+| **Icon** | the `server-icon.png` file at the server root, **exactly 64 × 64 pixels** |
+| **Description** | the `motd=` line of `server.properties`: two lines, colours allowed |
+| **Slots** (`0/8`) and online players | `max-players` and `hide-online-players` |
+| **Name** of the entry | the one **each player types** when adding the server: the server does not send it |
+| Ping, version | automatic |
+
+### In 4 steps
+
+1. **Stop the server.** It keeps its settings in memory and may write them back over yours.
+2. Upload `server-icon.png` next to `server.properties`, at the root (panel: **Files** tab, **Upload** button). The name must be exactly `server-icon.png`, lowercase: Linux is case-sensitive, and Windows may hide a `.png.png`.
+3. Open `server.properties` and **replace only these lines** (the `#` comments are optional). Do not paste a whole file: you would lose your port, your whitelist, etc.
+
+   ```
+   motd=\u00A74\u00A7lTEAM REWIND \u00A7r\u00A78| \u00A7cOne life for all\n\u00A77One death, and everybody \u00A74starts over\u00A77.
+   max-players=8
+   hide-online-players=false
+   enable-status=true
+   ```
+
+4. Start, then in Minecraft open **Multiplayer** and refresh the list. Your players see:
+
+   > **TEAM REWIND** | One life for all  
+   > One death, and everybody starts over.
+
+The icon and the description are read **at startup**: any change needs a restart. The mod's reset does not touch these files (it only empties the world folder): the look survives every run.
+
+### Changing the description
+
+Easiest: on a PC with Python 3, `python3 tools/motd.py` builds the `motd=` line to paste.
+
+```
+python3 tools/motd.py horror                                     # the English default
+python3 tools/motd.py director                                   # horror, director, plain (horreur, directeur, sobre in French)
+python3 tools/motd.py "&4&lMy server" "&7My second line"         # your own text
+```
+
+Write colours with `&` (`&4` dark red, `&c` red, `&7` grey, `&8` dark grey, `&f` white, `&l` bold, `&r` reset; the other colours are listed in the script header). It converts everything that trips people up and measures each line: it must fit in **271 pixels**, about 45 characters, or it gets cut.
+
+By hand, `server.properties` is read as ISO-8859-1: write special characters as escape sequences, or an accent shows up as "Ã©":
+
+| You want | Write |
+|---|---|
+| a colour code (`§4`) | `\u00A74` |
+| go to the 2nd line | `\n` |
+| é è à ç ù ê | `\u00E9` `\u00E8` `\u00E0` `\u00E7` `\u00F9` `\u00EA` |
+
+### A different icon
+
+A PNG of **64 × 64 pixels**, not 63 and not 128: otherwise the console prints `Couldn't load server icon` and the list shows the default grey icon. `tools/gen_server_icon.py` (Pillow) redraws the supplied one, which reuses the Director's portrait.
+
+### On the players' side
+
+Each player picks the entry's name when adding the server: give them the name and address to type. If you ship a modpack, add the server once in the game and include the resulting `servers.dat` (game folder) in the pack; depending on the launcher it may replace the list of a player who already has one.
 
 ---
 
