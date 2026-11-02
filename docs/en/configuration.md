@@ -29,6 +29,36 @@ Edit them with the server stopped (or restart to reload). Missing options are ad
 |---|---|---|
 | `waitForPlayers` | `true` | The new world stays frozen until all players are back, then everyone starts at the same time. |
 | `waitTimeoutSeconds` | `90` (10–600) | Starts anyway after this delay if someone is missing. |
+| `startCountdownSeconds` | `3` (0–10) | Once everyone is back, a **countdown** (title, bar and sound) comes before the start. `0` = immediate start. |
+| `waitRadius` | `24` (8–128) | While waiting, players (spectators) cannot get farther than this many blocks from the starting point (6 blocks during the countdown). |
+| `spawnProtectionSeconds` | `6` (0–60) | After the start, **fall and suffocation** damage is ignored for this long (other damage is normal). |
+
+At the start, every player is placed on a **safe spot** near the world spawn (solid floor, no water, lava or fire, room for the head), spread around a circle so nobody is stacked.
+
+### `[phone]`: CrazyPhone
+
+No effect if the CrazyPhone mod is not installed.
+
+| Option | Default | Effect |
+|---|---|---|
+| `enabled` | `true` | CrazyPhone integration. |
+| `required` | `true` | Every player **always** has a phone: given on arrival, handed back (same number) if lost or thrown away. At most 4 returns per run. |
+| `keepAcrossResets` | `true` | On a world reset, CrazyPhone's data (numbers, contacts, groups, conversations, photos) is **kept** and restored into the new world. |
+
+### `[rewards]`: the Director's handouts
+
+| Option | Default | Effect |
+|---|---|---|
+| `enabled` | `true` | At each quest act and each completed experiment, **every living player** gets a small reward (apples, gold, potions, golden apples). |
+| `amountPercent` | `100` (0–300) | Quantities as a percentage (`50` = half, `0` = no rewards). At least 1 of each item as long as it is not 0. |
+
+### `[experiments]`: the Director's experiments (side quests)
+
+| Option | Default | Effect |
+|---|---|---|
+| `enabled` | `true` | The Director offers eight side experiments, one at a time, for a reward. |
+| `firstDelayMinutes` | `4` (0–120) | Minutes of play before the first one. |
+| `gapMinutes` | `3` (0–120) | Minutes of rest between the end of an experiment and the announcement of the next. |
 
 ### `[health]`: shared health
 
@@ -150,6 +180,8 @@ For a modpack: put `packName`, `packVersion` and `serverAddress` in the `config/
 | `/rewind abort` | op (level 2) | Cancels replay / vote / wait and gives the game back to the players. |
 | `/rewind quest complete <1-9>` | op (level 2) | Manually validates a quest act (test, or an undetected act), credited to the operator who types the command. Validating act IX ends the run as a victory. |
 | `/rewind story all` | op (level 2) | Starts the guided tour for the whole team. |
+| `/rewind scare [players] [type]` | op (level 2) | **Sends a scare** to the targeted players (no target: to yourself, as a test). Types: `screamer` (default: shock image, scream behind you and a shake), `steps`, `knock`, `drag`, `musicbox`, `scream`, `whisper`, `chat`, `flicker`, `eyes`, `static`, `darkness`, `shake`, `random` (a small one at random). No damage. Examples: `/rewind scare` (you), `/rewind scare Steve` (a screamer for Steve), `/rewind scare @a eyes` (everyone). |
+| `/rewind experiment` | op (level 2) | Shows the Director's current experiment and the ones to come. `/rewind experiment complete` validates it by hand (reward included), `/rewind experiment skip` skips it. |
 | `/rewind director test [0-7]` | op (level 2) | Plays a tip right now (0 welcome, 2 healing, 5 replay, 6 vote, 7 rebirth) without touching progress or, with any other number or none, a random roast. |
 | `/rewind resetstats` | op (level 3) | Erases the whole run history (useful after your tests). |
 | `/rewind resetall confirm` | op (level 3) | **Complete reset**: erases every past run, restarts the current run at number 1 (fresh stats, quest and health bar), erases the Director's progress and restarts the guided tour for everyone. Irreversible; the world and inventories are untouched. Without `confirm` the command only prints a warning. |

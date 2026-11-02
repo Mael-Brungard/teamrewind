@@ -2,7 +2,7 @@
 
 *Everything you need to play with Team Rewind. About ten minutes of reading, or type `/rewind story` in-game: the Director explains it in two minutes, with contempt on top.*
 
-**Contents**: [The idea](#the-idea) · [Shared health](#shared-health) · [The Dragon quest](#the-dragon-quest) · [Grades and awards](#grades-and-awards) · [Death and the replay](#death-and-the-replay) · [Filters](#replay-filters) · [The vote and the new world](#the-vote-and-the-new-world) · [Statistics](#statistics-h-key) · [The Director](#the-director) · [The title screen](#the-title-screen) · [Scares](#scares) · [Accessibility](#accessibility) · [Known limits](#known-limits)
+**Contents**: [The idea](#the-idea) · [Shared health](#shared-health) · [The Dragon quest](#the-dragon-quest) · [Handouts](#the-directors-handouts) · [Experiments](#the-directors-experiments) · [The phone](#the-phone) · [Grades and awards](#grades-and-awards) · [Death and the replay](#death-and-the-replay) · [Filters](#replay-filters) · [The vote and the new world](#the-vote-and-the-new-world) · [Statistics](#statistics-h-key) · [The Director](#the-director) · [The title screen](#the-title-screen) · [Scares](#scares) · [Accessibility](#accessibility) · [Known limits](#known-limits)
 
 ---
 
@@ -58,6 +58,51 @@ This is the **thread of the run**. Nine acts, in this suggested order, but the t
 - **Victory**: when the Dragon dies, after a few seconds (to watch it fall and collect the experience), the run ends as a **victory**: golden cinematic, replay of the final moments, final grade, then the vote for a new world. You can also let the team keep playing (`endRunOnVictory = false`).
 
 > **The Director is not a kind guide.** He tells you what to do, not that he's pleased.
+
+---
+
+## The Director's handouts
+
+At each **quest act**, the Director throws a little something at **every living player** ("charity"). It helps you hold on, it doesn't play for you: there is no natural regeneration, and nothing to replace it either.
+
+| Act | Reward |
+|---|---|
+| **I** · Iron Age | 3 apples |
+| **II** · Diamonds | 5 gold ingots |
+| **III** · The Nether | fire resistance potion |
+| **IV** · Nether Fortress | 3 apples, 2 gold ingots |
+| **V** · Blaze Rod | healing potion |
+| **VI** · Eye of Ender | 1 golden apple |
+| **VII** · The Stronghold | healing II potion, 3 apples |
+| **VIII** · The End | 1 golden apple, slow falling potion |
+| **IX** · The Ender Dragon | nothing: the run is over |
+
+*If your inventory is full the item drops at your feet. Quantities are set with `amountPercent` (`[rewards]` section).*
+
+## The Director's experiments
+
+Besides the quest, the Director hands you **experiments**: small side missions, **one at a time**, announced in the chat (with a sound and a line from him). The first comes after 4 minutes of play, then there are 3 minutes of rest between two. When any player completes it, **the whole team** is rewarded. There is no time limit: an experiment stays open until it is done. A discreet reminder shows up above the hotbar from time to time.
+
+Progress you **already had** before the run does not count. Within a run the simplest experiments come first; the order changes every run.
+
+| Experiment | To do | Reward |
+|---|---|---|
+| **Dreamless Sleep** | Sleep in a bed | 2 apples |
+| **Reproduction** | Make a baby animal | 3 gold ingots |
+| **Trade with the Livestock** | Trade with a villager | 2 apples, 2 gold ingots |
+| **Amateur Chemistry** | Brew a potion | healing potion |
+| **Hostile Specimens** | Kill 10 monsters | 1 golden apple |
+| **Reflex Test** | Deflect an arrow with a shield | healing potion |
+| **Conditioning** | Enchant an item | 1 golden apple, 2 gold ingots |
+| **The Zombie Doctor** | Cure a zombie villager | 1 golden apple, healing II potion |
+
+A complete run (nine acts and eight experiments) brings each player about 13 apples, 14 gold ingots, 5 golden apples, 5 healing potions (2 of them level II), a fire resistance potion and a slow falling one in total. `/rewind experiment` (op) shows where the Director is.
+
+## The phone
+
+If the **CrazyPhone** mod is installed, **every player has a phone in their inventory**, all the time: the Director gives one on arrival and **hands it back** (same number) if you throw it away or lose it in a chest or in lava. Not forever: at most 4 times per run.
+
+On a world reset, **the phone survives**: your number, contacts, groups, conversations and photos are kept and restored into the new world. The phone item itself is given again on arrival.
 
 ---
 
@@ -134,7 +179,7 @@ A bar is shown **right above the timeline**: on the left the key that changes fi
 
 1. During (and after) the replay, **everyone votes** to restart: button at the bottom, `K`, or `/rewind vote`. One **candle** per player lights up at each vote.
 2. When **everyone** has voted: countdown (the screen reddens), then the server **stops, wipes the world and restarts** with a new one. The run history and your statistics are kept (outside the world folder).
-3. Clients **reconnect by themselves** (for 4 minutes). The new world stays **frozen** until all players are back, then everyone starts **at the same time** ("AWAKEN").
+3. Clients **reconnect by themselves** (for 4 minutes). The new world stays **frozen** until all players are back: while waiting you are a spectator and cannot stray from the starting point (24 blocks). Then a **3-second countdown** comes before the start, and everyone starts **at the same time** ("AWAKEN"), placed on a **safe spot**: no fall, no suffocating in a block (and both kinds of damage are ignored for the first 6 seconds).
 4. You keep your **grades and your regrets**, not your huts.
 
 The reset only works on a **dedicated server** (see the [server guide](server.md)). In singleplayer/LAN the vote simply returns to the game.
@@ -204,6 +249,8 @@ Everything is set in the `[title]` section of the client file ([configuration](c
 To keep the fear alive, a "Fear Director" triggers **small random scares**, more frequent as health drops: footsteps and knocks behind you, a music box, scratching, flickering light, screen snow, **two red eyes** in the dark, whispers, fake `<???>` chat messages, the Warden's darkness.
 
 **None deal damage** and none spawn monsters: they are sounds and screen effects. They never trigger in the first minute of a run, nor (for the darkness) when a hostile monster is nearby. Intensity from 1 (discreet) to 3 (nightmare), or disable entirely: see `[horror]`.
+
+An operator can also trigger one **on demand**, on one player or the whole team: `/rewind scare Steve` (a real scare: shock image, scream behind you), `/rewind scare @a eyes`, etc. With no target the scare is for you (as a test). The list of types is in the [commands](configuration.md#commands).
 
 ---
 

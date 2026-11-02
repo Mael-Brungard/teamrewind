@@ -22,7 +22,10 @@ Conçu pour les modpacks d'horreur et les serveurs entre amis (2 à 8 joueurs), 
 | 🕯️ **Vote par bougies** | Tout le monde allume sa bougie : le monde est **entièrement effacé** (blocs, structures, Nether, End, inventaires, progrès) et un monde neuf démarre quand tout le monde est revenu. |
 | 🧑‍⚕️ **Le Directeur** | Un docteur fou pixel-art dans un vieux moniteur : petite bulle discrète en haut à droite : `/rewind story` lui fait raconter le concept du mod (2 min), il annonce chaque acte de la quête, signale les nouveautés et se moque de vos erreurs. Rare, jamais aimable. |
 | 🖥️ **Écran d'accueil** | Le menu principal devient la salle d'observation du Directeur : il sort de l'ombre, ses yeux suivent la souris, le logo saigne. **Nom du modpack et bouton « Rejoindre » configurables**, compatible avec les boutons des autres mods. |
-| 😱 **Horreur** | Direction artistique VHS/cimetière, sang à l'écran, battements de cœur quand la vie est basse (qui **s'estompent après quelques secondes** pour vous laisser jouer), frayeurs aléatoires **sans aucun dégât**, 40 sons synthétisés, cinématique de mort. |
+| ⏱️ **Départ sûr** | Quand tout le monde est revenu : compte à rebours de 3 s, puis chacun est posé sur un **point sûr** (ni chute, ni étouffement). Pendant l'attente, impossible d'explorer : les joueurs restent près du point de départ. |
+| 🎁 **Aumônes et expériences** | À chaque acte de la quête, le Directeur jette à chacun un petit coup de pouce (pommes, or, potions, pommes en or). Huit **expériences** annexes (dormir, faire naître un bébé, commercer, infuser, abattre dix monstres, dévier une flèche, enchanter, guérir un zombie) rapportent un peu plus. Utile, jamais suffisant. |
+| 📱 **CrazyPhone** | Compatible avec le mod CrazyPhone : un téléphone **obligatoire** pour chaque joueur, et **numéros, contacts, groupes et conversations conservés** d'un reset à l'autre. |
+| 😱 **Horreur** | Direction artistique VHS/cimetière, sang à l'écran, battements de cœur quand la vie est basse (qui **s'estompent après quelques secondes** pour vous laisser jouer), frayeurs aléatoires **sans aucun dégât** (et `/rewind scare` pour en envoyer à la demande), 40 sons synthétisés, cinématique de mort. |
 | ♿ **Accessible** | Option « moins de flashs » (coupe flashs, tremblements, jumpscares), volumes réglables, textes en français et anglais, tout se règle sans toucher au code. |
 
 > 📖 **Nouveau ?** Lisez le [guide du joueur](docs/fr/joueur.md) (10 minutes), il explique tout, étape par étape.
@@ -33,7 +36,7 @@ Conçu pour les modpacks d'horreur et les serveurs entre amis (2 à 8 joueurs), 
 
 > Le mod doit être installé **sur le serveur ET chez chaque joueur, dans la même version.**
 
-1. **Récupérez le `.jar`** (`teamrewind-0.6.3.jar`) : compilez-le (gratuitement, sans rien installer, via GitHub : voir [Compiler](docs/fr/serveur.md#compiler-le-jar)) ou récupérez celui d'une version publiée.
+1. **Récupérez le `.jar`** (`teamrewind-0.7.0.jar`) : compilez-le (gratuitement, sans rien installer, via GitHub : voir [Compiler](docs/fr/serveur.md#compiler-le-jar)) ou récupérez celui d'une version publiée.
 2. **Copiez-le dans le dossier `mods/`** du serveur et de chaque joueur (Forge 1.20.1, version 47.x ; testé avec 47.4.8, Java 17).
 3. **Lancez.** Les valeurs par défaut sont prévues pour jouer immédiatement. Dans `server.properties`, laissez `level-seed=` **vide** pour obtenir un monde différent à chaque run.
 
@@ -74,6 +77,7 @@ Commandes : `/rewind vote`, `/rewind quest`, `/rewind story`, `/rewind director 
 
 - Forge **1.20.1** (47.x), Java 17. Côté serveur **et** client, même version du mod (le protocole réseau est vérifié à la connexion).
 - Compatible avec les modpacks qui gardent les **progrès (advancements) vanilla** : c'est ainsi que la quête est suivie, sans fichier de données à ajouter. Un acte non détecté peut être validé par un opérateur avec `/rewind quest complete <1-9>`.
+- **CrazyPhone** (facultatif) : testé avec `crazyphone-1.8.x`. Sans lui, tout le reste fonctionne ; avec lui, voir [Téléphones](docs/fr/serveur.md#téléphones-crazyphone) pour savoir ce qui est conservé.
 - Si vous avez un autre mod qui synchronise les PV, désactivez-le ou mettez `enableSharedHealth = false` (voir [FAQ](docs/fr/faq.md)).
 - Les blocs ne sont pas rejoués dans le replay (le décor est dans son état final), et les particules/sons du jeu non plus. Détails dans le [guide du joueur](docs/fr/joueur.md#limites-connues).
 

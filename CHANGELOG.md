@@ -2,6 +2,19 @@
 
 🇫🇷 Français · [🇬🇧 English](CHANGELOG.en.md)
 
+## 0.7.0 · « Les expériences du Directeur »
+
+**Un départ propre, des téléphones qui survivent aux resets, des frayeurs à la demande, et un Directeur qui paie (un peu) ses cobayes.**
+
+- **Départ en douceur** : quand tout le monde est revenu dans le monde neuf, un **compte à rebours de 3 secondes** (gros chiffre, barre, son) précède le départ. Tout le monde est alors posé sur un **point sûr** (sol plein, ni eau, ni lave, ni feu, de la place pour la tête) autour du point d'apparition : plus de chute de plusieurs blocs ni d'étouffement dans la roche. Les dégâts de chute et d'étouffement sont de plus ignorés pendant 6 secondes après le départ. Réglages : `startCountdownSeconds`, `spawnProtectionSeconds`.
+- **Plus d'exploration pendant l'attente** : les joueurs en spectateur ne peuvent plus s'éloigner de plus de 24 blocs du point de départ (`waitRadius`), ni monter ou descendre trop ; le Directeur les retient avec un message. `/rewind force` pendant l'attente lance le compte à rebours.
+- **CrazyPhone obligatoire et conservé** : avec le mod CrazyPhone installé, chaque joueur a toujours un téléphone dans son inventaire. S'il le perd, le Directeur le lui **rend avec le même numéro** (au plus 4 fois par run). Au reset du monde, les données de CrazyPhone (**numéros, contacts, groupes, conversations, photos**) sont copiées avant l'effacement puis remises dans le monde neuf. Section `[phone]`, tout se désactive.
+- **`/rewind scare [joueurs] [type]`** (op) : déclenche à la demande une frayeur sur un joueur ou toute l'équipe. Par défaut un vrai **screamer** (image-choc, cri dans le dos, secousse) ; douze autres types (pas, coups, boîte à musique, yeux, noirceur…) ou `random`. Aucun dégât.
+- **Aumônes du Directeur** : à chaque acte de la quête, chaque joueur en vie reçoit un petit coup de pouce (pommes, lingots d'or, potion de résistance au feu, de soin, de chute amortie, pommes en or). Quelques pommes, une poignée d'or, deux pommes en or sur toute la quête : ça aide à tenir, ça ne remplace pas la régénération naturelle. Section `[rewards]` (`amountPercent` pour doser).
+- **Expériences du Directeur** (quêtes annexes) : huit missions proposées une à une (dormir, faire naître un bébé animal, commercer, préparer une potion, abattre dix monstres, dévier une flèche au bouclier, enchanter, guérir un villageois zombie), chacune avec son texte de l'histoire et sa récompense pour toute l'équipe. Sans limite de temps, dans un ordre qui change à chaque run (les plus simples d'abord). Un progrès déjà obtenu avant la run ne compte pas. Section `[experiments]` ; `/rewind experiment` (op) pour les voir, les valider ou les sauter.
+- Protocole réseau **7** : mettez à jour le serveur et tous les joueurs en même temps.
+- À savoir : les expériences en cours ne survivent pas à un redémarrage du serveur en pleine run ; `/rewind quest complete` et `/rewind experiment complete` donnent aussi les récompenses ; `/rewind resetall` ne touche pas aux téléphones ([comment les remettre à neuf](docs/fr/serveur.md#téléphones-crazyphone)).
+
 ## 0.6.3 · « La salle d'observation »
 
 **Un écran d'accueil d'horreur, et de quoi y mettre le nom du modpack.**

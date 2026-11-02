@@ -1,13 +1,13 @@
 # FAQ et dépannage
 
-**Sommaire** : [Connexion](#connexion-et-versions) · [Reset du monde](#reset-du-monde) · [Quête et notes](#quête-et-notes) · [Replay](#replay) · [Ambiance et confort](#ambiance-et-confort) · [Compatibilité](#compatibilité) · [Le build échoue](#le-build-échoue)
+**Sommaire** : [Connexion](#connexion-et-versions) · [Reset du monde](#reset-du-monde) · [Quête et notes](#quête-et-notes) · [Replay](#replay) · [Ambiance et confort](#ambiance-et-confort) · [Téléphone, récompenses, expériences](#téléphone-récompenses-et-expériences) · [Compatibilité](#compatibilité) · [Le build échoue](#le-build-échoue)
 
 ---
 
 ## Connexion et versions
 
 ### « Mod rejected » / impossible de se connecter
-Le serveur et **tous** les joueurs doivent avoir **exactement la même version** de Team Rewind (le protocole réseau est vérifié). La 0.6 ne se connecte pas avec la 0.5 ou une version antérieure. Remplacez le `.jar` partout.
+Le serveur et **tous** les joueurs doivent avoir **exactement la même version** de Team Rewind (le protocole réseau est vérifié). La 0.7 ne se connecte pas avec la 0.6 ou une version antérieure. Remplacez le `.jar` partout.
 
 ### Le mod est-il obligatoire chez les joueurs ?
 Oui : le serveur enregistre et envoie le replay, mais chaque client l'affiche, avec l'interface, les sons et le Directeur.
@@ -35,7 +35,7 @@ Arrêtez le serveur (Pterodactyl : **Stop**), puis dans le gestionnaire de fichi
 | À supprimer | Effet |
 |---|---|
 | `config/teamrewind-common.toml` | tous les réglages **serveur** : le fichier est recréé avec les valeurs par défaut au prochain démarrage |
-| le dossier `teamrewind/` | l'historique des runs (`history.json`), la run en cours (`current.json`) et la progression du Directeur (`director.json`) |
+| le dossier `teamrewind/` | l'historique des runs (`history.json`), la run en cours (`current.json`), la progression du Directeur (`director.json`) et la copie des téléphones CrazyPhone (`crazyphone/`) |
 | le dossier du monde (`world` par défaut, c'est la valeur de `level-name` dans `server.properties`) | le monde lui-même : un monde neuf est généré |
 | `restart.flag`, `rewind-expected.txt`, `rewind-archive/` | restes éventuels d'un reset (ils peuvent ne pas exister) |
 
@@ -46,7 +46,7 @@ Chaque joueur supprime aussi **`config/teamrewind-client.toml`** dans le dossier
 **Sans rien supprimer** : `/rewind resetall confirm` efface toutes les runs, la progression du Directeur et repart au numéro 1, mais garde vos fichiers de configuration (et le monde).
 
 ### Que garde-t-on après un reset ?
-Les statistiques et l'historique (`teamrewind/`), la progression du Directeur, vos mods, configs, ops et whitelist, ainsi que `datapacks/` et `serverconfig/` du monde. Tout le reste du monde (blocs, inventaires, progrès…) est effacé.
+Les statistiques et l'historique (`teamrewind/`), la progression du Directeur, **les téléphones CrazyPhone** (numéros, contacts, groupes, conversations, photos), vos mods, configs, ops et whitelist, ainsi que `datapacks/` et `serverconfig/` du monde. Tout le reste du monde (blocs, inventaires, progrès…) est effacé.
 
 ---
 
@@ -128,6 +128,34 @@ Retirez `"naturalRegeneration=false"` de `[world] rules`.
 
 ---
 
+## Téléphone, récompenses et expériences
+
+### Après le reset, les téléphones sont tout neufs
+Vérifiez dans l'ordre :
+1. `[phone] keepAcrossResets` est à `true` (défaut) et le mod CrazyPhone est bien installé **sur le serveur**.
+2. Dans la console, juste avant l'arrêt du monde : `Telephone : N fichier(s) de CrazyPhone gardes avant le reset.` Et au démarrage suivant : `… remis dans le monde neuf.` Absents ? Le dossier `data/` du monde ne contenait aucun fichier `crazyphone*` (personne n'avait encore utilisé de téléphone), ou le reset a échoué.
+3. `teamrewind/crazyphone/files/` existe sur le serveur après le reset. S'il reste là sans avoir été remis, c'est que le monde avait déjà un `level.dat` au démarrage (le monde n'avait pas été effacé).
+
+### Un joueur reçoit un téléphone vierge au lieu du sien
+Le mod retient « joueur → numéro » dès qu'il voit le téléphone dans un inventaire, et à défaut le lit dans le registre de CrazyPhone. Un joueur dont il ne connaît pas le numéro (téléphone jamais vu avant la mise à jour) reçoit un téléphone vierge : l'opérateur peut lui donner le sien avec `/crazyphone give <numéro>`, c'est ensuite retenu.
+
+### Je ne veux pas du téléphone obligatoire
+`[phone] required = false` (le téléphone n'est plus rendu), ou `enabled = false` pour ignorer CrazyPhone complètement. `keepAcrossResets = false` laisse les téléphones repartir de zéro à chaque reset.
+
+### Les récompenses sont trop généreuses (ou pas assez)
+`[rewards] amountPercent` : `50` donne moitié moins, `150` moitié plus, `0` coupe toutes les récompenses. `[rewards] enabled = false` les coupe aussi, `[experiments] enabled = false` supprime seulement les expériences (les récompenses d'acte restent).
+
+### Une expérience est bloquée ou impossible
+Elles n'ont pas de limite de temps. Si l'une est irréalisable dans votre modpack (par exemple plus de villageois), un opérateur la saute avec `/rewind experiment skip` ou la valide avec `/rewind experiment complete`. Une expérience dont le progrès vanilla n'existe pas dans le modpack est sautée toute seule. Elles ne survivent pas à un redémarrage du serveur en pleine run : elles repartent du début.
+
+### Un acte (ou une expérience) donne les récompenses deux fois
+Non : chaque joueur en vie reçoit sa part **une fois**. Mais `/rewind quest complete <n>` et `/rewind experiment complete` donnent la récompense comme une réussite normale : à ne pas utiliser pour « tester » sur un vrai serveur.
+
+### Envoyer une frayeur à quelqu'un
+`/rewind scare` (op niveau 2) : sans argument, vous recevez vous-même la frayeur « screamer » (pour tester). `/rewind scare Steve` l'envoie à Steve, `/rewind scare @a` à tout le monde, `/rewind scare @a eyes` pour un autre type. La liste des types est dans les [commandes](configuration.md#commandes). Avec `reduceFlashing` ou `jumpscares = false` (client), le joueur ne voit pas l'image-choc, mais entend toujours le son.
+
+---
+
 ## Compatibilité
 
 ### Autre mod de synchro des PV
@@ -163,5 +191,9 @@ Le projet est compilé par le workflow GitHub fourni. Il a été écrit sans acc
 - `server/FearDirector.java` : `ClientboundSoundPacket` (constructeur à 8 paramètres).
 - `server/RunTracker.java` : `DamageTypeTags.IS_FALL / IS_FIRE / IS_EXPLOSION / IS_PROJECTILE / IS_DROWNING`.
 - `replay/ReplayData.java` : `SynchedEntityData.DataValue#write` / `#read`.
+
+- `server/SafeSpawn.java`, `server/RewindServer.java` : `ServerPlayer#teleportTo(ServerLevel, double, double, double, float, float)`, `ServerGamePacketListenerImpl#teleport(double, double, double, float, float)`, `Level#getHeight(Heightmap.Types, int, int)`, `BlockState#isFaceSturdy` / `#getCollisionShape`, `DamageSource#is(ResourceKey)` avec `DamageTypes.FALL / IN_WALL / FLY_INTO_WALL`, `ClientboundSetSubtitleTextPacket`, `Component#empty`, `ServerAboutToStartEvent`.
+- `server/PhoneKeeper.java` : `NbtIo#readCompressed(File)`, `CommandSourceStack#withPermission / #withSuppressedOutput`, `ServerPlayer#createCommandSourceStack`, `ForgeRegistries.ITEMS#containsKey`, `Commands#getDispatcher`.
+- `server/Rewards.java`, `server/SideQuests.java` : `PotionUtils#setPotion`, constantes de `Potions`, `MutableComponent#append(String)`, `Inventory#add`, `Entity#drop`, `PlayerAdvancements#getOrStartProgress`.
 
 Pour compiler en local : JDK 17 obligatoire (`JAVA_HOME`), puis `./gradlew build`.

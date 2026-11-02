@@ -1,13 +1,13 @@
 # FAQ and troubleshooting
 
-**Contents**: [Connection](#connection-and-versions) · [World reset](#world-reset) · [Quest and grades](#quest-and-grades) · [Replay](#replay) · [Atmosphere and comfort](#atmosphere-and-comfort) · [Compatibility](#compatibility) · [Build fails](#build-fails)
+**Contents**: [Connection](#connection-and-versions) · [World reset](#world-reset) · [Quest and grades](#quest-and-grades) · [Replay](#replay) · [Atmosphere and comfort](#atmosphere-and-comfort) · [Phone, rewards, experiments](#phone-rewards-and-experiments) · [Compatibility](#compatibility) · [Build fails](#build-fails)
 
 ---
 
 ## Connection and versions
 
 ### "Mod rejected" / can't connect
-The server and **all** players must have **exactly the same version** of Team Rewind (the network protocol is checked). 0.6 can't connect with 0.5 or older. Replace the `.jar` everywhere.
+The server and **all** players must have **exactly the same version** of Team Rewind (the network protocol is checked). 0.7 can't connect with 0.6 or older. Replace the `.jar` everywhere.
 
 ### Is the mod required on players' side?
 Yes: the server records and sends the replay, but each client displays it, with the interface, sounds and the Director.
@@ -35,7 +35,7 @@ Stop the server (Pterodactyl: **Stop**), then in the file manager, at the server
 | Delete | Effect |
 |---|---|
 | `config/teamrewind-common.toml` | all **server** settings: the file is recreated with default values at the next start |
-| the `teamrewind/` folder | run history (`history.json`), the current run (`current.json`) and the Director's progress (`director.json`) |
+| the `teamrewind/` folder | run history (`history.json`), the current run (`current.json`), the Director's progress (`director.json`) and the copy of the CrazyPhone phones (`crazyphone/`) |
 | the world folder (`world` by default, the value of `level-name` in `server.properties`) | the world itself: a fresh one is generated |
 | `restart.flag`, `rewind-expected.txt`, `rewind-archive/` | possible leftovers of a reset (they may not exist) |
 
@@ -46,7 +46,7 @@ Each player also deletes **`config/teamrewind-client.toml`** in their Minecraft 
 **Without deleting anything**: `/rewind resetall confirm` erases every run and the Director's progress and restarts at number 1, but keeps your config files (and the world).
 
 ### What is kept after a reset?
-Statistics and history (`teamrewind/`), the Director's progress, your mods, configs, ops and whitelist, plus the world's `datapacks/` and `serverconfig/`. Everything else in the world (blocks, inventories, advancements…) is erased.
+Statistics and history (`teamrewind/`), the Director's progress, **CrazyPhone phones** (numbers, contacts, groups, conversations, photos), your mods, configs, ops and whitelist, plus the world's `datapacks/` and `serverconfig/`. Everything else in the world (blocks, inventories, advancements…) is erased.
 
 ---
 
@@ -128,6 +128,34 @@ Remove `"naturalRegeneration=false"` from `[world] rules`.
 
 ---
 
+## Phone, rewards and experiments
+
+### After the reset, the phones are brand new
+Check in this order:
+1. `[phone] keepAcrossResets` is `true` (default) and the CrazyPhone mod is installed **on the server**.
+2. In the console, just before the world stops: `Telephone : N fichier(s) de CrazyPhone gardes avant le reset.` And at the next start: `… remis dans le monde neuf.` Missing? The world's `data/` folder had no `crazyphone*` file (nobody had used a phone yet), or the reset failed.
+3. `teamrewind/crazyphone/files/` exists on the server after the reset. If it stays there without having been put back, the world already had a `level.dat` at startup (it had not been wiped).
+
+### A player gets a blank phone instead of theirs
+The mod remembers "player → number" as soon as it sees the phone in an inventory, and otherwise reads it from CrazyPhone's registry. A player whose number it doesn't know (a phone never seen before the update) gets a blank phone: an operator can give them theirs with `/crazyphone give <number>`, and it is remembered from then on.
+
+### I don't want the mandatory phone
+`[phone] required = false` (the phone is no longer handed back), or `enabled = false` to ignore CrazyPhone completely. `keepAcrossResets = false` lets phones start from scratch at every reset.
+
+### The rewards are too generous (or not enough)
+`[rewards] amountPercent`: `50` gives half, `150` gives half again, `0` turns every reward off. `[rewards] enabled = false` does too, `[experiments] enabled = false` removes only the experiments (act rewards stay).
+
+### An experiment is stuck or impossible
+They have no time limit. If one cannot be done in your modpack (no villagers left, say), an operator skips it with `/rewind experiment skip` or validates it with `/rewind experiment complete`. An experiment whose vanilla advancement does not exist in the modpack is skipped on its own. They do not survive a server restart mid-run: they start over.
+
+### An act (or an experiment) gives the rewards twice
+No: each living player gets their share **once**. But `/rewind quest complete <n>` and `/rewind experiment complete` give the reward like a normal success: don't use them to "test" on a real server.
+
+### Sending someone a scare
+`/rewind scare` (op level 2): with no argument you get the "screamer" scare yourself (as a test). `/rewind scare Steve` sends it to Steve, `/rewind scare @a` to everyone, `/rewind scare @a eyes` for another type. The list of types is in the [commands](configuration.md#commands). With `reduceFlashing` or `jumpscares = false` (client), the player doesn't see the shock image but still hears the sound.
+
+---
+
 ## Compatibility
 
 ### Another health-sync mod
@@ -163,5 +191,9 @@ The project is built by the provided GitHub workflow. It was written without acc
 - `server/FearDirector.java`: `ClientboundSoundPacket` (8-parameter constructor).
 - `server/RunTracker.java`: `DamageTypeTags.IS_FALL / IS_FIRE / IS_EXPLOSION / IS_PROJECTILE / IS_DROWNING`.
 - `replay/ReplayData.java`: `SynchedEntityData.DataValue#write` / `#read`.
+
+- `server/SafeSpawn.java`, `server/RewindServer.java`: `ServerPlayer#teleportTo(ServerLevel, double, double, double, float, float)`, `ServerGamePacketListenerImpl#teleport(double, double, double, float, float)`, `Level#getHeight(Heightmap.Types, int, int)`, `BlockState#isFaceSturdy` / `#getCollisionShape`, `DamageSource#is(ResourceKey)` with `DamageTypes.FALL / IN_WALL / FLY_INTO_WALL`, `ClientboundSetSubtitleTextPacket`, `Component#empty`, `ServerAboutToStartEvent`.
+- `server/PhoneKeeper.java`: `NbtIo#readCompressed(File)`, `CommandSourceStack#withPermission / #withSuppressedOutput`, `ServerPlayer#createCommandSourceStack`, `ForgeRegistries.ITEMS#containsKey`, `Commands#getDispatcher`.
+- `server/Rewards.java`, `server/SideQuests.java`: `PotionUtils#setPotion`, `Potions` constants, `MutableComponent#append(String)`, `Inventory#add`, `Entity#drop`, `PlayerAdvancements#getOrStartProgress`.
 
 To build locally: JDK 17 is required (`JAVA_HOME`), then `./gradlew build`.

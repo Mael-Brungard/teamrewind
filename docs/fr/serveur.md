@@ -2,7 +2,7 @@
 
 *Pour les personnes qui installent et administrent un serveur Team Rewind.*
 
-**Sommaire** : [Prérequis](#prérequis) · [Compiler le .jar](#compiler-le-jar) · [Installer](#installer) · [Hébergeur avec panel](#hébergeur-avec-panel-pterodactyl-oragon-cloud) · [Liste des serveurs](#apparence-dans-la-liste-des-serveurs) · [Ce que le reset supprime](#ce-que-le-reset-supprime-et-ce-quil-garde) · [Règles du monde](#règles-du-monde) · [Fichiers créés](#fichiers-créés) · [Autres mods de vie partagée](#autres-mods-de-vie-partagée) · [Mettre à jour](#mettre-à-jour)
+**Sommaire** : [Prérequis](#prérequis) · [Compiler le .jar](#compiler-le-jar) · [Installer](#installer) · [Hébergeur avec panel](#hébergeur-avec-panel-pterodactyl-oragon-cloud) · [Liste des serveurs](#apparence-dans-la-liste-des-serveurs) · [Ce que le reset supprime](#ce-que-le-reset-supprime-et-ce-quil-garde) · [Règles du monde](#règles-du-monde) · [Départ de la partie](#départ-de-la-partie) · [Téléphones](#téléphones-crazyphone) · [Fichiers créés](#fichiers-créés) · [Autres mods de vie partagée](#autres-mods-de-vie-partagée) · [Mettre à jour](#mettre-à-jour)
 
 ---
 
@@ -22,7 +22,7 @@ Ce dépôt contient le **code source** ; le `.jar` s'obtient en compilant. Dans 
 
 1. Créez un dépôt GitHub (gratuit, privé si vous voulez) et envoyez-y **tout le contenu du dossier**, y compris le dossier caché `.github`.
 2. Ouvrez l'onglet **Actions** : le workflow « Build du mod » se lance tout seul (sinon *Run workflow*).
-3. Quand il est vert, ouvrez l'exécution et téléchargez l'artefact **teamrewind-jar** : un zip qui contient `teamrewind-0.6.3.jar`.
+3. Quand il est vert, ouvrez l'exécution et téléchargez l'artefact **teamrewind-jar** : un zip qui contient `teamrewind-0.7.0.jar`.
 4. Workflow rouge ? Ouvrez le journal et copiez l'erreur de compilation.
 
 ### Option B : sur votre PC
@@ -33,7 +33,7 @@ Prérequis : **JDK 17** (ForgeGradle 6 n'est garanti qu'avec Java 17 ; si vous a
 ./gradlew build            (Windows : gradlew.bat build)
 ```
 
-Le mod est dans `build/libs/teamrewind-0.6.3.jar`. Pour développer : `./gradlew genEclipseRuns` ou `genIntellijRuns`, puis ouvrez le dossier dans votre IDE.
+Le mod est dans `build/libs/teamrewind-0.7.0.jar`. Pour développer : `./gradlew genEclipseRuns` ou `genIntellijRuns`, puis ouvrez le dossier dans votre IDE.
 
 ---
 
@@ -124,6 +124,8 @@ Il vide le contenu du dossier du monde **sauf** `datapacks/` et `serverconfig/`.
 
 Option de prudence : `archiveOldWorld = true` déplace l'ancien monde dans `rewind-archive/` au lieu de le supprimer.
 
+Les données du mod **CrazyPhone** (qui vivent dans le dossier `data/` du monde) font exception : elles sont copiées avant l'effacement puis remises dans le monde neuf (voir [Téléphones](#téléphones-crazyphone)).
+
 ---
 
 ## Règles du monde
@@ -137,6 +139,37 @@ Ces règles sont posées par les commandes vanilla `/gamerule` et `/difficulty`.
 
 ---
 
+## Départ de la partie
+
+Quand tous les joueurs attendus sont revenus dans le monde neuf (ou après `waitTimeoutSeconds`, ou `/rewind force`), la partie ne démarre pas d'un coup :
+
+1. **Attente** : le monde est figé, les joueurs sont en spectateur et **ne peuvent pas s'éloigner** de plus de `waitRadius` blocs du point de départ (ni monter ou descendre trop). S'ils essaient, ils sont ramenés avec un message au-dessus de la barre d'objets.
+2. **Compte à rebours** de `startCountdownSeconds` secondes (3 par défaut) : gros chiffre à l'écran, barre et son pour tout le monde. Les joueurs sont resserrés à 6 blocs du point de départ. `/rewind force` pendant l'attente lance ce compte à rebours ; une deuxième fois, il l'interrompt et démarre tout de suite.
+3. **Départ** : chacun est posé sur un **point sûr** (sol plein, ni eau ni lave ni feu ni cactus, trois blocs libres au-dessus), réparti en cercle autour du point d'apparition. Pendant `spawnProtectionSeconds` secondes, les dégâts de **chute et d'étouffement** sont ignorés.
+
+Si le point d'apparition est dans un océan ou une grotte, le mod cherche en spirale le point sûr le plus proche (jusqu'à 32 blocs) ; à défaut il utilise le point d'apparition lui-même.
+
+---
+
+## Téléphones (CrazyPhone)
+
+Le mod **CrazyPhone** (testé avec `crazyphone-1.8.x`) range tout (numéros, contacts, groupes, conversations, photos) dans le dossier `data/` du monde (`crazyphone_registry.dat`, `crazyphone_conversations.dat`, `crazyphone_photos.dat` et `data/crazyphone/photos/`). Un reset vide ce dossier : sans précaution, tout le monde repartirait avec un téléphone neuf.
+
+Ce que fait Team Rewind (section `[phone]`, tout est facultatif) :
+
+- **Un téléphone par joueur, toujours** (`required`) : donné à l'arrivée ; si le joueur le perd (jeté, coffre, lave…), le Directeur le **rend** au bout de 10 secondes, avec le même numéro, grâce à la commande `/crazyphone give <numéro>` du mod. Au plus 4 retours par joueur et par run, pour éviter qu'un joueur ne fasse pleuvoir des téléphones.
+- **Conservé aux resets** (`keepAcrossResets`) : après l'arrêt du serveur et juste avant l'effacement du monde, tous les fichiers de `data/` dont le nom commence par `crazyphone` sont copiés dans `teamrewind/crazyphone/files/`. Au démarrage du monde neuf, **avant son chargement**, ils sont remis dans `data/`. Le mod retient aussi le numéro de chaque joueur (`teamrewind/crazyphone/numbers.json`) pour lui rendre le bon.
+- Sans CrazyPhone installé, ou avec `[phone] enabled = false`, tout cela est ignoré.
+
+À savoir :
+
+- CrazyPhone doit avoir fini d'écrire ses photos à l'arrêt : Team Rewind attend donc d'être le **dernier** à réagir à l'arrêt du serveur avant de copier et d'effacer.
+- La première fois que vous mettez à jour, le **premier reset** garde les données du monde en cours : vos téléphones actuels sont conservés.
+- Si le monde n'a pas été effacé (échec du reset), les données du monde restent les plus récentes et la copie n'est pas utilisée.
+- `/rewind resetall confirm` ne touche pas aux téléphones. Pour les remettre à neuf : arrêtez le serveur, supprimez `teamrewind/crazyphone/` **et** les fichiers `crazyphone*` du dossier `data/` du monde, ou mettez `keepAcrossResets = false` avant le prochain reset.
+
+---
+
 ## Fichiers créés
 
 À la racine du serveur :
@@ -146,6 +179,8 @@ Ces règles sont posées par les commandes vanilla `/gamerule` et `/difficulty`.
 | `teamrewind/history.json` | l'historique des runs (les 500 dernières), **hors du dossier du monde** : un reset ne l'efface pas |
 | `teamrewind/current.json` | la run en cours (reprise automatique si le serveur redémarre en pleine run) |
 | `teamrewind/director.json` | la progression de chaque joueur dans l'histoire du Directeur |
+| `teamrewind/crazyphone/numbers.json` | le numéro de téléphone de chaque joueur (pour lui rendre le bon) |
+| `teamrewind/crazyphone/files/`, `restore.flag` | copie des données de CrazyPhone faite juste avant un reset, remise dans le monde neuf au démarrage (le drapeau est supprimé une fois fait) |
 | `restart.flag` | demande de relance, lue et supprimée par le script de boucle |
 | `rewind-expected.txt` | joueurs à attendre dans le nouveau monde, lu puis supprimé (ignoré s'il a plus de 15 min) |
 | `rewind-archive/` | (si `archiveOldWorld`) les anciens mondes |
@@ -169,6 +204,8 @@ Le mod intercepte `LivingDeathEvent` avec la priorité la plus haute : la mort e
 3. L'historique reste lisible : les anciennes runs gardent leur ancienne note (sans quête) ; elles sont marquées comme telles dans l'onglet Quête.
 
 Passage **0.5 → 0.6** : nouvelle version du protocole (6). Mettez à jour tout le monde en même temps. Nouvelles sections de configuration : `[quest]` et `difficulty`/`lockDifficulty` dans `[world]` (serveur), `lowHealthEffectSeconds` et `showQuest` (client).
+
+Passage **0.6 → 0.7** : nouvelle version du protocole (7). Mettez à jour tout le monde en même temps. Nouvelles options : `startCountdownSeconds`, `waitRadius`, `spawnProtectionSeconds` dans `[respawn]`, et les sections `[phone]`, `[rewards]` et `[experiments]` (serveur). Les expériences en cours ne survivent pas à un redémarrage du serveur en pleine run : elles repartent de zéro.
 
 ---
 

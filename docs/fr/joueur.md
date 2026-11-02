@@ -2,7 +2,7 @@
 
 *Tout ce qu'il faut savoir pour jouer avec Team Rewind. Comptez dix minutes de lecture, ou tapez `/rewind story` en jeu : le Directeur vous l'explique en deux minutes, avec le mépris en plus.*
 
-**Sommaire** : [Le principe](#le-principe) · [La vie partagée](#la-vie-partagée) · [La quête du Dragon](#la-quête-du-dragon) · [Notes et récompenses](#notes-et-récompenses) · [La mort et le replay](#la-mort-et-le-replay) · [Les filtres](#les-filtres-du-replay) · [Le vote et le nouveau monde](#le-vote-et-le-nouveau-monde) · [Les statistiques](#les-statistiques-touche-h) · [Le Directeur](#le-directeur) · [L'écran d'accueil](#lécran-daccueil) · [Les frayeurs](#les-frayeurs) · [Accessibilité](#accessibilité) · [Limites connues](#limites-connues)
+**Sommaire** : [Le principe](#le-principe) · [La vie partagée](#la-vie-partagée) · [La quête du Dragon](#la-quête-du-dragon) · [Les aumônes](#les-aumônes-du-directeur) · [Les expériences](#les-expériences-du-directeur) · [Le téléphone](#le-téléphone) · [Notes et récompenses](#notes-et-récompenses) · [La mort et le replay](#la-mort-et-le-replay) · [Les filtres](#les-filtres-du-replay) · [Le vote et le nouveau monde](#le-vote-et-le-nouveau-monde) · [Les statistiques](#les-statistiques-touche-h) · [Le Directeur](#le-directeur) · [L'écran d'accueil](#lécran-daccueil) · [Les frayeurs](#les-frayeurs) · [Accessibilité](#accessibilité) · [Limites connues](#limites-connues)
 
 ---
 
@@ -58,6 +58,51 @@ C'est **le fil conducteur** de la run. Neuf actes, toujours dans cet ordre conse
 - **Victoire** : quand le Dragon meurt, après quelques secondes (pour le voir tomber et ramasser l'expérience), la run se termine en **victoire** : cinématique dorée, replay des derniers instants, note finale, puis vote pour recommencer un monde neuf. Vous pouvez aussi laisser l'équipe continuer à jouer (`endRunOnVictory = false`).
 
 > **Le Directeur n'est pas un guide bienveillant.** Il vous dit quoi faire, pas qu'il est content.
+
+---
+
+## Les aumônes du Directeur
+
+À chaque **acte de la quête**, le Directeur jette un petit quelque chose à **chaque joueur en vie** (« une aumône »). Ça aide à tenir, ça ne fait pas la partie à votre place : il n'y a pas de régénération naturelle, mais pas non plus de quoi la remplacer.
+
+| Acte | Récompense |
+|---|---|
+| **I** · L'âge du fer | 3 pommes |
+| **II** · Les diamants | 5 lingots d'or |
+| **III** · Le Nether | potion de résistance au feu |
+| **IV** · La forteresse du Nether | 3 pommes, 2 lingots d'or |
+| **V** · Le bâton de Blaze | potion de soin |
+| **VI** · L'Œil d'Ender | 1 pomme en or |
+| **VII** · La forteresse enterrée | potion de soin II, 3 pommes |
+| **VIII** · L'End | 1 pomme en or, potion de chute amortie |
+| **IX** · L'Ender Dragon | rien : la run est finie |
+
+*Si l'inventaire est plein, l'objet tombe aux pieds. Les quantités se règlent avec `amountPercent` (section `[rewards]`).*
+
+## Les expériences du Directeur
+
+En plus de la quête, le Directeur vous confie des **expériences** : de petites missions annexes, **une à la fois**, annoncées dans le chat (avec un son et une phrase de sa part). La première arrive après 4 minutes de jeu, puis il y a 3 minutes de répit entre deux. Quand n'importe quel joueur la réussit, **toute l'équipe** est récompensée. Il n'y a pas de limite de temps : une expérience reste ouverte jusqu'à ce qu'elle soit réussie. Un rappel discret s'affiche de temps en temps au-dessus de la barre d'objets.
+
+Un progrès que vous aviez **déjà** avant la run ne compte pas. Dans une même run, les expériences les plus simples viennent d'abord ; l'ordre, lui, change à chaque run.
+
+| Expérience | À faire | Récompense |
+|---|---|---|
+| **Sommeil sans rêve** | Dormir dans un lit | 2 pommes |
+| **Reproduction** | Faire naître un bébé animal | 3 lingots d'or |
+| **Commerce avec le cheptel** | Échanger avec un villageois | 2 pommes, 2 lingots d'or |
+| **Chimie d'amateur** | Préparer une potion à l'alambic | potion de soin |
+| **Spécimens hostiles** | Abattre 10 monstres | 1 pomme en or |
+| **Test de réflexes** | Dévier une flèche avec un bouclier | potion de soin |
+| **Conditionnement** | Enchanter un objet | 1 pomme en or, 2 lingots d'or |
+| **Le Docteur Zombie** | Guérir un villageois zombie | 1 pomme en or, potion de soin II |
+
+Une run complète (neuf actes et huit expériences) rapporte au total à chacun environ 13 pommes, 14 lingots d'or, 5 pommes en or, 5 potions de soin (dont 2 de niveau II), une potion de résistance au feu et une de chute amortie. `/rewind experiment` (op) montre où en est le Directeur.
+
+## Le téléphone
+
+Si le mod **CrazyPhone** est installé, **chaque joueur a un téléphone dans son inventaire**, en permanence : le Directeur en donne un à l'arrivée et le **rend** (avec le même numéro) si vous le jetez, le perdez dans un coffre ou la lave. Il ne le fait pas à l'infini : au plus 4 fois par run.
+
+Au reset du monde, **le téléphone survit** : votre numéro, vos contacts, vos groupes, vos conversations et vos photos sont conservés et restaurés dans le monde neuf. Le téléphone, lui, est redonné à l'arrivée.
 
 ---
 
@@ -134,7 +179,7 @@ Une barre est affichée **juste au-dessus de la timeline** : à gauche la touche
 
 1. Pendant le replay (et après), **chacun vote** pour recommencer : bouton en bas, touche `K`, ou `/rewind vote`. Une **bougie** par joueur s'allume à chaque vote.
 2. Quand **tout le monde** a voté : compte à rebours (l'écran rougit), puis le serveur **s'arrête, efface le monde et redémarre** avec un monde neuf. L'historique des runs et vos statistiques sont conservés (hors du dossier du monde).
-3. Les clients **se reconnectent tout seuls** (pendant 4 minutes). Le nouveau monde reste **figé** jusqu'à ce que tous les joueurs soient revenus, puis tout le monde démarre **en même temps** (« ÉVEILLEZ-VOUS »).
+3. Les clients **se reconnectent tout seuls** (pendant 4 minutes). Le nouveau monde reste **figé** jusqu'à ce que tous les joueurs soient revenus : pendant l'attente vous êtes en spectateur et vous ne pouvez pas vous éloigner du point de départ (24 blocs). Puis un **compte à rebours de 3 secondes** précède le départ, et tout le monde démarre **en même temps** (« ÉVEILLEZ-VOUS »), posé sur un **point sûr** : pas de chute, pas d'étouffement dans un bloc (et ces deux dégâts sont ignorés pendant les 6 premières secondes).
 4. Vous gardez vos **notes et vos remords**, pas vos cabanes.
 
 Le reset ne fonctionne que sur un **serveur dédié** (voir le [guide serveur](serveur.md)). En solo/LAN, le vote ramène simplement au jeu.
@@ -204,6 +249,8 @@ Tout se règle dans la section `[title]` du fichier client ([configuration](conf
 Pour entretenir la peur, un « Directeur de la Peur » déclenche de **petites frayeurs au hasard**, de plus en plus fréquentes quand la vie baisse : pas et coups dans le dos, boîte à musique, grattements, lumière qui vacille, neige à l'écran, **deux yeux rouges** dans le noir, chuchotements, faux messages `<???>` dans le chat, noirceur du Warden.
 
 **Aucune ne fait de dégâts** et aucune ne fait apparaître de monstre : ce sont des sons et des effets d'écran. Elles ne se déclenchent jamais dans la première minute d'une run, ni quand un monstre hostile est proche (pour la noirceur). Intensité de 1 (discret) à 3 (cauchemar), ou désactivation complète : voir `[horror]`.
+
+Un opérateur peut aussi en déclencher une **à la demande**, sur un joueur ou sur toute l'équipe : `/rewind scare Steve` (une vraie frayeur : image-choc, cri dans le dos), `/rewind scare @a eyes`, etc. Sans cible, la frayeur est pour vous (pour tester). La liste des types est dans les [commandes](configuration.md#commandes).
 
 ---
 

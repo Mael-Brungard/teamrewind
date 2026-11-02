@@ -8,7 +8,7 @@ import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class Net {
-    private static final String PROTOCOL = "6";
+    private static final String PROTOCOL = "7";
 
     /** Canal strict : un client sans le mod (ou avec une autre version) ne peut pas rejoindre. */
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(

@@ -229,6 +229,15 @@ public final class DirectorBrain {
         later(3 * SEC, false, 0L, say(-1, lines.toArray(new Packets.DirectorMsg.Line[0])));
     }
 
+    /**
+     * Le Directeur dit une phrase a toute l'equipe dans {@code delayTicks} (cle sous {@code teamrewind.director.}). Sert aux
+     * experiences annexes (annonce, reussite) : ce n'est pas une pique, elle ne compte pas dans le quota.
+     */
+    static void speak(int delayTicks, String key, String... args) {
+        if (server == null || !enabled()) return;
+        later(delayTicks, false, 0L, say(-1, line(P + key, args)));
+    }
+
     /** Rien n'avance depuis longtemps : il pousse l'equipe vers l'acte suivant (compte comme une pique). */
     private static void stallHint(RunRecord run) {
         if (!QuestTracker.enabled() || !Quest.tracked(run) || clock - lastQuestClock < 18L * 60L * SEC) return;

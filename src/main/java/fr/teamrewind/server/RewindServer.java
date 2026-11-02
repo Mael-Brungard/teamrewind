@@ -1,6 +1,7 @@
 package fr.teamrewind.server;
 
 import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
 import fr.teamrewind.Config;
 import fr.teamrewind.RewindPhase;
 import fr.teamrewind.TeamRewind;
@@ -11,15 +12,22 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import javax.annotation.Nullable;
+import net.minecraft.ChatFormatting;
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
 import net.minecraft.resources.ResourceKey;
@@ -30,7 +38,9 @@ import net.minecraft.server.level.ServerPlayer;
 import fr.teamrewind.ModSounds;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.BossEvent;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.GameType;
@@ -44,6 +54,7 @@ import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.server.ServerAboutToStartEvent;
 import net.minecraftforge.event.server.ServerStartingEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.event.server.ServerStoppingEvent;
@@ -99,6 +110,16 @@ public final class RewindServer {
     private static int lastVotes = -1;
     private static int lastNeeded = -1;
 
+    /** Compte a rebours de depart (ticks restants) ; -1 = pas en cours. Seulement pendant WAITING. */
+    private static int countdownTicks = -1;
+    private static int countdownTotal;
+    /** Point de depart du nouveau monde, trouve au premier besoin (WAITING) ; null tant qu'on ne l'a pas cherche. */
+    @Nullable
+    private static BlockPos waitAnchor;
+    /** Jusqu'a quel tick serveur les degats de chute et d'etouffement sont ignores (apres le depart). */
+    private static long graceUntil;
+    private static int sinceConfine;
+
     private static boolean wipeOnStop;
     private static Path pendingServerDir;
     private static Path pendingWorldDir;
@@ -112,6 +133,12 @@ public final class RewindServer {
     // =====================================================================================
     //  Cycle de vie du serveur
     // =====================================================================================
+
+    /** Avant le chargement du monde : c'est le moment de remettre en place les donnees du telephone gardees au reset. */
+    @SubscribeEvent
+    public static void onServerAboutToStart(ServerAboutToStartEvent e) {
+        PhoneKeeper.onAboutToStart(e.getServer());
+    }
 
     @SubscribeEvent
     public static void onServerStarting(ServerStartingEvent e) {
@@ -127,9 +154,13 @@ public final class RewindServer {
         ReplaySession.clear();
         FearDirector.reset();
         DirectorBrain.onServerStarting(e.getServer());
+        PhoneKeeper.onServerStarting(e.getServer());
         deadTicks = 0;
         restartTicks = 0;
         waitTicks = 0;
+        countdownTicks = -1;
+        waitAnchor = null;
+        graceUntil = 0L;
         lastVotes = -1;
         lastNeeded = -1;
         wipeOnStop = false;
@@ -181,6 +212,7 @@ public final class RewindServer {
 
     @SubscribeEvent
     public static void onServerStopping(ServerStoppingEvent e) {
+        PhoneKeeper.onServerStopping(e.getServer());
         RunTracker.onServerStopping();
         DirectorBrain.onServerStopping();
         if (wipeOnStop) {
@@ -189,10 +221,14 @@ public final class RewindServer {
         }
     }
 
-    /** Le monde est ferme a ce stade : on peut le vider sans risque. */
-    @SubscribeEvent
+    /**
+     * Le monde est ferme a ce stade : on peut le vider sans risque. Priorite la plus basse : tous les autres mods ont fini
+     * d'ecrire leurs fichiers (CrazyPhone vide ses photos a l'arret du serveur) avant la copie du telephone et l'effacement.
+     */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onServerStopped(ServerStoppedEvent e) {
         if (wipeOnStop && pendingWorldDir != null && pendingServerDir != null) {
+            PhoneKeeper.backup(pendingServerDir, pendingWorldDir); // les donnees de CrazyPhone survivent au reset
             try {
                 WorldWiper.wipe(pendingServerDir, pendingWorldDir, Config.ARCHIVE_OLD_WORLD.get(), Config.PRESERVED_FOLDERS.get());
                 TeamRewind.LOGGER.info("[Team Rewind] Monde reinitialise ({}).", pendingWorldDir);
@@ -238,8 +274,15 @@ public final class RewindServer {
     /** Hors PLAYING, personne ne prend de degats. */
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onLivingAttack(LivingAttackEvent e) {
-        if (phase != RewindPhase.PLAYING && e.getEntity() instanceof ServerPlayer) {
+        if (!(e.getEntity() instanceof ServerPlayer)) return;
+        if (phase != RewindPhase.PLAYING) {
             e.setCanceled(true);
+        } else if (server != null && server.getTickCount() < graceUntil) {
+            // juste apres le depart : pas de degats de chute ni d'etouffement (point de depart mal place)
+            DamageSource src = e.getSource();
+            if (src.is(DamageTypes.FALL) || src.is(DamageTypes.IN_WALL) || src.is(DamageTypes.FLY_INTO_WALL)) {
+                e.setCanceled(true);
+            }
         }
     }
 
@@ -354,6 +397,7 @@ public final class RewindServer {
             case PLAYING -> {
                 SharedHealth.tick(server);
                 FearDirector.tick(server);
+                PhoneKeeper.tick(server);
                 RunTracker.tick(server);
                 ServerRecorder.tick(server);
                 // Filet de securite : un autre mod a mis les PV a 0 sans passer par die().
@@ -392,11 +436,19 @@ public final class RewindServer {
                 }
             }
             case WAITING -> {
-                waitTicks++;
-                if (waitTicks % 20 == 0) {
-                    int present = broadcastWaiting(players);
-                    if (present >= expected.size() || waitTicks >= Config.WAIT_TIMEOUT_SECONDS.get() * 20) {
-                        release();
+                if (++sinceConfine >= 5) { // 4 fois par seconde : on garde tout le monde pres du point de depart
+                    sinceConfine = 0;
+                    keepNearSpawn(players, countdownTicks >= 0 ? 6.0 : Config.WAIT_RADIUS.get());
+                }
+                if (countdownTicks >= 0) {
+                    tickCountdown();
+                } else {
+                    waitTicks++;
+                    if (waitTicks % 20 == 0) {
+                        int present = broadcastWaiting(players);
+                        if (present >= expected.size() || waitTicks >= Config.WAIT_TIMEOUT_SECONDS.get() * 20) {
+                            beginCountdown();
+                        }
                     }
                 }
             }
@@ -541,10 +593,12 @@ public final class RewindServer {
     public static void abort(@Nullable Component reason) {
         if (server == null) return;
         boolean newRun = phase != RewindPhase.PLAYING; // /rewind abort en pleine partie ne coupe pas la run
+        boolean wasWaiting = phase == RewindPhase.WAITING;
         phase = RewindPhase.PLAYING;
         votes.clear();
         expected.clear();
         waitTicks = 0;
+        countdownTicks = -1;
         lastVotes = -1;
         lastNeeded = -1;
         if (bossBar != null) {
@@ -567,9 +621,15 @@ public final class RewindServer {
         previousPos.clear();
         gatherDim = null;
         gatherPos = null;
+        if (wasWaiting) {
+            placeAllSafely(); // sol plein, pas de chute ni d'etouffement
+            graceUntil = server.getTickCount() + Config.SPAWN_PROTECTION_SECONDS.get() * 20L;
+        }
+        waitAnchor = null;
         if (newRun) {
             FearDirector.reset();
             DirectorBrain.onNewRun(true); // la run qui commence suit une mort ou un reset
+            PhoneKeeper.onNewRun();
             WorldRules.apply(server); // nouvelle run : les regles de la config s'appliquent aussi sans reset du monde
             RunTracker.startRun(server);
         }
@@ -597,13 +657,100 @@ public final class RewindServer {
         return present;
     }
 
-    /** Tout le monde est la (ou delai ecoule) : tous les joueurs demarrent au meme instant. */
+    /** Joueurs reels connectes (sans les faux joueurs d'autres mods). */
+    private static List<ServerPlayer> humans() {
+        List<ServerPlayer> out = new ArrayList<>();
+        if (server == null) return out;
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+            if (!(p instanceof FakePlayer)) out.add(p);
+        }
+        return out;
+    }
+
+    /** Le point de depart du nouveau monde : un endroit sur pres du spawn, cherche une seule fois. */
+    private static BlockPos anchor() {
+        if (waitAnchor == null) {
+            ServerLevel overworld = server.overworld();
+            BlockPos spawn = overworld.getSharedSpawnPos();
+            BlockPos safe = SafeSpawn.find(overworld, spawn, 32);
+            waitAnchor = safe != null ? safe : spawn;
+        }
+        return waitAnchor;
+    }
+
+    /** Pose le joueur sur sa place (numero {@code index} sur {@code count}) autour du point de depart. */
+    private static void placeAtSpawn(ServerPlayer p, int index, int count) {
+        if (server == null) return;
+        ServerLevel overworld = server.overworld();
+        SafeSpawn.place(p, overworld, SafeSpawn.ringSpot(overworld, anchor(), index, count, 2.5));
+    }
+
+    /** Tout le monde au sol, en lieu sur, en cercle autour du point de depart. */
+    private static void placeAllSafely() {
+        List<ServerPlayer> players = humans();
+        for (int i = 0; i < players.size(); i++) placeAtSpawn(players.get(i), i, players.size());
+    }
+
+    /** Pendant l'attente : personne ne s'eloigne du point de depart. */
+    private static void keepNearSpawn(List<ServerPlayer> players, double radius) {
+        if (server == null) return;
+        ServerLevel overworld = server.overworld();
+        BlockPos center = anchor();
+        for (ServerPlayer p : players) {
+            if (p instanceof FakePlayer) continue;
+            if (SafeSpawn.confine(p, overworld, center, radius)) {
+                p.displayClientMessage(Component.translatable("teamrewind.waiting.limit").withStyle(ChatFormatting.DARK_RED), true);
+            }
+        }
+    }
+
+    /**
+     * Tout le monde est la (ou delai ecoule) : compte a rebours de quelques secondes, tous au sol autour du point de depart,
+     * puis le depart (voir {@link #release()}). Sans effet si le compte a rebours est deja en cours.
+     */
+    private static void beginCountdown() {
+        if (server == null || phase != RewindPhase.WAITING || countdownTicks >= 0) return;
+        int seconds = Config.START_COUNTDOWN_SECONDS.get();
+        if (seconds <= 0) {
+            release();
+            return;
+        }
+        placeAllSafely();
+        countdownTotal = seconds * 20;
+        countdownTicks = countdownTotal;
+        TeamRewind.LOGGER.info("[Team Rewind] Depart dans {} secondes.", seconds);
+    }
+
+    private static void tickCountdown() {
+        if (countdownTicks <= 0) {
+            release();
+            return;
+        }
+        if (countdownTicks % 20 == 0) {
+            int seconds = countdownTicks / 20;
+            if (bossBar != null) {
+                bossBar.setName(Component.translatable("teamrewind.bossbar.countdown", seconds));
+                bossBar.setProgress(Math.max(0.0F, Math.min(1.0F, (float) countdownTicks / countdownTotal)));
+            }
+            Component number = Component.literal(Integer.toString(seconds)).withStyle(ChatFormatting.DARK_RED, ChatFormatting.BOLD);
+            for (ServerPlayer p : humans()) {
+                p.connection.send(new ClientboundSetTitlesAnimationPacket(0, 16, 4));
+                p.connection.send(new ClientboundSetSubtitleTextPacket(Component.translatable("teamrewind.countdown.sub")));
+                p.connection.send(new ClientboundSetTitleTextPacket(number));
+                p.playNotifySound(ModSounds.UI_COUNTDOWN.get(), SoundSource.MASTER, 1.0F, 1.0F);
+            }
+        }
+        countdownTicks--;
+    }
+
+    /** Fin du compte a rebours (ou depart force) : tous les joueurs demarrent au meme instant, poses en lieu sur. */
     private static void release() {
         if (server == null || phase != RewindPhase.WAITING) return;
         TeamRewind.LOGGER.info("[Team Rewind] Depart de la partie.");
         abort(null);
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             p.connection.send(new ClientboundSetTitlesAnimationPacket(5, 40, 15));
+            p.connection.send(new ClientboundSetSubtitleTextPacket(Component.empty()));
             p.connection.send(new ClientboundSetTitleTextPacket(Component.translatable("teamrewind.title.go")));
             p.playNotifySound(ModSounds.WORLD_AWAKEN.get(), SoundSource.MASTER, 1.0F, 1.0F);
         }
@@ -618,6 +765,7 @@ public final class RewindServer {
         if (server == null || !(e.getEntity() instanceof ServerPlayer p) || p instanceof FakePlayer) return;
         RunTracker.sendTo(p); // historique + run en cours
         DirectorBrain.onLogin(p);
+        PhoneKeeper.onLogin(p);
         if (phase == RewindPhase.PLAYING) return;
 
         // Arrive en plein replay / vote / attente : spectateur, barre, etat courant.
@@ -628,13 +776,17 @@ public final class RewindServer {
             ReplaySession.sendTo(p); // avant PhaseMsg : l'annonce de la mort remet la phase du client sur DEAD
         } else {
             p.setGameMode(GameType.SPECTATOR);
+            if (phase == RewindPhase.WAITING) { // monde neuf : on le pose pres du point de depart, pas n'importe ou
+                List<ServerPlayer> all = humans();
+                placeAtSpawn(p, Math.max(0, all.indexOf(p)), Math.max(1, all.size()));
+            }
         }
         if (bossBar != null) bossBar.addPlayer(p);
         Net.CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new Packets.PhaseMsg(phase, Math.max(0, restartTicks / 20)));
 
         if (phase == RewindPhase.WAITING) {
             int present = broadcastWaiting(server.getPlayerList().getPlayers());
-            if (present >= expected.size()) release(); // le dernier joueur attendu vient d'arriver
+            if (present >= expected.size()) beginCountdown(); // le dernier joueur attendu vient d'arriver
         } else {
             broadcastVotes(true);
         }
@@ -669,7 +821,8 @@ public final class RewindServer {
                     if (phase == RewindPhase.DEAD) {
                         startRestart();
                     } else if (phase == RewindPhase.WAITING) {
-                        release();
+                        if (countdownTicks >= 0) release(); // un second /rewind force coupe le compte a rebours
+                        else beginCountdown();
                     } else {
                         ctx.getSource().sendFailure(Component.translatable("teamrewind.chat.no_vote"));
                     }
@@ -735,6 +888,23 @@ public final class RewindServer {
                                             IntegerArgumentType.getInteger(ctx, "step") - 1);
                                     return 1;
                                 }))))
+                .then(Commands.literal("scare").requires(s -> s.hasPermission(2))
+                        .executes(ctx -> scare(ctx.getSource(), List.of(ctx.getSource().getPlayerOrException()), "screamer"))
+                        .then(Commands.argument("targets", EntityArgument.players())
+                                .executes(ctx -> scare(ctx.getSource(), EntityArgument.getPlayers(ctx, "targets"), "screamer"))
+                                .then(Commands.argument("type", StringArgumentType.word())
+                                        .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(FearDirector.TYPES, builder))
+                                        .executes(ctx -> scare(ctx.getSource(), EntityArgument.getPlayers(ctx, "targets"),
+                                                StringArgumentType.getString(ctx, "type"))))))
+                .then(Commands.literal("experiment")
+                        .executes(ctx -> {
+                            SideQuests.report(ctx.getSource());
+                            return 1;
+                        })
+                        .then(Commands.literal("complete").requires(s -> s.hasPermission(2))
+                                .executes(ctx -> SideQuests.forceComplete(ctx.getSource())))
+                        .then(Commands.literal("skip").requires(s -> s.hasPermission(2))
+                                .executes(ctx -> SideQuests.skip(ctx.getSource()))))
                 .then(Commands.literal("resetall").requires(s -> s.hasPermission(3))
                         .executes(ctx -> {
                             ctx.getSource().sendFailure(Component.translatable("teamrewind.chat.resetall_warn"));
@@ -751,5 +921,22 @@ public final class RewindServer {
                     ctx.getSource().sendSuccess(() -> Component.translatable("teamrewind.chat.stats_reset"), true);
                     return 1;
                 })));
+    }
+
+    /** /rewind scare : declenche une frayeur (par defaut le screamer) sur les joueurs vises. */
+    private static int scare(CommandSourceStack src, Collection<ServerPlayer> targets, String type) {
+        String kind = type.toLowerCase(Locale.ROOT);
+        if (!FearDirector.TYPES.contains(kind)) {
+            src.sendFailure(Component.translatable("teamrewind.scare.cmd.unknown", type, String.join(", ", FearDirector.TYPES)));
+            return 0;
+        }
+        int sent = 0;
+        for (ServerPlayer p : targets) {
+            if (p instanceof FakePlayer) continue;
+            if (FearDirector.trigger(p, kind)) sent++;
+        }
+        final int count = sent;
+        src.sendSuccess(() -> Component.translatable("teamrewind.scare.cmd.sent", count, kind), true);
+        return sent;
     }
 }

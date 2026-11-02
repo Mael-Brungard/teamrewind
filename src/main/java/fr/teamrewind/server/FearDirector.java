@@ -99,6 +99,49 @@ public final class FearDirector {
         }
     }
 
+    // ------------------------------------------------------------------ declenchement a la main
+
+    /** Les frayeurs que /rewind scare sait declencher ("random" en tire une au hasard parmi les discretes). */
+    public static final List<String> TYPES = List.of("screamer", "steps", "knock", "drag", "musicbox", "scream",
+            "whisper", "chat", "flicker", "eyes", "static", "darkness", "shake", "random");
+
+    /**
+     * /rewind scare : declenche une frayeur precise sur un joueur, sans attendre le tirage au sort et quels que soient les
+     * reglages de frayeurs de la config (c'est un op qui decide). Cote client, le screamer reste coupe par l'option
+     * d'accessibilite reduceFlashing et par jumpscares = false.
+     *
+     * @return false si le type est inconnu
+     */
+    public static boolean trigger(ServerPlayer p, String type) {
+        switch (type) {
+            case "screamer" -> { // l'image-choc, un cri tout pres, et le sol qui tremble
+                visual(p, Packets.ScareMsg.JUMP, 0);
+                behind(p, ModSounds.SCARE_SCREAM, 1.5, 1.0F, 0.95F);
+                visual(p, Packets.ScareMsg.SHAKE, 0);
+            }
+            case "steps" -> behind(p, ModSounds.SCARE_STEPS, 4.0, 1.0F, 1.0F);
+            case "knock" -> behind(p, ModSounds.SCARE_KNOCK, 3.0, 1.0F, 1.0F);
+            case "drag" -> behind(p, ModSounds.SCARE_DRAG, 6.0, 1.0F, 1.0F);
+            case "musicbox" -> behind(p, ModSounds.SCARE_MUSICBOX, 8.0, 1.0F, 1.0F);
+            case "scream" -> behind(p, ModSounds.SCARE_SCREAM, 9.0, 1.0F, 0.9F);
+            case "whisper" -> visual(p, Packets.ScareMsg.WHISPER, RND.nextInt(10));
+            case "chat" -> fakeChat(p);
+            case "flicker" -> visual(p, Packets.ScareMsg.FLICKER, 0);
+            case "eyes" -> visual(p, Packets.ScareMsg.EYES, 0);
+            case "static" -> visual(p, Packets.ScareMsg.STATIC, 0);
+            case "darkness" -> darkness(p);
+            case "shake" -> visual(p, Packets.ScareMsg.SHAKE, 0);
+            case "random" -> {
+                String[] soft = {"steps", "knock", "drag", "musicbox", "whisper", "chat", "flicker", "eyes", "static", "shake"};
+                return trigger(p, soft[RND.nextInt(soft.length)]);
+            }
+            default -> {
+                return false;
+            }
+        }
+        return true;
+    }
+
     // ------------------------------------------------------------------ tirage
 
     private static boolean eligible(ServerPlayer p) {

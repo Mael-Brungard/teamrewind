@@ -2,6 +2,19 @@
 
 [🇫🇷 Français](CHANGELOG.md) · 🇬🇧 English
 
+## 0.7.0 · "The Director's experiments"
+
+**A clean start, phones that survive resets, scares on demand, and a Director who pays (a little) for his test subjects.**
+
+- **A gentle start**: once everyone is back in the new world, a **3-second countdown** (big number, bar, sound) comes before the start. Everyone is then placed on a **safe spot** (solid floor, no water, lava or fire, room for the head) around the world spawn: no more multi-block falls or suffocating in rock. Fall and suffocation damage is also ignored for 6 seconds after the start. Settings: `startCountdownSeconds`, `spawnProtectionSeconds`.
+- **No exploring while waiting**: spectators can no longer stray more than 24 blocks from the starting point (`waitRadius`), nor go up or down too far; the Director holds them back with a message. `/rewind force` while waiting starts the countdown.
+- **CrazyPhone, mandatory and kept**: with the CrazyPhone mod installed, every player always has a phone in their inventory. If they lose it, the Director **hands it back with the same number** (at most 4 times per run). On a world reset, CrazyPhone's data (**numbers, contacts, groups, conversations, photos**) is copied before the wipe and put back into the new world. `[phone]` section, all of it can be turned off.
+- **`/rewind scare [players] [type]`** (op): triggers a scare on demand on one player or the whole team. A real **screamer** by default (shock image, scream behind you, shake); twelve other types (steps, knocks, music box, eyes, darkness…) or `random`. No damage.
+- **The Director's handouts**: at each quest act, every living player gets a little help (apples, gold ingots, fire resistance, healing or slow falling potions, golden apples). A few apples, a handful of gold, two golden apples over the whole quest: it helps you hold on, it doesn't replace natural regeneration. `[rewards]` section (`amountPercent` to tune it).
+- **The Director's experiments** (side quests): eight missions offered one by one (sleep, breed a baby animal, trade, brew a potion, kill ten monsters, deflect an arrow with a shield, enchant, cure a zombie villager), each with its line of the story and a reward for the whole team. No time limit, in an order that changes every run (the simplest first). Progress already made before the run doesn't count. `[experiments]` section; `/rewind experiment` (op) to see, validate or skip them.
+- Network protocol **7**: update the server and all players at the same time.
+- Good to know: experiments in progress do not survive a server restart mid-run; `/rewind quest complete` and `/rewind experiment complete` also give the rewards; `/rewind resetall` does not touch phones ([how to start them over](docs/en/server.md#phones-crazyphone)).
+
 ## 0.6.3 · "The observation room"
 
 **A horror title screen, and a place to put the modpack's name.**

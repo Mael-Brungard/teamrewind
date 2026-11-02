@@ -62,6 +62,7 @@ public final class QuestTracker {
 
     /** Nouvelle run ({@code resumed} = run reprise après un redémarrage du serveur). */
     static void reset(boolean resumed) {
+        SideQuests.reset(resumed); // les experiences du Directeur repartent avec la run
         BASELINE.clear();
         adopt = resumed;
         sinceCheck = 0;
@@ -174,6 +175,7 @@ public final class QuestTracker {
         TeamRewind.LOGGER.info("[Team Rewind] Quete : acte {} ({}) franchi par {} a {}.", q.roman(), q.key,
                 who.isEmpty() ? "?" : who, Scoring.time(run.ticks));
         DirectorBrain.onQuest(q, by, run);
+        Rewards.onQuest(server, q); // la petite recompense du palier
 
         if (q == Quest.DRAGON && Config.END_RUN_ON_VICTORY.get()) {
             victoryBy = by == null ? null : by.getUUID();

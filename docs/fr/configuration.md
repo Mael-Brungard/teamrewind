@@ -29,6 +29,36 @@ Modifiez-les serveur arrêté (ou rechargez en redémarrant). Les options absent
 |---|---|---|
 | `waitForPlayers` | `true` | Le nouveau monde reste figé tant que tous les joueurs ne sont pas revenus, puis tout le monde démarre en même temps. |
 | `waitTimeoutSeconds` | `90` (10–600) | Démarre quand même après ce délai s'il manque quelqu'un. |
+| `startCountdownSeconds` | `3` (0–10) | Quand tout le monde est revenu, un **compte à rebours** (titre, barre et son) précède le départ. `0` = départ immédiat. |
+| `waitRadius` | `24` (8–128) | Pendant l'attente, les joueurs (spectateurs) ne peuvent pas s'éloigner de plus de ce nombre de blocs du point de départ (6 blocs pendant le compte à rebours). |
+| `spawnProtectionSeconds` | `6` (0–60) | Après le départ, les dégâts de **chute et d'étouffement** sont ignorés pendant ce délai (les autres dégâts restent normaux). |
+
+Au départ, chaque joueur est posé sur un **point sûr** près du point d'apparition du monde (sol plein, ni eau, ni lave, ni feu, de la place pour la tête), réparti en cercle pour ne pas empiler tout le monde.
+
+### `[phone]` : téléphone CrazyPhone
+
+Sans effet si le mod CrazyPhone n'est pas installé.
+
+| Option | Défaut | Rôle |
+|---|---|---|
+| `enabled` | `true` | Intégration de CrazyPhone. |
+| `required` | `true` | Chaque joueur a **toujours** un téléphone : donné à l'arrivée, rendu (même numéro) s'il le perd ou le jette. Au plus 4 retours par run. |
+| `keepAcrossResets` | `true` | Au reset du monde, les données de CrazyPhone (numéros, contacts, groupes, conversations, photos) sont **gardées** et restaurées dans le monde neuf. |
+
+### `[rewards]` : coups de pouce du Directeur
+
+| Option | Défaut | Rôle |
+|---|---|---|
+| `enabled` | `true` | À chaque acte de la quête et à chaque expérience réussie, **chaque joueur en vie** reçoit une petite récompense (pommes, or, potions, pommes en or). |
+| `amountPercent` | `100` (0–300) | Quantités en pourcentage (`50` = moitié moins, `0` = aucune récompense). Au moins 1 de chaque objet tant qu'elle n'est pas à 0. |
+
+### `[experiments]` : expériences du Directeur (quêtes annexes)
+
+| Option | Défaut | Rôle |
+|---|---|---|
+| `enabled` | `true` | Le Directeur propose, une à la fois, huit expériences annexes contre récompense. |
+| `firstDelayMinutes` | `4` (0–120) | Minutes de jeu avant la première. |
+| `gapMinutes` | `3` (0–120) | Minutes de répit entre la fin d'une expérience et l'annonce de la suivante. |
 
 ### `[health]` : vie partagée
 
@@ -150,6 +180,8 @@ Pour un modpack : mettez `packName`, `packVersion` et `serverAddress` dans le fi
 | `/rewind abort` | op (niveau 2) | Annule replay / vote / attente et rend le jeu aux joueurs. |
 | `/rewind quest complete <1-9>` | op (niveau 2) | Valide à la main un acte de la quête (test, ou acte non détecté), crédité à l'opérateur qui tape la commande. Valider l'acte IX termine la run en victoire. |
 | `/rewind story all` | op (niveau 2) | Lance la visite guidée pour toute l'équipe. |
+| `/rewind scare [joueurs] [type]` | op (niveau 2) | **Envoie une frayeur** aux joueurs ciblés (sans cible : à vous-même, pour tester). Types : `screamer` (défaut : image-choc, cri dans le dos et secousse), `steps`, `knock`, `drag`, `musicbox`, `scream`, `whisper`, `chat`, `flicker`, `eyes`, `static`, `darkness`, `shake`, `random` (une petite au hasard). Aucun dégât. Exemples : `/rewind scare` (vous), `/rewind scare Steve` (un screamer à Steve), `/rewind scare @a eyes` (tout le monde). |
+| `/rewind experiment` | op (niveau 2) | Affiche l'expérience du Directeur en cours et celles à venir. `/rewind experiment complete` la valide à la main (récompense comprise), `/rewind experiment skip` la saute. |
 | `/rewind director test [0-7]` | op (niveau 2) | Joue tout de suite une astuce (0 accueil, 2 soins, 5 replay, 6 vote, 7 renaissance) sans toucher à la progression ou, avec un autre numéro ou sans numéro, une pique au hasard. |
 | `/rewind resetstats` | op (niveau 3) | Efface tout l'historique des runs (utile après vos tests). |
 | `/rewind resetall confirm` | op (niveau 3) | **Remise à zéro complète** : efface toutes les runs passées, remet la run en cours au numéro 1 (stats, quête et barre de vie neuves), efface la progression du Directeur et relance la visite guidée pour tout le monde. Irréversible ; le monde et les inventaires ne sont pas touchés. Sans `confirm`, la commande n'affiche qu'un avertissement. |

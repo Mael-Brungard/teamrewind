@@ -55,6 +55,19 @@ public final class Config {
     public static final ForgeConfigSpec.IntValue VOTE_TIMEOUT_SECONDS;
     public static final ForgeConfigSpec.BooleanValue WAIT_FOR_PLAYERS;
     public static final ForgeConfigSpec.IntValue WAIT_TIMEOUT_SECONDS;
+    public static final ForgeConfigSpec.IntValue START_COUNTDOWN_SECONDS;
+    public static final ForgeConfigSpec.IntValue WAIT_RADIUS;
+    public static final ForgeConfigSpec.IntValue SPAWN_PROTECTION_SECONDS;
+
+    public static final ForgeConfigSpec.BooleanValue PHONE_ENABLED;
+    public static final ForgeConfigSpec.BooleanValue PHONE_REQUIRED;
+    public static final ForgeConfigSpec.BooleanValue PHONE_KEEP;
+
+    public static final ForgeConfigSpec.BooleanValue REWARDS_ENABLED;
+    public static final ForgeConfigSpec.IntValue REWARDS_PERCENT;
+    public static final ForgeConfigSpec.BooleanValue EXPERIMENTS_ENABLED;
+    public static final ForgeConfigSpec.IntValue EXPERIMENTS_FIRST_DELAY_MINUTES;
+    public static final ForgeConfigSpec.IntValue EXPERIMENTS_GAP_MINUTES;
 
     public static final ForgeConfigSpec.BooleanValue SCARES_ENABLED;
     public static final ForgeConfigSpec.IntValue SCARE_MIN_SECONDS;
@@ -108,6 +121,61 @@ public final class Config {
         WAIT_TIMEOUT_SECONDS = common
                 .comment("Temps maximum d'attente (secondes) avant de demarrer meme s'il manque des joueurs.")
                 .defineInRange("waitTimeoutSeconds", 90, 10, 600);
+        START_COUNTDOWN_SECONDS = common
+                .comment("Compte a rebours (secondes) affiche a tout le monde juste avant le depart, quand tous les joueurs",
+                        "sont la (ou que le delai d'attente est ecoule). Les joueurs sont alors poses au sol, en lieu sur.",
+                        "0 = depart immediat.")
+                .defineInRange("startCountdownSeconds", 3, 0, 10);
+        WAIT_RADIUS = common
+                .comment("Pendant l'attente, les joueurs (spectateurs) ne peuvent pas s'eloigner de plus de ce nombre de blocs",
+                        "du point de depart : ils sont ramenes, pour ne pas explorer ni charger le monde avant le depart.")
+                .defineInRange("waitRadius", 24, 8, 128);
+        SPAWN_PROTECTION_SECONDS = common
+                .comment("Apres le depart, les degats de chute et d'etouffement sont ignores pendant ce temps (secondes),",
+                        "au cas ou le point de depart serait mal place. 0 = aucune protection.")
+                .defineInRange("spawnProtectionSeconds", 6, 0, 60);
+        common.pop();
+
+        common.push("phone");
+        PHONE_ENABLED = common
+                .comment("Integration du mod CrazyPhone (crazyphone-1.8.x pour Forge 1.20.1). Sans effet si CrazyPhone n'est pas installe.",
+                        "false = Team Rewind ne s'occupe pas du telephone.")
+                .define("enabled", true);
+        PHONE_REQUIRED = common
+                .comment("Si true : chaque joueur a TOUJOURS un telephone dans son inventaire. S'il le perd (jete, coffre, lave...),",
+                        "le Directeur lui en rend un (le meme numero) au bout de quelques secondes.")
+                .define("required", true);
+        PHONE_KEEP = common
+                .comment("Si true : au reset du monde, les donnees de CrazyPhone (numeros, contacts, groupes, conversations, photos)",
+                        "sont gardees dans teamrewind/crazyphone/ puis remises dans le monde neuf, et chaque joueur retrouve son numero.",
+                        "false = le telephone repart de zero a chaque run (comme le reste du monde).")
+                .define("keepAcrossResets", true);
+        common.pop();
+
+        common.push("rewards");
+        REWARDS_ENABLED = common
+                .comment("Recompenses de palier : a chaque acte de la quete du Dragon, chaque joueur recoit un petit coup de pouce",
+                        "(pommes, or, potions, pommes en or). Elles aident sans rendre la partie facile.",
+                        "Concerne aussi les recompenses des experiences du Directeur.")
+                .define("enabled", true);
+        REWARDS_PERCENT = common
+                .comment("Quantite des recompenses, en pourcentage de la valeur par defaut (100 = normal, 50 = moitie moins,",
+                        "200 = le double). Au moins 1 de chaque objet tant que ce n'est pas 0. 0 = aucune recompense.")
+                .defineInRange("amountPercent", 100, 0, 300);
+        common.pop();
+
+        common.push("experiments");
+        EXPERIMENTS_ENABLED = common
+                .comment("Les experiences du Directeur : des quetes annexes. Il demande a l'equipe de realiser une experience",
+                        "(dormir, elever un animal, tuer des monstres, guerir un villageois zombie...) contre une recompense.",
+                        "Une seule a la fois, au fil de la run. /rewind experiment pour voir l'experience en cours.")
+                .define("enabled", true);
+        EXPERIMENTS_FIRST_DELAY_MINUTES = common
+                .comment("Minutes de jeu avant la premiere experience de la run.")
+                .defineInRange("firstDelayMinutes", 4, 0, 120);
+        EXPERIMENTS_GAP_MINUTES = common
+                .comment("Minutes de repit entre la fin d'une experience et l'annonce de la suivante.")
+                .defineInRange("gapMinutes", 3, 0, 120);
         common.pop();
 
         common.push("health");
