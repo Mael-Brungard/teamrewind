@@ -2,6 +2,30 @@
 
 [🇫🇷 Français](CHANGELOG.md) · 🇬🇧 English
 
+## 0.7.2 · "The Director's route"
+
+**A Quests tab rebuilt from the ground up, and a compass so you never lose your teammates.**
+
+- **Quests tab rebuilt**: a **route** at the top (each of the nine acts shown by its item, laid on the points bar: gold, pulsing or veiled), the **experiments on the left** (icon, progress, who completed it) and, on the right, the **file** with the Director in his monitor (REC light, static when you switch files, blinking cursor), a **stamp** "COMPLETE" / "DROPPED" / "CLEARED", **checklists with each item's icon** (the next line to find blinks), the progress bar, and the **reward in slots** (name on hover, quantity). Tooltips, scrollbars, entrance animations, **keyboard navigation** (`↑` `↓` `Home` `End` `Page Up` `Page Down`) and a layout that adapts to small windows.
+- **"Under watch"**: three gauges (**Hunger**, **Wounds**, **Darkness**) show what the Director is waiting for, with the cooldown before his next offer. An experiment no longer shows up "for no reason": you watch the gauge fill. A pulsing dot on the tab tells you an experiment is running.
+- **On screen**: the current experiment is shown under the run tracker (icon, name, items checked live or progress bar), and a **banner** slides down when an experiment is offered, completed (and by whom) or abandoned.
+- **Teammate compass**: on the **experience bar**, one **small colored dot per teammate** shows which way they are relative to your camera (center = ahead, edges = to the side, pale dot = behind). Even from very far away, even out of sight. When a teammate is almost straight ahead and far, their **name and distance** appear under the crosshair. The experience bar keeps its role; each player has **the same color for everyone** (also shown in the Survival tab and the full tracker). Settings: `showCompass` (client), `[compass] enabled` (server, turns it all off).
+- **One source for rewards and icons**: the screen shows exactly what the server gives (same catalog on both sides).
+- Network protocol **9**: update the server and all players at the same time. The server now sends the position of living players twice a second (`[compass] enabled = false` to turn it off).
+- Text: the old spelled-out reward lines in the tab are replaced by item slots.
+
+## 0.7.1 · "The Director's file"
+
+**Quests get a tab and a narrator, experiments only show up when you need them, and the loot goes to whoever earns it.**
+
+- **New "Quests" tab** (statistics, `H` key): the files on the left (the nine acts, then the run's experiments), the chosen file on the right. The **Director explains each quest** with his lore, letter by letter, in front of his portrait (a click cuts him off), then the objective, the **checklist** or progress bar, and the reward. Quests are **shared by the whole team**: everyone sees progress live, including players who join mid-run. Files not yet pulled out stay sealed.
+- **Fifteen experiments, including item-combination challenges**: the **autopsy** (rotten flesh, bone, string, gunpowder, spider eye, between you), the **laboratory** (fermented spider eye, magma cream, glistering melon, golden carrot, Ghast tear), the **masked ball** (one player wears a carved pumpkin, leather tunic and golden leggings), the **dark room** (the whole team 45 seconds in complete darkness), the **tasting menu** (8 different foods), Creepers and Endermen to kill, on top of the eight from 0.7.0. Some only come after a quest act.
+- **Experiments only when needed**: the Director no longer offers anything at random. He waits until the team is **starving** (stomach nearly empty, almost nothing to eat), **wounded with nothing to heal** (health half empty, no golden apple or healing potion) or **in the dark without a torch** for 15 seconds, and says so in one line. At most 5 per run (`perRun`), 8 minutes before the first (`firstDelayMinutes`), at least 10 minutes of rest (`gapMinutes`). An experiment nobody completes within 25 minutes is dropped (`giveUpMinutes`).
+- **Less loot, and for a single player**: the reward of an act or an experiment goes **only to whoever accomplishes it** (no longer the whole team) and is cut down to **one stack** (food, gold ingots, a potion or a golden apple). Act rewards are lighter.
+- **Phone: no more new number on every return**: the mod checks that `/crazyphone give <number>` really returned the phone with the right number, otherwise hands back a saved copy, and only gives a blank phone as a last resort. The console says which method was used.
+- Network protocol **8**: update the server and all players at the same time. The new defaults of `firstDelayMinutes` and `gapMinutes` do not apply to an existing config file.
+- Good to know: `/rewind experiment skip` drops the current experiment by hand; `/rewind quest complete` and `/rewind experiment complete` give the reward to whoever types the command.
+
 ## 0.7.0 · "The Director's experiments"
 
 **A clean start, phones that survive resets, scares on demand, and a Director who pays (a little) for his test subjects.**

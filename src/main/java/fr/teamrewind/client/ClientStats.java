@@ -2,6 +2,7 @@ package fr.teamrewind.client;
 
 import fr.teamrewind.RewindPhase;
 import fr.teamrewind.TeamRewind;
+import fr.teamrewind.net.Packets;
 import fr.teamrewind.stats.PlayerStats;
 import fr.teamrewind.stats.RunRecord;
 import fr.teamrewind.stats.Scoring;
@@ -52,6 +53,11 @@ public final class ClientStats {
     public static List<RunRecord> history = List.of();
     public static List<Career> careers = List.of();
     public static final ArrayDeque<Popup> POPUPS = new ArrayDeque<>();
+    /** Les experiences du Directeur de la run en cours (communes a toute l'equipe), dans l'ordre de la run. */
+    public static List<Packets.ExperimentsMsg.Entry> experiments = List.of();
+    /** La "surveillance" du Directeur (jauges de besoin, repit) et le moment ou elle a ete recue. */
+    public static Packets.ExperimentsMsg.Watch watch = Packets.ExperimentsMsg.Watch.NONE;
+    private static long watchStamp;
     /** Joueurs de la run en cours, du meilleur au moins bon (recalculé à chaque message, pas à chaque image). */
     private static List<PlayerStats> ranking = List.of();
 
@@ -61,11 +67,38 @@ public final class ClientStats {
         return ranking;
     }
 
+    /** Enregistre l'etat des experiences recu du serveur. */
+    public static void setExperiments(Packets.ExperimentsMsg msg) {
+        experiments = msg.entries();
+        watch = msg.watch();
+        watchStamp = System.nanoTime();
+    }
+
+    /** Secondes avant que le Directeur puisse proposer une experience (decompte local entre deux messages), ou -1. */
+    public static int nextInSeconds() {
+        if (watch.nextIn() < 0) return -1;
+        long elapsed = (System.nanoTime() - watchStamp) / 1_000_000_000L;
+        return (int) Math.max(0L, watch.nextIn() - elapsed);
+    }
+
+    /** L'experience en cours, ou null. */
+    @Nullable
+    public static Packets.ExperimentsMsg.Entry activeExperiment() {
+        for (Packets.ExperimentsMsg.Entry e : experiments) {
+            if (e.state() == 1) return e;
+        }
+        return null;
+    }
+
     public static void reset() {
         ranking = List.of();
         current = null;
         history = List.of();
         careers = List.of();
+        experiments = List.of();
+        watch = Packets.ExperimentsMsg.Watch.NONE;
+        CompassHud.clear();
+        ExpToast.clear();
         POPUPS.clear();
     }
 

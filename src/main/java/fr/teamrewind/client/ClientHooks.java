@@ -11,6 +11,8 @@ public final class ClientHooks {
     public static void onPhase(Packets.PhaseMsg msg) {
         ClientState.phase = msg.phase();
         ClientState.restartSeconds = msg.seconds();
+        CompassHud.clear(); // les positions des coequipiers ne valent que pendant la partie
+        ExpToast.clear();
         switch (msg.phase()) {
             case PLAYING -> {
                 ReplayPlayer.stop();
@@ -35,6 +37,8 @@ public final class ClientHooks {
         ClientState.deathAt = System.nanoTime();
         ClientState.victory = msg.victory();
         QuestBanner.clear();
+        CompassHud.clear();
+        ExpToast.clear();
         ClientState.resetVotes();
         HorrorFx.reset();
         DirectorPopup.clear(); // les piques de la partie n'ont plus de sens devant le replay
@@ -66,6 +70,15 @@ public final class ClientHooks {
 
     public static void onQuest(Packets.QuestMsg msg) {
         QuestBanner.show(msg);
+    }
+
+    public static void onExperiments(Packets.ExperimentsMsg msg) {
+        ExpToast.detect(ClientStats.experiments, msg.entries());
+        ClientStats.setExperiments(msg);
+    }
+
+    public static void onCompass(Packets.CompassMsg msg) {
+        CompassHud.onMessage(msg);
     }
 
     public static void onVotes(Packets.VotesMsg msg) {

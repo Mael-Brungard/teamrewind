@@ -33,6 +33,8 @@ public final class HudOverlay {
         if (!mc.options.hideGui) {
             HorrorFx.render(g, mc.font, w, h);
             QuestBanner.render(g, mc.font, w, h);
+            ExpToast.render(g, mc.font, w, h);
+            if (ClientState.phase == RewindPhase.PLAYING) CompassHud.render(g, mc.font, partialTick, w, h);
         }
         if (ClientState.phase == RewindPhase.WAITING) {
             renderWaiting(g, mc.font, w, h);
@@ -92,6 +94,8 @@ public final class HudOverlay {
             PlayerStats p = ranking.get(i);
             int ry = y + 27 + i * 11;
             Ui.face(g, p.id, x + 8, ry, 8);
+            int tint = CompassHud.colorOf(p.id);
+            if (tint != 0) CompassHud.dot(g, x + 4, ry + 3, 2, tint, 1.0); // la couleur du joueur sur la boussole
             String lost = Scoring.amount(p.taken);
             int lostX = x + WIDTH - 22 - font.width(lost);
             g.drawString(font, font.plainSubstrByWidth(p.name, Math.max(16, lostX - (x + 19) - 4)), x + 19, ry, Ui.TEXT, false);
@@ -100,7 +104,8 @@ public final class HudOverlay {
             g.drawString(font, grade, x + WIDTH - 12, ry, Scoring.color(grade), false);
         }
 
-        renderQuest(g, font, x, y + height + 4, r);
+        int questH = renderQuest(g, font, x, y + height + 4, r);
+        if (Config.SHOW_QUEST.get()) ExpTracker.render(g, font, x, y + height + 4 + (questH > 0 ? questH + 4 : 0));
         renderPopups(g, font, x + WIDTH + 6, y);
     }
 
@@ -159,6 +164,14 @@ public final class HudOverlay {
         }
         pose.popPose();
 
+        if (Config.SHOW_QUEST.get()) {
+            int trackerY = y + (int) (boxH * s) + 3;
+            pose.pushPose();
+            pose.translate(x, trackerY, 0.0F);
+            pose.scale(s, s, 1.0F);
+            ExpTracker.render(g, font, 0, 0);
+            pose.popPose();
+        }
         renderPopups(g, font, x + (int) (boxW * s) + 6, y);
     }
 
@@ -166,8 +179,8 @@ public final class HudOverlay {
      * L'objectif en cours (la quete du Dragon) : l'acte a accomplir, comment, et les neuf actes en pastilles.
      * C'est ce que le Directeur appelle « le seul but » : la note de la run en depend.
      */
-    private static void renderQuest(GuiGraphics g, Font font, int x, int y, RunRecord r) {
-        if (!Config.SHOW_QUEST.get() || !Quest.tracked(r)) return;
+    private static int renderQuest(GuiGraphics g, Font font, int x, int y, RunRecord r) {
+        if (!Config.SHOW_QUEST.get() || !Quest.tracked(r)) return 0;
         Quest next = Quest.next(r);
         int done = Quest.doneCount(r);
         List<FormattedCharSequence> hint = next == null
@@ -202,6 +215,7 @@ public final class HudOverlay {
             int px = x + 6 + q.ordinal() * (pip + gap);
             g.fill(px, py, px + pip, py + 4, color);
         }
+        return height;
     }
 
     /** Bulles "-3.5 PV Alex" qui montent et s'effacent. */

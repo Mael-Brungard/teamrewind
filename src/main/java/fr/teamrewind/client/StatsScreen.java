@@ -169,6 +169,9 @@ public final class StatsScreen extends Screen {
             Ui.round(g, x, py + 7, w, 17, 6, selectedTab ? Fx.BLOOD : (hover ? Ui.PANEL_HOVER : Ui.PANEL_HI));
             if (selectedTab) g.fill(x + 5, py + 22, x + w - 5, py + 23, Fx.BLOOD_BRIGHT);
             g.drawString(f, label, x + 8, py + 12, selectedTab ? 0xFFFFF4E8 : (hover ? Ui.TEXT : Ui.MUTED), false);
+            if (i == QUEST && !selectedTab && ClientStats.activeExperiment() != null) { // une expérience attend : point qui bat
+                g.fill(x + w - 6, py + 9, x + w - 2, py + 13, Ui.shade(Fx.BLOOD_BRIGHT, 0.3 * Fx.pulse(1.0)));
+            }
             x += w + 4;
         }
         return over;
@@ -250,6 +253,7 @@ public final class StatsScreen extends Screen {
             onClose();
             return true;
         }
+        if (tabs[tab].key(keyCode)) return true;
         if (keyCode >= GLFW.GLFW_KEY_1 && keyCode <= GLFW.GLFW_KEY_5) {
             UiSound.tab();
             switchTo(keyCode - GLFW.GLFW_KEY_1);

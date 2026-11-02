@@ -53,7 +53,7 @@ C'est **le fil conducteur** de la run. Neuf actes, toujours dans cet ordre conse
 - Le serveur vérifie les progrès **une fois par seconde**. Aucun fichier de données à installer : ça marche avec n'importe quel modpack qui garde les progrès vanilla.
 - Un acte **déjà accompli avant la run** (par exemple si le monde n'a pas été effacé, ou si un joueur arrive avec d'anciens progrès) **ne compte pas**. À chaque nouvelle run sans effacement du monde, le mod retire aussi les progrès de la quête pour qu'on puisse les refaire.
 - À chaque acte : un **bandeau** barre l'écran (numéro, nom, qui, quand), un message part dans le chat, et **le Directeur fait avancer son histoire** (insultes comprises) puis annonce le suivant.
-- À l'écran, le suivi de run indique **l'acte en cours et le nombre d'actes franchis** (désactivable : `showQuest`) ; avec `hudStyle = "full"`, un panneau détaille aussi comment le faire et les neuf actes en pastilles. L'onglet **Quête** des statistiques (`H`) détaille tout : points, temps, qui a fait quoi, et si l'équipe était dans les temps.
+- À l'écran, le suivi de run indique **l'acte en cours et le nombre d'actes franchis** (désactivable : `showQuest`) ; avec `hudStyle = "full"`, un panneau détaille aussi comment le faire et les neuf actes en pastilles. L'onglet **Quêtes** des statistiques (`H`) détaille tout : points, temps, qui a fait quoi, si l'équipe était dans les temps, et le lore du Directeur sur chaque acte.
 - Si l'équipe stagne longtemps, le Directeur la pousse vers l'acte suivant (en se moquant).
 - **Victoire** : quand le Dragon meurt, après quelques secondes (pour le voir tomber et ramasser l'expérience), la run se termine en **victoire** : cinématique dorée, replay des derniers instants, note finale, puis vote pour recommencer un monde neuf. Vous pouvez aussi laisser l'équipe continuer à jouer (`endRunOnVictory = false`).
 
@@ -63,40 +63,79 @@ C'est **le fil conducteur** de la run. Neuf actes, toujours dans cet ordre conse
 
 ## Les aumônes du Directeur
 
-À chaque **acte de la quête**, le Directeur jette un petit quelque chose à **chaque joueur en vie** (« une aumône »). Ça aide à tenir, ça ne fait pas la partie à votre place : il n'y a pas de régénération naturelle, mais pas non plus de quoi la remplacer.
+À chaque **acte de la quête**, le Directeur jette un petit quelque chose au **joueur qui l'a franchi** (« une aumône ») : une seule pile, pas de quoi équiper toute la bande. À lui de la partager, ou pas. Ça aide à tenir, ça ne fait pas la partie à votre place : il n'y a pas de régénération naturelle, mais pas non plus de quoi la remplacer.
 
 | Acte | Récompense |
 |---|---|
-| **I** · L'âge du fer | 3 pommes |
-| **II** · Les diamants | 5 lingots d'or |
+| **I** · L'âge du fer | 2 pommes |
+| **II** · Les diamants | 3 lingots d'or |
 | **III** · Le Nether | potion de résistance au feu |
-| **IV** · La forteresse du Nether | 3 pommes, 2 lingots d'or |
+| **IV** · La forteresse du Nether | 2 pommes |
 | **V** · Le bâton de Blaze | potion de soin |
 | **VI** · L'Œil d'Ender | 1 pomme en or |
-| **VII** · La forteresse enterrée | potion de soin II, 3 pommes |
-| **VIII** · L'End | 1 pomme en or, potion de chute amortie |
+| **VII** · La forteresse enterrée | potion de soin II |
+| **VIII** · L'End | 1 pomme en or |
 | **IX** · L'Ender Dragon | rien : la run est finie |
 
 *Si l'inventaire est plein, l'objet tombe aux pieds. Les quantités se règlent avec `amountPercent` (section `[rewards]`).*
 
 ## Les expériences du Directeur
 
-En plus de la quête, le Directeur vous confie des **expériences** : de petites missions annexes, **une à la fois**, annoncées dans le chat (avec un son et une phrase de sa part). La première arrive après 4 minutes de jeu, puis il y a 3 minutes de répit entre deux. Quand n'importe quel joueur la réussit, **toute l'équipe** est récompensée. Il n'y a pas de limite de temps : une expérience reste ouverte jusqu'à ce qu'elle soit réussie. Un rappel discret s'affiche de temps en temps au-dessus de la barre d'objets.
+Le Directeur ne vous embête pas pour rien : il ne vous confie une **expérience** (une petite mission annexe) que lorsque vous en avez **vraiment besoin**. Il surveille trois choses :
 
-Un progrès que vous aviez **déjà** avant la run ne compte pas. Dans une même run, les expériences les plus simples viennent d'abord ; l'ordre, lui, change à chaque run.
-
-| Expérience | À faire | Récompense |
+| Besoin | Quand il se déclenche | Ce que l'expérience rapporte |
 |---|---|---|
-| **Sommeil sans rêve** | Dormir dans un lit | 2 pommes |
-| **Reproduction** | Faire naître un bébé animal | 3 lingots d'or |
-| **Commerce avec le cheptel** | Échanger avec un villageois | 2 pommes, 2 lingots d'or |
-| **Chimie d'amateur** | Préparer une potion à l'alambic | potion de soin |
-| **Spécimens hostiles** | Abattre 10 monstres | 1 pomme en or |
-| **Test de réflexes** | Dévier une flèche avec un bouclier | potion de soin |
-| **Conditionnement** | Enchanter un objet | 1 pomme en or, 2 lingots d'or |
-| **Le Docteur Zombie** | Guérir un villageois zombie | 1 pomme en or, potion de soin II |
+| **Faim** | Quelqu'un a le ventre presque vide (4 gigots ou moins) **et** l'équipe n'a presque rien à manger (5 aliments ou moins en tout) | de la nourriture |
+| **Blessures** | La barre de vie est à moitié vide **et** personne n'a de pomme en or ni de potion de soin | une pomme en or ou une potion |
+| **Noir** | Quelqu'un est dans le noir complet **et** personne n'a de torche ni de lanterne | des torches |
 
-Une run complète (neuf actes et huit expériences) rapporte au total à chacun environ 13 pommes, 14 lingots d'or, 5 pommes en or, 5 potions de soin (dont 2 de niveau II), une potion de résistance au feu et une de chute amortie. `/rewind experiment` (op) montre où en est le Directeur.
+Le besoin doit durer **15 secondes** d'affilée : un coup de mou passager ne déclenche rien. Le Directeur le dit en une phrase (« vous avez faim, j'ai une expérience »), puis annonce l'expérience dans le chat et à l'écran. Si vous vous en sortez, il se tait.
+
+- **Rare** : la première ne peut arriver qu'après 8 minutes de jeu, il y a au moins 10 minutes entre deux, au plus 5 par run, et **une seule à la fois**. Une expérience que personne ne réussit en 25 minutes est abandonnée par le Directeur (sans récompense) pour passer à la suivante.
+- **Le butin va à un seul joueur** : celui qui accomplit l'expérience (l'auteur du dernier geste : le dernier monstre, l'objet qui complète la liste, le porteur du costume). Pour « Le menu dégustation », celui qui avale le dernier plat ; pour « La chambre noire », que toute l'équipe fait ensemble, le Directeur tire au sort. À lui de partager.
+- **Tirées au sort** : chaque run pioche dans les quinze, un peu de chaque besoin. Certaines n'arrivent qu'après un acte de la quête (inutile de demander un philtre avant le Nether).
+- Un progrès que vous aviez **déjà** avant la run ne compte pas. Un rappel discret s'affiche de temps en temps au-dessus de la barre d'objets.
+
+| Besoin | Expérience | À faire | Récompense | Après l'acte |
+|---|---|---|---|---|
+| Faim | **Sommeil sans rêve** | Dormir dans un lit (la nuit, ou par temps d'orage) | 2 pommes | |
+| Faim | **Reproduction** | Faire naître un bébé animal | 3 côtelettes cuites | |
+| Faim | **Commerce avec le cheptel** | Échanger avec un villageois | 4 pains | |
+| Faim | **L'autopsie** | Réunir, à vous tous : chair putréfiée, os, ficelle, poudre à canon, œil d'araignée | 4 steaks cuits | |
+| Faim | **Le menu dégustation** | Manger 8 aliments différents, à vous tous | 3 carottes en or | |
+| Blessures | **Spécimens hostiles** | Abattre 10 monstres | 1 pomme en or | |
+| Blessures | **Pétards mouillés** | Abattre 3 Creepers | potion de soin | |
+| Blessures | **Test de réflexes** | Dévier une flèche avec un bouclier | potion de soin | I |
+| Blessures | **Conditionnement** | Enchanter un objet | 1 pomme en or | II |
+| Blessures | **Le bal masqué** | Un seul joueur porte : citrouille sculptée (tête), plastron en cuir, jambières en or | potion de régénération | III |
+| Blessures | **Les longs cous** | Abattre 2 Endermen | 1 pomme en or | III |
+| Blessures | **Chimie d'amateur** | Préparer une potion à l'alambic | potion de soin | V |
+| Blessures | **Le Docteur Zombie** | Guérir un villageois zombie | potion de soin II | V |
+| Blessures | **Le laboratoire** | Réunir, à vous tous : œil d'araignée fermenté, crème de magma, tranche de pastèque scintillante, carotte en or, larme de Ghast | potion de soin II | V |
+| Noir | **La chambre noire** | Toute l'équipe reste 45 secondes dans le noir complet (le compteur recule si l'un de vous touche la lumière) | 16 torches | |
+
+Les expériences à liste (l'autopsie, le laboratoire, le bal masqué) se cochent **en direct** : l'onglet **Quêtes** (touche `H`) montre ce qui est déjà réuni. `/rewind experiment` (op) montre où en est le Directeur.
+
+### L'onglet Quêtes
+
+Dans les statistiques (`H`, deuxième onglet). Il est **commun à toute l'équipe** : tout le monde voit la même chose, en direct, même ceux qui se connectent en cours de route.
+
+- **La route**, en haut : les neuf actes de la quête, chacun représenté par son objet (lingot de fer, diamant, briquet, briques du Nether, bâton de Blaze, Œil d'Ender, cadre de portail, pierre de l'End, tête de Dragon) et posés sur la barre de points. Doré = franchi, qui bat = l'acte en cours, voilé = à venir. Survolez un objet pour le détail, cliquez pour ouvrir son dossier.
+- **À gauche**, les **expériences** du Directeur pour cette run : une icône, un nom et l'avancée (`3 / 10`, `2 / 5` objets, qui l'a réussie). Celles que le Directeur n'a pas encore sorties restent **scellées**. Un point qui bat sur l'onglet *Quêtes* signale qu'une expérience est en cours.
+- **Sous cette liste, « Sous surveillance »** : trois jauges (**Faim**, **Blessures**, **Obscurité**) qui montent tant que l'équipe en souffre. À 15 secondes, le Directeur peut proposer une expérience qui y répond. Dessous : le répit avant la prochaine proposition, ou ce qu'il fait (« Il vous observe… »). Vous voyez donc **pourquoi** une expérience arrive, et jamais sans raison.
+- **À droite**, le dossier choisi : le **Directeur l'explique** lettre par lettre devant son portrait (un clic coupe la parole), puis l'**objectif**, la **liste à cocher avec les objets** à réunir (la prochaine ligne à trouver clignote) ou la jauge, et la **récompense en cases** (survolez pour le nom, le chiffre indique la quantité). Un **tampon** « RÉUSSIE », « ABANDONNÉE » ou « FRANCHI » marque les dossiers clos.
+- **Clavier** : `↑` `↓` parcourent les dossiers, `Début` / `Fin` sautent au premier / dernier, `Page ↑` / `Page ↓` font défiler le texte. `←` `→` ou `1`-`5` changent d'onglet.
+
+Pendant la partie, l'**expérience en cours** s'affiche aussi sous le suivi de run (icône, nom, objets à cocher ou jauge), et un **bandeau** descend quelques secondes en haut de l'écran quand une expérience est proposée, réussie ou abandonnée. Le suivi se coupe avec `showQuest = false`.
+
+## La boussole des coéquipiers
+
+Pour se retrouver sans se perdre de vue : sur la **barre d'expérience**, un **petit point de couleur par coéquipier** indique **dans quelle direction il se trouve** par rapport à votre caméra. Le centre de la barre, c'est droit devant ; les bords, c'est sur le côté. Un point collé au bord et plus pâle est **derrière vous** : tournez-vous de ce côté-là. Ça marche **même très loin**, même hors de vue.
+
+- Chaque joueur a **sa couleur, la même pour tout le monde** (« le jaune, c'est Alex »). Elle se retrouve dans l'onglet *Survie* (pastille sur la tête) et dans le suivi complet.
+- Quand un coéquipier est **presque en face de vous** et à plus de 12 blocs, son **nom et sa distance** s'écrivent sous le viseur (avec l'écart de hauteur s'il est plus haut ou plus bas, `y+12`).
+- La barre d'expérience **garde son rôle** : les points se posent par-dessus, sans la remplacer. Les joueurs d'une autre dimension n'apparaissent pas.
+- Réglages : `showCompass` (chaque joueur, voir [configuration](configuration.md)) ; `[compass] enabled` côté serveur coupe la boussole pour tout le monde.
 
 ## Le téléphone
 
@@ -193,7 +232,7 @@ Accessible **partout**, aussi en pleine partie.
 | Onglet | Contenu |
 |---|---|
 | **Survie** | La run en direct : note provisoire, PV perdus par joueur et par cause, soins, monstres tués, blocs minés, distance, série sans coup. |
-| **Quête** | Les neuf actes : objectif, indice, temps, qui l'a fait, dans les temps ou non, barre de points. |
+| **Quêtes** | La route des neuf actes, les expériences du Directeur, sa surveillance (faim, blessures, obscurité) et un dossier par quête, expliqué par lui, avec listes à cocher à objets, jauges et récompenses. |
 | **Autopsie** | Récap de la dernière run : la note qui défile puis se fige (tampon), podium, récompenses. |
 | **Cimetière** | L'historique : une pierre tombale par run, courbe des notes. |
 | **Panthéon** | Le classement général et les records, en podium de pierres tombales. |

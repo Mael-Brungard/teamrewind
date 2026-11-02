@@ -310,6 +310,7 @@ public final class RunTracker {
         run.ticks++;
         QuestTracker.tick(server, run);
         SideQuests.tick(server, run);
+        Compass.tick(server, run.ticks);
 
         boolean sample = run.ticks % 10 == 0;
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {

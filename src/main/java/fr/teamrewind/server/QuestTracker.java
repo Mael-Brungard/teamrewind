@@ -175,7 +175,7 @@ public final class QuestTracker {
         TeamRewind.LOGGER.info("[Team Rewind] Quete : acte {} ({}) franchi par {} a {}.", q.roman(), q.key,
                 who.isEmpty() ? "?" : who, Scoring.time(run.ticks));
         DirectorBrain.onQuest(q, by, run);
-        Rewards.onQuest(server, q); // la petite recompense du palier
+        Rewards.onQuest(by, q); // la petite recompense du palier, pour celui qui a franchi l'acte
 
         if (q == Quest.DRAGON && Config.END_RUN_ON_VICTORY.get()) {
             victoryBy = by == null ? null : by.getUUID();

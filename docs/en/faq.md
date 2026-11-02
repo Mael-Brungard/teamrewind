@@ -71,7 +71,7 @@ During the first 4 minutes, while no act is cleared, it is too early to judge.
 A large part of the grade (60 % for the team, 50 % for a player) comes from **progress toward the Dragon**. A very short run, or one that doesn't advance, stays low whatever the conduct. See [how the grade works](player.md#grades-and-awards).
 
 ### My old runs have odd grades?
-Runs from before 0.6 keep their old formula (conduct only). They are flagged "no quest" in the Quest tab. `/rewind resetstats` erases the history; `/rewind resetall confirm` really starts from zero (history, current run, Director progress) and restarts the guided tour.
+Runs from before 0.6 keep their old formula (conduct only). They are flagged "no quest" in the Quests tab. `/rewind resetstats` erases the history; `/rewind resetall confirm` really starts from zero (history, current run, Director progress) and restarts the guided tour.
 
 ---
 
@@ -136,25 +136,37 @@ Check in this order:
 2. In the console, just before the world stops: `Telephone : N fichier(s) de CrazyPhone gardes avant le reset.` And at the next start: `… remis dans le monde neuf.` Missing? The world's `data/` folder had no `crazyphone*` file (nobody had used a phone yet), or the reset failed.
 3. `teamrewind/crazyphone/files/` exists on the server after the reset. If it stays there without having been put back, the world already had a `level.dat` at startup (it had not been wiped).
 
-### A player gets a blank phone instead of theirs
-The mod remembers "player → number" as soon as it sees the phone in an inventory, and otherwise reads it from CrazyPhone's registry. A player whose number it doesn't know (a phone never seen before the update) gets a blank phone: an operator can give them theirs with `/crazyphone give <number>`, and it is remembered from then on.
+### A player gets a blank phone, or a new number, instead of theirs
+The mod remembers "player → number" as soon as it sees the phone in an inventory, and otherwise reads it from CrazyPhone's registry. To hand the phone back it runs `/crazyphone give <number>`, **checks** that the phone it got carries that number, and otherwise falls back to a **copy** of the phone kept in memory. Only as a last resort does it hand out a blank phone. The console says what happened: `Telephone rendu a Steve (numero 555…, methode : commande)`, `copie` or `vierge`. If you see `vierge` (or `a echoue`), the mod does not know that player's number (a phone never seen before the update, or an empty CrazyPhone registry: the line `le registre CrazyPhone de ce monde contient N numero(s)` at startup tells you). An operator can then give them theirs with `/crazyphone give <number>`, and it is remembered from then on.
 
 ### I don't want the mandatory phone
 `[phone] required = false` (the phone is no longer handed back), or `enabled = false` to ignore CrazyPhone completely. `keepAcrossResets = false` lets phones start from scratch at every reset.
 
 ### The rewards are too generous (or not enough)
-`[rewards] amountPercent`: `50` gives half, `150` gives half again, `0` turns every reward off. `[rewards] enabled = false` does too, `[experiments] enabled = false` removes only the experiments (act rewards stay).
+`[rewards] amountPercent`: `50` gives half, `150` gives half again, `0` turns every reward off. `[rewards] enabled = false` does too, `[experiments] enabled = false` removes only the experiments (act rewards stay). For fewer experiments: lower `[experiments] perRun` or lengthen `gapMinutes`.
+
+### Why does the Director offer no experiment?
+He only offers one when the team has been **in need** for 15 seconds in a row: someone is nearly starving **and** the team has 5 food items or fewer, or health is half empty **and** nobody has a golden apple or a healing potion, or someone is in complete darkness **and** nobody has a torch. He also waits 8 minutes of play after the run starts, 10 minutes after the last experiment, and never exceeds `perRun` per run. Some experiments wait for a quest act (see the table in the [player guide](player.md#the-directors-experiments)). Files not yet pulled out stay sealed in the Quests tab.
 
 ### An experiment is stuck or impossible
-They have no time limit. If one cannot be done in your modpack (no villagers left, say), an operator skips it with `/rewind experiment skip` or validates it with `/rewind experiment complete`. An experiment whose vanilla advancement does not exist in the modpack is skipped on its own. They do not survive a server restart mid-run: they start over.
+The Director drops it on his own (no reward) after `[experiments] giveUpMinutes` (25 by default; `0` = never). An operator can also skip it with `/rewind experiment skip` or validate it with `/rewind experiment complete`. An experiment whose vanilla advancement does not exist in the modpack is removed on its own. They do not survive a server restart mid-run: they start over.
 
-### An act (or an experiment) gives the rewards twice
-No: each living player gets their share **once**. But `/rewind quest complete <n>` and `/rewind experiment complete` give the reward like a normal success: don't use them to "test" on a real server.
+### Who gets the reward of an act or an experiment?
+A **single** player: whoever cleared the act, or accomplished the experiment (the last act; drawn by lot for the dark room). They share it if they want. `/rewind quest complete <n>` and `/rewind experiment complete` give it to whoever types the command, like a normal success: don't use them to "test" on a real server.
 
 ### Sending someone a scare
 `/rewind scare` (op level 2): with no argument you get the "screamer" scare yourself (as a test). `/rewind scare Steve` sends it to Steve, `/rewind scare @a` to everyone, `/rewind scare @a eyes` for another type. The list of types is in the [commands](configuration.md#commands). With `reduceFlashing` or `jumpscares = false` (client), the player doesn't see the shock image but still hears the sound.
 
 ---
+
+### What are the colored dots on the experience bar?
+That is the **teammate compass**: one dot per player showing which way they are relative to your camera (center = ahead, edges = to the side or behind, pale dot = behind you). Each player has the same color for everyone. Details in the [player guide](player.md#the-teammate-compass).
+
+### I don't want the compass
+On your side: `showCompass = false` in `teamrewind-client.toml`. For everyone: `[compass] enabled = false` in the server's `teamrewind-common.toml` (no position is sent any more). The experience bar itself is never modified.
+
+### I can't see a teammate on the compass
+They are dead, spectating, alone in a different dimension than yours (Overworld / Nether / End), or you are alone: the compass only shows **living players in your dimension**.
 
 ## Compatibility
 
@@ -194,6 +206,7 @@ The project is built by the provided GitHub workflow. It was written without acc
 
 - `server/SafeSpawn.java`, `server/RewindServer.java`: `ServerPlayer#teleportTo(ServerLevel, double, double, double, float, float)`, `ServerGamePacketListenerImpl#teleport(double, double, double, float, float)`, `Level#getHeight(Heightmap.Types, int, int)`, `BlockState#isFaceSturdy` / `#getCollisionShape`, `DamageSource#is(ResourceKey)` with `DamageTypes.FALL / IN_WALL / FLY_INTO_WALL`, `ClientboundSetSubtitleTextPacket`, `Component#empty`, `ServerAboutToStartEvent`.
 - `server/PhoneKeeper.java`: `NbtIo#readCompressed(File)`, `CommandSourceStack#withPermission / #withSuppressedOutput`, `ServerPlayer#createCommandSourceStack`, `ForgeRegistries.ITEMS#containsKey`, `Commands#getDispatcher`.
-- `server/Rewards.java`, `server/SideQuests.java`: `PotionUtils#setPotion`, `Potions` constants, `MutableComponent#append(String)`, `Inventory#add`, `Entity#drop`, `PlayerAdvancements#getOrStartProgress`.
+- `server/Rewards.java`, `server/SideQuests.java`: `PotionUtils#setPotion / #getPotion`, `Potions` constants, `MutableComponent#append(String)`, `Inventory#add / #getItem / #getContainerSize`, `Entity#drop`, `PlayerAdvancements#getOrStartProgress`, `LivingEntityUseItemEvent.Finish#getItem`, `ItemStack#isEdible`, `FoodData#getFoodLevel`, `LevelReader#getMaxLocalRawBrightness(BlockPos)`, `LivingEntity#getItemBySlot`, `ForgeRegistries.ENTITY_TYPES / ITEMS#getKey`, `ServerLifecycleHooks#getCurrentServer`, `PacketDistributor.PLAYER`.
+- `client/QuestTab.java`: `StringSplitter#splitLines(String, int, Style)`, `GuiGraphics#enableScissor / #disableScissor`.
 
 To build locally: JDK 17 is required (`JAVA_HOME`), then `./gradlew build`.

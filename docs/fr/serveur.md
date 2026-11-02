@@ -22,7 +22,7 @@ Ce dépôt contient le **code source** ; le `.jar` s'obtient en compilant. Dans 
 
 1. Créez un dépôt GitHub (gratuit, privé si vous voulez) et envoyez-y **tout le contenu du dossier**, y compris le dossier caché `.github`.
 2. Ouvrez l'onglet **Actions** : le workflow « Build du mod » se lance tout seul (sinon *Run workflow*).
-3. Quand il est vert, ouvrez l'exécution et téléchargez l'artefact **teamrewind-jar** : un zip qui contient `teamrewind-0.7.0.jar`.
+3. Quand il est vert, ouvrez l'exécution et téléchargez l'artefact **teamrewind-jar** : un zip qui contient `teamrewind-0.7.2.jar`.
 4. Workflow rouge ? Ouvrez le journal et copiez l'erreur de compilation.
 
 ### Option B : sur votre PC
@@ -33,7 +33,7 @@ Prérequis : **JDK 17** (ForgeGradle 6 n'est garanti qu'avec Java 17 ; si vous a
 ./gradlew build            (Windows : gradlew.bat build)
 ```
 
-Le mod est dans `build/libs/teamrewind-0.7.0.jar`. Pour développer : `./gradlew genEclipseRuns` ou `genIntellijRuns`, puis ouvrez le dossier dans votre IDE.
+Le mod est dans `build/libs/teamrewind-0.7.2.jar`. Pour développer : `./gradlew genEclipseRuns` ou `genIntellijRuns`, puis ouvrez le dossier dans votre IDE.
 
 ---
 
@@ -201,11 +201,15 @@ Le mod intercepte `LivingDeathEvent` avec la priorité la plus haute : la mort e
 
 1. Arrêtez le serveur. Remplacez le `.jar` dans `mods/` du serveur **et de tous les joueurs**.
 2. Démarrez : les nouvelles options sont ajoutées automatiquement à vos fichiers de configuration (vos valeurs sont conservées).
-3. L'historique reste lisible : les anciennes runs gardent leur ancienne note (sans quête) ; elles sont marquées comme telles dans l'onglet Quête.
+3. L'historique reste lisible : les anciennes runs gardent leur ancienne note (sans quête) ; elles sont marquées comme telles dans l'onglet Quêtes.
 
 Passage **0.5 → 0.6** : nouvelle version du protocole (6). Mettez à jour tout le monde en même temps. Nouvelles sections de configuration : `[quest]` et `difficulty`/`lockDifficulty` dans `[world]` (serveur), `lowHealthEffectSeconds` et `showQuest` (client).
 
 Passage **0.6 → 0.7** : nouvelle version du protocole (7). Mettez à jour tout le monde en même temps. Nouvelles options : `startCountdownSeconds`, `waitRadius`, `spawnProtectionSeconds` dans `[respawn]`, et les sections `[phone]`, `[rewards]` et `[experiments]` (serveur). Les expériences en cours ne survivent pas à un redémarrage du serveur en pleine run : elles repartent de zéro.
+
+Passage **0.7.1 → 0.7.2** : nouvelle version du protocole (9). Mettez à jour tout le monde en même temps. Nouvelle section `[compass]` (serveur, `enabled`) et option `showCompass` (client). Le serveur envoie désormais la position des joueurs en vie deux fois par seconde (coupez-le avec `[compass] enabled = false`).
+
+Passage **0.7.0 → 0.7.1** : nouvelle version du protocole (8). Mettez à jour tout le monde en même temps. Nouvelles options dans `[experiments]` : `perRun` et `giveUpMinutes`. Les valeurs par défaut de `firstDelayMinutes` (4 → 8) et `gapMinutes` (3 → 10) changent, mais **un fichier de configuration existant garde ses anciennes valeurs** : modifiez-les à la main (ou supprimez `teamrewind-common.toml` pour le régénérer) si vous voulez les nouvelles.
 
 ---
 

@@ -2,6 +2,30 @@
 
 🇫🇷 Français · [🇬🇧 English](CHANGELOG.en.md)
 
+## 0.7.2 · « La route du Directeur »
+
+**Un onglet Quêtes refait de fond en comble, et une boussole pour ne plus perdre ses coéquipiers.**
+
+- **Onglet « Quêtes » refait** : une **route** en haut (les neuf actes sont chacun représentés par leur objet, posés sur la barre de points : doré, qui bat ou voilé), les **expériences à gauche** (icône, avancée, qui l'a réussie) et, à droite, le **dossier** avec le Directeur dans son moniteur (voyant REC, parasites au changement de dossier, curseur qui clignote), un **tampon** « RÉUSSIE » / « ABANDONNÉE » / « FRANCHI », les **listes à cocher avec l'icône de chaque objet** (la prochaine ligne à trouver clignote), la jauge, et la **récompense en cases** (nom au survol, quantité). Infobulles, barres de défilement, animations d'entrée, **navigation au clavier** (`↑` `↓` `Début` `Fin` `Page ↑` `Page ↓`) et mise en page qui s'adapte aux petites fenêtres.
+- **« Sous surveillance »** : trois jauges (**Faim**, **Blessures**, **Obscurité**) montrent ce que guette le Directeur, avec le répit avant sa prochaine proposition. Une expérience n'arrive plus « sans raison » : vous voyez la jauge se remplir. Un point qui bat sur l'onglet signale une expérience en cours.
+- **À l'écran** : l'expérience en cours s'affiche sous le suivi de run (icône, nom, objets cochés en direct ou jauge), et un **bandeau** descend quand une expérience est proposée, réussie (et par qui) ou abandonnée.
+- **Boussole des coéquipiers** : sur la **barre d'expérience**, un **petit point de couleur par coéquipier** indique dans quelle direction il se trouve par rapport à votre caméra (centre = devant, bords = côté, point pâle = derrière). Même très loin, même hors de vue. Quand un coéquipier est presque en face de vous et loin, son **nom et sa distance** s'affichent sous le viseur. La barre d'expérience garde son rôle ; chaque joueur a **la même couleur pour tout le monde** (retrouvée dans l'onglet Survie et le suivi complet). Réglages : `showCompass` (client), `[compass] enabled` (serveur, coupe tout).
+- **Une seule source pour les récompenses et les icônes** : l'écran montre exactement ce que le serveur donne (même catalogue des deux côtés).
+- Protocole réseau **9** : mettez à jour le serveur et tous les joueurs en même temps. Le serveur envoie désormais la position des joueurs en vie deux fois par seconde (`[compass] enabled = false` pour couper).
+- Textes : les anciennes lignes de récompense en toutes lettres de l'onglet sont remplacées par les cases d'objets.
+
+## 0.7.1 · « Le dossier du Directeur »
+
+**Les quêtes ont un onglet et un narrateur, les expériences arrivent seulement quand on en a besoin, et le butin va à celui qui le mérite.**
+
+- **Nouvel onglet « Quêtes »** (statistiques, touche `H`) : à gauche les dossiers (les neuf actes puis les expériences de la run), à droite le dossier choisi. Le **Directeur explique chaque quête** avec son lore, lettre par lettre, devant son portrait (un clic coupe la parole), puis l'objectif, la **liste à cocher** ou la jauge, et la récompense. Les quêtes sont **communes à toute l'équipe** : tout le monde voit l'avancée en direct, y compris ceux qui se connectent en cours de route. Les dossiers pas encore sortis restent scellés.
+- **Quinze expériences, dont des défis à combinaison d'objets** : l'**autopsie** (chair putréfiée, os, ficelle, poudre à canon, œil d'araignée, à vous tous), le **laboratoire** (œil d'araignée fermenté, crème de magma, pastèque scintillante, carotte en or, larme de Ghast), le **bal masqué** (un joueur porte citrouille sculptée, plastron en cuir et jambières en or), la **chambre noire** (toute l'équipe 45 secondes dans le noir complet), le **menu dégustation** (8 aliments différents), des Creepers et des Endermen à abattre, en plus des huit de la 0.7.0. Certaines n'arrivent qu'après un acte de la quête.
+- **Des expériences seulement en cas de besoin** : le Directeur ne propose plus rien au hasard. Il attend que l'équipe soit **affamée** (ventre presque vide, presque rien à manger), **blessée sans soin** (vie à moitié vide, ni pomme en or ni potion de soin) ou **dans le noir sans torche**, pendant 15 secondes, et le dit en une phrase. Au plus 5 par run (`perRun`), 8 minutes avant la première (`firstDelayMinutes`), 10 minutes de répit minimum (`gapMinutes`). Une expérience que personne ne réussit en 25 minutes est abandonnée (`giveUpMinutes`).
+- **Moins de loot, et pour un seul joueur** : la récompense d'un acte ou d'une expérience va **uniquement à celui qui l'accomplit** (plus à toute l'équipe), et se réduit à **une pile** (nourriture, lingots d'or, une potion ou une pomme en or). Les récompenses des actes sont allégées.
+- **Téléphone : plus de nouveau numéro à chaque retour** : le mod vérifie que `/crazyphone give <numéro>` a bien rendu le téléphone au bon numéro, sinon rend une copie sauvegardée, et ne donne un téléphone vierge qu'en dernier recours. La console indique la méthode utilisée.
+- Protocole réseau **8** : mettez à jour le serveur et tous les joueurs en même temps. Les nouveaux défauts de `firstDelayMinutes` et `gapMinutes` ne s'appliquent pas à un fichier de configuration existant.
+- À savoir : `/rewind experiment skip` abandonne l'expérience en cours à la main ; `/rewind quest complete` et `/rewind experiment complete` donnent la récompense à celui qui tape la commande.
+
 ## 0.7.0 · « Les expériences du Directeur »
 
 **Un départ propre, des téléphones qui survivent aux resets, des frayeurs à la demande, et un Directeur qui paie (un peu) ses cobayes.**

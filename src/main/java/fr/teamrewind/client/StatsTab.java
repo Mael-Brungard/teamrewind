@@ -48,6 +48,11 @@ abstract class StatsTab {
         return false;
     }
 
+    /** Une touche du clavier (flèches, début, fin...). Rendre vrai si l'onglet l'a utilisée. */
+    boolean key(int keyCode) {
+        return false;
+    }
+
     // ------------------------------------------------------------------ outils communs
 
     /** Espace entre deux colonnes de tableau. */

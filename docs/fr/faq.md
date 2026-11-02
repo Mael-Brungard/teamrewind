@@ -71,7 +71,7 @@ Pendant les 4 premières minutes, tant qu'aucun acte n'est franchi, c'est trop t
 Une grande part de la note (60 % pour l'équipe, 50 % pour un joueur) vient de **la progression vers le Dragon**. Une run très courte, ou qui n'avance pas, plafonne bas quelle que soit la conduite. Voir [le détail de la note](joueur.md#notes-et-récompenses).
 
 ### Mes anciennes runs ont des notes bizarres ?
-Les runs d'avant la 0.6 gardent leur ancienne formule (conduite seule). Elles sont signalées « pas de quête » dans l'onglet Quête. `/rewind resetstats` efface l'historique ; `/rewind resetall confirm` repart vraiment de zéro (historique, run en cours, progression du Directeur) et relance la visite guidée.
+Les runs d'avant la 0.6 gardent leur ancienne formule (conduite seule). Elles sont signalées « pas de quête » dans l'onglet Quêtes. `/rewind resetstats` efface l'historique ; `/rewind resetall confirm` repart vraiment de zéro (historique, run en cours, progression du Directeur) et relance la visite guidée.
 
 ---
 
@@ -136,25 +136,37 @@ Vérifiez dans l'ordre :
 2. Dans la console, juste avant l'arrêt du monde : `Telephone : N fichier(s) de CrazyPhone gardes avant le reset.` Et au démarrage suivant : `… remis dans le monde neuf.` Absents ? Le dossier `data/` du monde ne contenait aucun fichier `crazyphone*` (personne n'avait encore utilisé de téléphone), ou le reset a échoué.
 3. `teamrewind/crazyphone/files/` existe sur le serveur après le reset. S'il reste là sans avoir été remis, c'est que le monde avait déjà un `level.dat` au démarrage (le monde n'avait pas été effacé).
 
-### Un joueur reçoit un téléphone vierge au lieu du sien
-Le mod retient « joueur → numéro » dès qu'il voit le téléphone dans un inventaire, et à défaut le lit dans le registre de CrazyPhone. Un joueur dont il ne connaît pas le numéro (téléphone jamais vu avant la mise à jour) reçoit un téléphone vierge : l'opérateur peut lui donner le sien avec `/crazyphone give <numéro>`, c'est ensuite retenu.
+### Un joueur reçoit un téléphone vierge, ou un nouveau numéro, au lieu du sien
+Le mod retient « joueur → numéro » dès qu'il voit le téléphone dans un inventaire, et à défaut le lit dans le registre de CrazyPhone. Pour rendre le téléphone, il tape `/crazyphone give <numéro>`, **vérifie** que le téléphone reçu porte bien ce numéro, et sinon se rabat sur une **copie** du téléphone gardée en mémoire. En dernier recours seulement, il donne un téléphone vierge. La console dit ce qui s'est passé : `Telephone rendu a Steve (numero 555…, methode : commande)`, `copie` ou `vierge`. Si vous voyez `vierge` (ou `a echoue`), le mod ne connaît pas le numéro de ce joueur (téléphone jamais vu avant la mise à jour, ou registre CrazyPhone vide : la ligne `le registre CrazyPhone de ce monde contient N numero(s)` au démarrage vous le dit). L'opérateur peut alors lui donner le sien avec `/crazyphone give <numéro>` : c'est ensuite retenu.
 
 ### Je ne veux pas du téléphone obligatoire
 `[phone] required = false` (le téléphone n'est plus rendu), ou `enabled = false` pour ignorer CrazyPhone complètement. `keepAcrossResets = false` laisse les téléphones repartir de zéro à chaque reset.
 
 ### Les récompenses sont trop généreuses (ou pas assez)
-`[rewards] amountPercent` : `50` donne moitié moins, `150` moitié plus, `0` coupe toutes les récompenses. `[rewards] enabled = false` les coupe aussi, `[experiments] enabled = false` supprime seulement les expériences (les récompenses d'acte restent).
+`[rewards] amountPercent` : `50` donne moitié moins, `150` moitié plus, `0` coupe toutes les récompenses. `[rewards] enabled = false` les coupe aussi, `[experiments] enabled = false` supprime seulement les expériences (les récompenses d'acte restent). Pour moins d'expériences : baissez `[experiments] perRun` ou allongez `gapMinutes`.
+
+### Pourquoi le Directeur ne propose aucune expérience ?
+Il n'en propose que quand l'équipe est **dans le besoin** pendant 15 secondes d'affilée : quelqu'un a presque faim **et** l'équipe a 5 aliments ou moins, ou la vie est à moitié vide **et** personne n'a de pomme en or ni de potion de soin, ou quelqu'un est dans le noir complet **et** personne n'a de torche. Il attend aussi 8 minutes de jeu après le début de la run, 10 minutes après la dernière expérience, et ne dépasse pas `perRun` par run. Certaines expériences attendent un acte de la quête (voir le tableau du [guide du joueur](joueur.md#les-expériences-du-directeur)). Les dossiers non encore sortis restent scellés dans l'onglet Quêtes.
 
 ### Une expérience est bloquée ou impossible
-Elles n'ont pas de limite de temps. Si l'une est irréalisable dans votre modpack (par exemple plus de villageois), un opérateur la saute avec `/rewind experiment skip` ou la valide avec `/rewind experiment complete`. Une expérience dont le progrès vanilla n'existe pas dans le modpack est sautée toute seule. Elles ne survivent pas à un redémarrage du serveur en pleine run : elles repartent du début.
+Le Directeur l'abandonne tout seul (sans récompense) au bout de `[experiments] giveUpMinutes` (25 par défaut ; `0` = jamais). Un opérateur peut aussi la sauter avec `/rewind experiment skip` ou la valider avec `/rewind experiment complete`. Une expérience dont le progrès vanilla n'existe pas dans le modpack est retirée toute seule. Elles ne survivent pas à un redémarrage du serveur en pleine run : elles repartent du début.
 
-### Un acte (ou une expérience) donne les récompenses deux fois
-Non : chaque joueur en vie reçoit sa part **une fois**. Mais `/rewind quest complete <n>` et `/rewind experiment complete` donnent la récompense comme une réussite normale : à ne pas utiliser pour « tester » sur un vrai serveur.
+### Qui reçoit la récompense d'un acte ou d'une expérience ?
+Un **seul** joueur : celui qui a franchi l'acte, ou qui a accompli l'expérience (le dernier geste ; tiré au sort pour la chambre noire). Il la partage s'il veut. `/rewind quest complete <n>` et `/rewind experiment complete` la donnent à celui qui tape la commande, comme une réussite normale : à ne pas utiliser pour « tester » sur un vrai serveur.
 
 ### Envoyer une frayeur à quelqu'un
 `/rewind scare` (op niveau 2) : sans argument, vous recevez vous-même la frayeur « screamer » (pour tester). `/rewind scare Steve` l'envoie à Steve, `/rewind scare @a` à tout le monde, `/rewind scare @a eyes` pour un autre type. La liste des types est dans les [commandes](configuration.md#commandes). Avec `reduceFlashing` ou `jumpscares = false` (client), le joueur ne voit pas l'image-choc, mais entend toujours le son.
 
 ---
+
+### À quoi servent les points de couleur sur la barre d'expérience ?
+C'est la **boussole des coéquipiers** : un point par joueur, qui indique dans quelle direction il se trouve par rapport à votre caméra (centre = devant, bords = côté ou derrière, point pâle = derrière vous). Chaque joueur a la même couleur pour tout le monde. Détails dans le [guide du joueur](joueur.md#la-boussole-des-coéquipiers).
+
+### Je ne veux pas de la boussole
+Chez vous : `showCompass = false` dans `teamrewind-client.toml`. Pour tout le monde : `[compass] enabled = false` dans `teamrewind-common.toml` du serveur (plus aucune position n'est envoyée). La barre d'expérience n'est jamais modifiée.
+
+### Je ne vois pas un coéquipier sur la boussole
+Il est mort, en spectateur, seul dans une autre dimension que la vôtre (Overworld / Nether / End), ou vous êtes seul(e) : la boussole n'affiche que les joueurs **vivants, de votre dimension**.
 
 ## Compatibilité
 
@@ -194,6 +206,7 @@ Le projet est compilé par le workflow GitHub fourni. Il a été écrit sans acc
 
 - `server/SafeSpawn.java`, `server/RewindServer.java` : `ServerPlayer#teleportTo(ServerLevel, double, double, double, float, float)`, `ServerGamePacketListenerImpl#teleport(double, double, double, float, float)`, `Level#getHeight(Heightmap.Types, int, int)`, `BlockState#isFaceSturdy` / `#getCollisionShape`, `DamageSource#is(ResourceKey)` avec `DamageTypes.FALL / IN_WALL / FLY_INTO_WALL`, `ClientboundSetSubtitleTextPacket`, `Component#empty`, `ServerAboutToStartEvent`.
 - `server/PhoneKeeper.java` : `NbtIo#readCompressed(File)`, `CommandSourceStack#withPermission / #withSuppressedOutput`, `ServerPlayer#createCommandSourceStack`, `ForgeRegistries.ITEMS#containsKey`, `Commands#getDispatcher`.
-- `server/Rewards.java`, `server/SideQuests.java` : `PotionUtils#setPotion`, constantes de `Potions`, `MutableComponent#append(String)`, `Inventory#add`, `Entity#drop`, `PlayerAdvancements#getOrStartProgress`.
+- `server/Rewards.java`, `server/SideQuests.java` : `PotionUtils#setPotion / #getPotion`, constantes de `Potions`, `MutableComponent#append(String)`, `Inventory#add / #getItem / #getContainerSize`, `Entity#drop`, `PlayerAdvancements#getOrStartProgress`, `LivingEntityUseItemEvent.Finish#getItem`, `ItemStack#isEdible`, `FoodData#getFoodLevel`, `LevelReader#getMaxLocalRawBrightness(BlockPos)`, `LivingEntity#getItemBySlot`, `ForgeRegistries.ENTITY_TYPES / ITEMS#getKey`, `ServerLifecycleHooks#getCurrentServer`, `PacketDistributor.PLAYER`.
+- `client/QuestTab.java` : `StringSplitter#splitLines(String, int, Style)`, `GuiGraphics#enableScissor / #disableScissor`.
 
 Pour compiler en local : JDK 17 obligatoire (`JAVA_HOME`), puis `./gradlew build`.

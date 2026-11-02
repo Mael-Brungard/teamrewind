@@ -22,7 +22,7 @@ This repository contains the **source code**; the `.jar` is obtained by building
 
 1. Create a GitHub repository (free, private if you want) and upload **the whole folder**, including the hidden `.github` folder.
 2. Open the **Actions** tab: the "Build du mod" workflow starts by itself (otherwise *Run workflow*).
-3. When it is green, open the run and download the **teamrewind-jar** artifact: a zip containing `teamrewind-0.7.0.jar`.
+3. When it is green, open the run and download the **teamrewind-jar** artifact: a zip containing `teamrewind-0.7.2.jar`.
 4. Red workflow? Open the log and copy the compile error.
 
 ### Option B: on your PC
@@ -33,7 +33,7 @@ Requirement: **JDK 17** (ForgeGradle 6 is only guaranteed with Java 17; if you h
 ./gradlew build            (Windows: gradlew.bat build)
 ```
 
-The mod is in `build/libs/teamrewind-0.7.0.jar`. To develop: `./gradlew genEclipseRuns` or `genIntellijRuns`, then open the folder in your IDE.
+The mod is in `build/libs/teamrewind-0.7.2.jar`. To develop: `./gradlew genEclipseRuns` or `genIntellijRuns`, then open the folder in your IDE.
 
 ---
 
@@ -201,11 +201,15 @@ The mod intercepts `LivingDeathEvent` at the highest priority: the death is canc
 
 1. Stop the server. Replace the `.jar` in the `mods/` of the server **and of all players**.
 2. Start: new options are added automatically to your config files (your values are kept).
-3. The history stays readable: older runs keep their old grade (no quest); they are flagged as such in the Quest tab.
+3. The history stays readable: older runs keep their old grade (no quest); they are flagged as such in the Quests tab.
 
 **0.5 → 0.6**: new protocol version (6). Update everyone at the same time. New config sections: `[quest]` and `difficulty`/`lockDifficulty` in `[world]` (server), `lowHealthEffectSeconds` and `showQuest` (client).
 
 **0.6 → 0.7**: new protocol version (7). Update everyone at the same time. New options: `startCountdownSeconds`, `waitRadius`, `spawnProtectionSeconds` in `[respawn]`, and the `[phone]`, `[rewards]` and `[experiments]` sections (server). Experiments in progress do not survive a server restart mid-run: they start over.
+
+**0.7.1 → 0.7.2**: new protocol version (9). Update everyone at the same time. New `[compass]` section (server, `enabled`) and `showCompass` option (client). The server now sends the position of living players twice a second (turn it off with `[compass] enabled = false`).
+
+**0.7.0 → 0.7.1**: new protocol version (8). Update everyone at the same time. New options in `[experiments]`: `perRun` and `giveUpMinutes`. The defaults of `firstDelayMinutes` (4 → 8) and `gapMinutes` (3 → 10) change, but **an existing config file keeps its old values**: edit them by hand (or delete `teamrewind-common.toml` to regenerate it) if you want the new ones.
 
 ---
 

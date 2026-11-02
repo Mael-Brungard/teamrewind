@@ -49,16 +49,24 @@ No effect if the CrazyPhone mod is not installed.
 
 | Option | Default | Effect |
 |---|---|---|
-| `enabled` | `true` | At each quest act and each completed experiment, **every living player** gets a small reward (apples, gold, potions, golden apples). |
+| `enabled` | `true` | At each quest act and each completed experiment, **the player who accomplishes it** (and only them) gets a small reward: a stack of food or gold, a potion or a golden apple. |
 | `amountPercent` | `100` (0–300) | Quantities as a percentage (`50` = half, `0` = no rewards). At least 1 of each item as long as it is not 0. |
 
 ### `[experiments]`: the Director's experiments (side quests)
 
 | Option | Default | Effect |
 |---|---|---|
-| `enabled` | `true` | The Director offers eight side experiments, one at a time, for a reward. |
-| `firstDelayMinutes` | `4` (0–120) | Minutes of play before the first one. |
-| `gapMinutes` | `3` (0–120) | Minutes of rest between the end of an experiment and the announcement of the next. |
+| `enabled` | `true` | The Director offers side experiments **only when the team needs them** (hunger, wounds with nothing to heal, darkness without a torch), one at a time, for a small handout. |
+| `firstDelayMinutes` | `8` (0–120) | Minutes of play before the Director starts watching the team's needs. |
+| `gapMinutes` | `10` (0–120) | Minimum minutes of rest between the end of an experiment and the possible announcement of the next. |
+| `perRun` | `5` (1–15) | Maximum number of experiments per run, drawn from the fifteen (a bit of each need). He often offers fewer. |
+| `giveUpMinutes` | `25` (0–240) | Minutes after which the Director drops an experiment nobody completes (no reward). `0` = never. |
+
+### `[compass]`: teammate compass
+
+| Option | Default | Purpose |
+|---|---|---|
+| `enabled` | `true` | The server sends the position of living players (twice a second); everyone sees on their experience bar one colored dot per teammate showing their direction. `false` = no compass for anyone (no position is sent). |
 
 ### `[health]`: shared health
 
@@ -136,7 +144,8 @@ The first scare never comes in the first minute of a run, and never the same one
 |---|---|---|---|
 | *(root)* | `showHud` | `true` | Run tracker at the top left (the `G` key toggles it). |
 | *(root)* | `hudStyle` | `"minimal"` | `"minimal"` = one small discreet line (time, HP lost, grade) plus the current act; `"full"` = the old complete panel with one row per player. |
-| *(root)* | `showQuest` | `true` | Shows the current objective (the Dragon quest) under the run tracker. |
+| *(root)* | `showQuest` | `true` | Shows the current objective (the Dragon quest) and the current experiment under the run tracker. |
+| *(root)* | `showCompass` | `true` | Shows on the experience bar one small colored dot per teammate (their direction), and their name and distance under the crosshair when they are in front of you. |
 | *(root)* | `language` | `"fr"` | Language of the mod's texts: `"fr"` (default), `"en"`, or `"auto"` to follow the game language (English for any language other than French). Minecraft's own text (item names, key names) stays in the game language. |
 | `[audio]` | `uiVolume` | `1.0` (0–2) | UI sounds (`0` = mute). |
 | `[audio]` | `ambienceVolume` | `0.45` (0–1) | Dread drone of the replay, the stats and the title screen (`0` = none). |

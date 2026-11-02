@@ -53,7 +53,7 @@ This is the **thread of the run**. Nine acts, in this suggested order, but the t
 - The server checks advancements **once per second**. No data file to install: it works with any modpack that keeps the vanilla advancements.
 - An act **already done before the run** (for example if the world wasn't wiped, or a player joins with old progress) **doesn't count**. At every new run without a world wipe, the mod also revokes the quest advancements so they can be earned again.
 - At each act: a **banner** crosses the screen (number, name, who, when), a message goes to the chat, and **the Director moves his story forward** (insults included) then announces the next one.
-- On screen, the run tracker shows **the current act and how many acts are cleared** (can be hidden: `showQuest`); with `hudStyle = "full"`, a panel also details how to do it and the nine acts as pips. The **Quest** tab of the statistics (`H`) details everything: points, times, who did what, and whether the team was on pace.
+- On screen, the run tracker shows **the current act and how many acts are cleared** (can be hidden: `showQuest`); with `hudStyle = "full"`, a panel also details how to do it and the nine acts as pips. The **Quests** tab of the statistics (`H`) details everything: points, times, who did what, whether the team was on pace, and the Director's lore on each act.
 - If the team stalls for a long time, the Director pushes it toward the next act (mockingly).
 - **Victory**: when the Dragon dies, after a few seconds (to watch it fall and collect the experience), the run ends as a **victory**: golden cinematic, replay of the final moments, final grade, then the vote for a new world. You can also let the team keep playing (`endRunOnVictory = false`).
 
@@ -63,40 +63,79 @@ This is the **thread of the run**. Nine acts, in this suggested order, but the t
 
 ## The Director's handouts
 
-At each **quest act**, the Director throws a little something at **every living player** ("charity"). It helps you hold on, it doesn't play for you: there is no natural regeneration, and nothing to replace it either.
+At each **quest act**, the Director throws a little something at **the player who cleared it** ("charity"): a single stack, not enough to equip the whole gang. It is up to them to share it, or not. It helps you hold on, it doesn't play for you: there is no natural regeneration, and nothing to replace it either.
 
 | Act | Reward |
 |---|---|
-| **I** · Iron Age | 3 apples |
-| **II** · Diamonds | 5 gold ingots |
+| **I** · Iron Age | 2 apples |
+| **II** · Diamonds | 3 gold ingots |
 | **III** · The Nether | fire resistance potion |
-| **IV** · Nether Fortress | 3 apples, 2 gold ingots |
+| **IV** · Nether Fortress | 2 apples |
 | **V** · Blaze Rod | healing potion |
 | **VI** · Eye of Ender | 1 golden apple |
-| **VII** · The Stronghold | healing II potion, 3 apples |
-| **VIII** · The End | 1 golden apple, slow falling potion |
+| **VII** · The Stronghold | healing II potion |
+| **VIII** · The End | 1 golden apple |
 | **IX** · The Ender Dragon | nothing: the run is over |
 
 *If your inventory is full the item drops at your feet. Quantities are set with `amountPercent` (`[rewards]` section).*
 
 ## The Director's experiments
 
-Besides the quest, the Director hands you **experiments**: small side missions, **one at a time**, announced in the chat (with a sound and a line from him). The first comes after 4 minutes of play, then there are 3 minutes of rest between two. When any player completes it, **the whole team** is rewarded. There is no time limit: an experiment stays open until it is done. A discreet reminder shows up above the hotbar from time to time.
+The Director doesn't pester you for nothing: he only hands you an **experiment** (a small side mission) when you **really need one**. He watches three things:
 
-Progress you **already had** before the run does not count. Within a run the simplest experiments come first; the order changes every run.
-
-| Experiment | To do | Reward |
+| Need | When it triggers | What the experiment pays |
 |---|---|---|
-| **Dreamless Sleep** | Sleep in a bed | 2 apples |
-| **Reproduction** | Make a baby animal | 3 gold ingots |
-| **Trade with the Livestock** | Trade with a villager | 2 apples, 2 gold ingots |
-| **Amateur Chemistry** | Brew a potion | healing potion |
-| **Hostile Specimens** | Kill 10 monsters | 1 golden apple |
-| **Reflex Test** | Deflect an arrow with a shield | healing potion |
-| **Conditioning** | Enchant an item | 1 golden apple, 2 gold ingots |
-| **The Zombie Doctor** | Cure a zombie villager | 1 golden apple, healing II potion |
+| **Hunger** | Someone's stomach is nearly empty (4 drumsticks or fewer) **and** the team has almost nothing to eat (5 food items or fewer in total) | food |
+| **Wounds** | The health bar is half empty **and** nobody has a golden apple or a healing potion | a golden apple or a potion |
+| **Darkness** | Someone is in complete darkness **and** nobody has a torch or a lantern | torches |
 
-A complete run (nine acts and eight experiments) brings each player about 13 apples, 14 gold ingots, 5 golden apples, 5 healing potions (2 of them level II), a fire resistance potion and a slow falling one in total. `/rewind experiment` (op) shows where the Director is.
+The need must last **15 seconds** in a row: a passing dip triggers nothing. The Director says it in one line ("you're hungry, I have an experiment"), then announces the experiment in the chat and on screen. If you are coping, he keeps quiet.
+
+- **Rare**: the first one can only come after 8 minutes of play, there are at least 10 minutes between two, at most 5 per run, and **only one at a time**. An experiment nobody completes within 25 minutes is dropped by the Director (no reward) to move on to the next.
+- **The loot goes to a single player**: whoever accomplishes the experiment (the author of the last act: the last monster, the item that completes the list, the costume wearer). For "The tasting menu", whoever swallows the last dish; for "The dark room", which the whole team does together, the Director draws lots. It is up to them to share.
+- **Drawn at random**: each run picks from the fifteen, a bit of each need. Some only come after a quest act (no point asking for a potion before the Nether).
+- Progress you **already had** before the run does not count. A discreet reminder shows up above the hotbar from time to time.
+
+| Need | Experiment | To do | Reward | After act |
+|---|---|---|---|---|
+| Hunger | **Dreamless Sleep** | Sleep in a bed (at night, or in a thunderstorm) | 2 apples | |
+| Hunger | **Reproduction** | Make a baby animal | 3 cooked porkchops | |
+| Hunger | **Trade with the Livestock** | Trade with a villager | 4 bread | |
+| Hunger | **The autopsy** | Gather, between you: rotten flesh, bone, string, gunpowder, spider eye | 4 cooked beef | |
+| Hunger | **The tasting menu** | Eat 8 different foods, between you | 3 golden carrots | |
+| Wounds | **Hostile Specimens** | Kill 10 monsters | 1 golden apple | |
+| Wounds | **Damp squibs** | Kill 3 Creepers | healing potion | |
+| Wounds | **Reflex Test** | Deflect an arrow with a shield | healing potion | I |
+| Wounds | **Conditioning** | Enchant an item | 1 golden apple | II |
+| Wounds | **The masked ball** | One player wears: carved pumpkin (head), leather tunic, golden leggings | regeneration potion | III |
+| Wounds | **The tall ones** | Kill 2 Endermen | 1 golden apple | III |
+| Wounds | **Amateur Chemistry** | Brew a potion | healing potion | V |
+| Wounds | **The Zombie Doctor** | Cure a zombie villager | healing II potion | V |
+| Wounds | **The laboratory** | Gather, between you: fermented spider eye, magma cream, glistering melon slice, golden carrot, Ghast tear | healing II potion | V |
+| Darkness | **The dark room** | The whole team stays 45 seconds in complete darkness (the counter goes back if any of you touches the light) | 16 torches | |
+
+Checklist experiments (the autopsy, the laboratory, the masked ball) tick **live**: the **Quests** tab (key `H`) shows what has already been gathered. `/rewind experiment` (op) shows where the Director is.
+
+### The Quests tab
+
+In the statistics (`H`, second tab). It is **shared by the whole team**: everyone sees the same thing, live, even those who join mid-run.
+
+- **The route**, at the top: the nine quest acts, each shown by its item (iron ingot, diamond, flint and steel, nether bricks, blaze rod, Eye of Ender, portal frame, end stone, Dragon head) and laid on the points bar. Gold = cleared, pulsing = the current act, veiled = to come. Hover an item for details, click to open its file.
+- **On the left**, the Director's **experiments** for this run: an icon, a name and progress (`3 / 10`, `2 / 5` items, who completed it). The ones he has not pulled out yet stay **sealed**. A pulsing dot on the *Quests* tab tells you an experiment is running.
+- **Under that list, "Under watch"**: three gauges (**Hunger**, **Wounds**, **Darkness**) that rise while the team suffers from it. At 15 seconds, the Director may offer an experiment that answers it. Below: the cooldown before his next offer, or what he is doing ("He is watching you…"). So you see **why** an experiment shows up, and never without reason.
+- **On the right**, the chosen file: the **Director explains it** letter by letter in front of his portrait (a click cuts him off), then the **objective**, the **checklist with the items** to gather (the next line to find blinks) or the progress bar, and the **reward in slots** (hover for the name, the number is the quantity). A **stamp** "COMPLETE", "DROPPED" or "CLEARED" marks closed files.
+- **Keyboard**: `↑` `↓` browse the files, `Home` / `End` jump to the first / last, `Page Up` / `Page Down` scroll the text. `←` `→` or `1`-`5` switch tabs.
+
+During the run, the **current experiment** is also shown under the run tracker (icon, name, checklist items or progress bar), and a **banner** slides down for a few seconds at the top of the screen when an experiment is offered, completed or abandoned. Turn the tracker off with `showQuest = false`.
+
+## The teammate compass
+
+To find each other without losing sight: on the **experience bar**, one **small colored dot per teammate** shows **which way they are** relative to your camera. The center of the bar is straight ahead; the edges are to the side. A paler dot stuck to an edge is **behind you**: turn that way. It works **even from very far away**, even out of sight.
+
+- Each player has **their own color, the same for everyone** ("yellow is Alex"). It also shows up in the *Survival* tab (a dot on their head) and in the full tracker.
+- When a teammate is **almost straight ahead** and more than 12 blocks away, their **name and distance** are written under the crosshair (with the height difference if they are above or below, `y+12`).
+- The experience bar **keeps its role**: the dots sit on top of it, they do not replace it. Players in another dimension do not appear.
+- Settings: `showCompass` (each player, see [configuration](configuration.md)); `[compass] enabled` on the server turns the compass off for everyone.
 
 ## The phone
 
@@ -193,7 +232,7 @@ Available **everywhere**, including mid-game.
 | Tab | Content |
 |---|---|
 | **Survival** | The live run: provisional grade, health lost per player and cause, healing, monsters killed, blocks mined, distance, hit-free streak. |
-| **Quest** | The nine acts: goal, hint, time, who did it, on pace or not, points bar. |
+| **Quests** | The route of the nine acts, the Director's experiments, his watch (hunger, wounds, darkness) and one file per quest, explained by him, with item checklists, progress bars and rewards. |
 | **Autopsy** | Recap of the last run: the grade scrolls then freezes (stamp), podium, awards. |
 | **Graveyard** | The history: one tombstone per run, grade curve. |
 | **Pantheon** | The overall ranking and records, as a tombstone podium. |

@@ -19,6 +19,7 @@ public final class Config {
     public static final ForgeConfigSpec.BooleanValue LOW_HEALTH_FX;
     public static final ForgeConfigSpec.DoubleValue LOW_HEALTH_FX_SECONDS;
     public static final ForgeConfigSpec.BooleanValue SHOW_QUEST;
+    public static final ForgeConfigSpec.BooleanValue SHOW_COMPASS;
     public static final ForgeConfigSpec.BooleanValue BLOOD_OVERLAY;
     public static final ForgeConfigSpec.BooleanValue SCREEN_SHAKE;
     public static final ForgeConfigSpec.BooleanValue VHS_NOISE;
@@ -68,6 +69,9 @@ public final class Config {
     public static final ForgeConfigSpec.BooleanValue EXPERIMENTS_ENABLED;
     public static final ForgeConfigSpec.IntValue EXPERIMENTS_FIRST_DELAY_MINUTES;
     public static final ForgeConfigSpec.IntValue EXPERIMENTS_GAP_MINUTES;
+    public static final ForgeConfigSpec.IntValue EXPERIMENTS_PER_RUN;
+    public static final ForgeConfigSpec.IntValue EXPERIMENTS_GIVE_UP_MINUTES;
+    public static final ForgeConfigSpec.BooleanValue COMPASS_ENABLED;
 
     public static final ForgeConfigSpec.BooleanValue SCARES_ENABLED;
     public static final ForgeConfigSpec.IntValue SCARE_MIN_SECONDS;
@@ -154,9 +158,10 @@ public final class Config {
 
         common.push("rewards");
         REWARDS_ENABLED = common
-                .comment("Recompenses de palier : a chaque acte de la quete du Dragon, chaque joueur recoit un petit coup de pouce",
+                .comment("Recompenses de palier : a chaque acte de la quete du Dragon, le joueur qui le franchit recoit un petit coup de pouce",
                         "(pommes, or, potions, pommes en or). Elles aident sans rendre la partie facile.",
-                        "Concerne aussi les recompenses des experiences du Directeur.")
+                        "Concerne aussi les recompenses des experiences du Directeur : elles vont a celui qui les reussit,",
+                        "pas a toute l'equipe.")
                 .define("enabled", true);
         REWARDS_PERCENT = common
                 .comment("Quantite des recompenses, en pourcentage de la valeur par defaut (100 = normal, 50 = moitie moins,",
@@ -166,16 +171,34 @@ public final class Config {
 
         common.push("experiments");
         EXPERIMENTS_ENABLED = common
-                .comment("Les experiences du Directeur : des quetes annexes. Il demande a l'equipe de realiser une experience",
-                        "(dormir, elever un animal, tuer des monstres, guerir un villageois zombie...) contre une recompense.",
-                        "Une seule a la fois, au fil de la run. /rewind experiment pour voir l'experience en cours.")
+                .comment("Les experiences du Directeur : des quetes annexes, proposees SEULEMENT quand l'equipe en a besoin",
+                        "(faim, blessures sans rien pour se soigner, noir complet sans torche). Il demande alors une experience",
+                        "(dormir, elever un animal, tuer des monstres, reunir des objets...) contre un petit depannage, qui va a celui",
+                        "qui la reussit. Une seule a la fois. /rewind experiment pour voir l'experience en cours.")
                 .define("enabled", true);
         EXPERIMENTS_FIRST_DELAY_MINUTES = common
-                .comment("Minutes de jeu avant la premiere experience de la run.")
-                .defineInRange("firstDelayMinutes", 4, 0, 120);
+                .comment("Minutes de jeu avant que le Directeur commence a surveiller les besoins de l'equipe.")
+                .defineInRange("firstDelayMinutes", 8, 0, 120);
         EXPERIMENTS_GAP_MINUTES = common
-                .comment("Minutes de repit entre la fin d'une experience et l'annonce de la suivante.")
-                .defineInRange("gapMinutes", 3, 0, 120);
+                .comment("Minutes de repit minimum entre la fin d'une experience et la possible annonce de la suivante.")
+                .defineInRange("gapMinutes", 10, 0, 120);
+        EXPERIMENTS_PER_RUN = common
+                .comment("Nombre maximum d'experiences que le Directeur peut proposer par run (tirees au sort parmi les quinze",
+                        "existantes, un peu de chaque besoin). Il n'en propose qu'une quand l'equipe en a besoin : souvent moins.")
+                .defineInRange("perRun", 5, 1, 15);
+        EXPERIMENTS_GIVE_UP_MINUTES = common
+                .comment("Minutes de jeu au bout desquelles le Directeur abandonne une experience que personne ne reussit",
+                        "(il passe a la suivante, sans recompense). 0 = jamais : l'equipe peut aussi taper /rewind experiment skip.")
+                .defineInRange("giveUpMinutes", 25, 0, 240);
+        common.pop();
+
+        common.push("compass");
+        COMPASS_ENABLED = common
+                .comment("La boussole des coequipiers : le serveur envoie la position des joueurs en vie (deux fois par seconde) et",
+                        "chacun voit, sur sa barre d'experience, un petit point de couleur par coequipier qui indique dans quelle",
+                        "direction il se trouve. Utile pour se retrouver. false = pas de boussole pour personne (aucune position",
+                        "n'est envoyee).")
+                .define("enabled", true);
         common.pop();
 
         common.push("health");
@@ -327,6 +350,10 @@ public final class Config {
         SHOW_QUEST = client
                 .comment("Affiche sous le suivi de run l'objectif en cours (la quete du Dragon) et les etapes deja franchies.")
                 .define("showQuest", true);
+        SHOW_COMPASS = client
+                .comment("Affiche sur la barre d'experience un petit point de couleur par coequipier, qui indique sa direction",
+                        "(la barre garde son role : les points se posent par-dessus). Sous le viseur : son nom et sa distance.")
+                .define("showCompass", true);
         LANGUAGE = client
                 .comment("Langue des textes du mod (interface, Directeur, messages) : \"fr\" = francais (defaut), \"en\" = anglais,",
                         "\"auto\" = suit la langue du jeu (francais ou anglais ; anglais pour toute autre langue).",

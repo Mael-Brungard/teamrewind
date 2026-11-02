@@ -26,6 +26,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtIo;
+import net.minecraft.nbt.TagParser;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -71,6 +72,8 @@ public final class PhoneKeeper {
         public int version = 1;
         /** UUID du joueur (texte) -> numero de son telephone. */
         public Map<String, String> numbers = new LinkedHashMap<>();
+        /** UUID du joueur (texte) -> copie exacte du telephone (NBT en texte : numero, nom, mot de passe, skin...). */
+        public Map<String, String> tags = new LinkedHashMap<>();
     }
 
     private static Store store = new Store();
@@ -138,11 +141,19 @@ public final class PhoneKeeper {
         sinceSave = 0;
         store = new Store();
         dirty = false;
+        if (active()) {
+            int n = registryCount(srv);
+            TeamRewind.LOGGER.info("[Team Rewind] Telephone : le registre CrazyPhone de ce monde contient {} numero(s).", n);
+        }
         Path file = root(srv.getServerDirectory().toPath()).resolve(NUMBERS_FILE);
         if (!Files.isRegularFile(file)) return;
         try {
             Store s = StatsCodec.fromJson(Files.readString(file, StandardCharsets.UTF_8), Store.class);
-            if (s != null && s.numbers != null) store = s;
+            if (s != null) {
+                if (s.numbers == null) s.numbers = new LinkedHashMap<>();
+                if (s.tags == null) s.tags = new LinkedHashMap<>();
+                store = s;
+            }
         } catch (IOException | RuntimeException ex) {
             TeamRewind.LOGGER.warn("[Team Rewind] Telephone : numbers.json illisible, on repart de zero ({}).", ex.toString());
         }
@@ -287,7 +298,9 @@ public final class PhoneKeeper {
         String number = tag.getString("number");
         if (number.isEmpty()) return;
         String old = store.numbers.put(p.getStringUUID(), number);
-        if (!number.equals(old)) dirty = true;
+        String snapshot = tag.toString();
+        String oldSnapshot = store.tags.put(p.getStringUUID(), snapshot);
+        if (!number.equals(old) || !snapshot.equals(oldSnapshot)) dirty = true;
     }
 
     // ------------------------------------------------------------------ rendre le telephone
@@ -317,6 +330,18 @@ public final class PhoneKeeper {
         return null;
     }
 
+    /** Nombre de telephones enregistres dans le registre de CrazyPhone du monde (-1 : pas de registre). */
+    private static int registryCount(MinecraftServer srv) {
+        Path file = srv.getWorldPath(LevelResource.ROOT).resolve("data").resolve("crazyphone_registry.dat");
+        if (!Files.isRegularFile(file)) return -1;
+        try {
+            CompoundTag root = NbtIo.readCompressed(file.toFile());
+            return root.getCompound("data").getCompound("phones").getAllKeys().size();
+        } catch (IOException | RuntimeException ex) {
+            return -1;
+        }
+    }
+
     /** Un nombre "mot" que la commande de CrazyPhone accepte sans guillemets. */
     private static boolean isWord(String number) {
         if (number.isEmpty()) return false;
@@ -328,23 +353,60 @@ public final class PhoneKeeper {
         return true;
     }
 
-    /** Donne au joueur son telephone (meme numero si on le connait, sinon un telephone vierge a configurer). */
+    /**
+     * Donne au joueur son telephone, avec son numero. Trois essais, dans l'ordre :
+     * <ol>
+     *   <li>la commande de CrazyPhone ({@code /crazyphone give <numero>}), qui recharge les donnees du registre ; on verifie
+     *       que le telephone obtenu porte bien ce numero (sinon le registre ne le connaissait pas : il est vierge et on le retire) ;</li>
+     *   <li>la copie exacte du telephone qu'on avait retenue (meme numero, meme nom, meme mot de passe, meme skin) ;</li>
+     *   <li>en dernier recours, un telephone vierge a configurer.</li>
+     * </ol>
+     */
     private static void giveBack(MinecraftServer srv, ServerPlayer p, Item item, boolean returning) {
         String number = numberOf(srv, p);
-        boolean given = false;
+        String how = null;
         if (number != null && isWord(number)) {
             try {
                 CommandSourceStack source = p.createCommandSourceStack().withPermission(4).withSuppressedOutput();
                 srv.getCommands().getDispatcher().execute("crazyphone give " + number, source);
-                given = findPhone(p, item) != null;
+                ItemStack got = findPhone(p, item);
+                CompoundTag gotTag = got != null ? got.getTag() : null;
+                if (gotTag != null && number.equals(gotTag.getString("number"))) {
+                    how = "commande";
+                } else if (got != null) {
+                    p.getInventory().removeItem(got); // telephone vierge : on n'en veut pas, la copie est meilleure
+                }
             } catch (CommandSyntaxException | RuntimeException ex) {
-                TeamRewind.LOGGER.debug("[Team Rewind] Telephone : /crazyphone give {} a echoue ({}).", number, ex.toString());
+                TeamRewind.LOGGER.warn("[Team Rewind] Telephone : /crazyphone give {} a echoue ({}).", number, ex.toString());
             }
         }
-        if (!given) Rewards.giveOrDrop(p, new ItemStack(item));
+        if (how == null && giveSnapshot(p, item)) how = "copie";
+        if (how == null) {
+            Rewards.giveOrDrop(p, new ItemStack(item));
+            how = "vierge";
+        }
+        TeamRewind.LOGGER.info("[Team Rewind] Telephone rendu a {} (numero {}, methode : {}).",
+                p.getGameProfile().getName(), number != null ? number : "inconnu", how);
         p.playNotifySound(ModSounds.UI_TOAST.get(), SoundSource.MASTER, 0.8F, 1.0F);
         p.sendSystemMessage(Component.translatable(returning ? "teamrewind.phone.returned" : "teamrewind.phone.given")
                 .withStyle(ChatFormatting.GRAY));
+    }
+
+    /** Redonne le telephone tel qu'on l'avait vu (copie du NBT). Faux s'il n'y en a pas ou si elle est illisible. */
+    private static boolean giveSnapshot(ServerPlayer p, Item item) {
+        String snapshot = store.tags.get(p.getStringUUID());
+        if (snapshot == null || snapshot.isEmpty()) return false;
+        try {
+            CompoundTag tag = TagParser.parseTag(snapshot);
+            if (tag.getString("number").isEmpty()) return false;
+            ItemStack stack = new ItemStack(item);
+            stack.setTag(tag);
+            Rewards.giveOrDrop(p, stack);
+            return true;
+        } catch (CommandSyntaxException | RuntimeException ex) {
+            TeamRewind.LOGGER.warn("[Team Rewind] Telephone : copie illisible pour {} ({}).", p.getGameProfile().getName(), ex.toString());
+            return false;
+        }
     }
 
     // ------------------------------------------------------------------ fichiers

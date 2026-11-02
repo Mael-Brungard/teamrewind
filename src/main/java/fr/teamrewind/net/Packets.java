@@ -280,6 +280,105 @@ public final class Packets {
         }
     }
 
+    /**
+     * Serveur -> clients : l'etat des experiences du Directeur (les memes pour toute l'equipe), dans l'ordre de la run.
+     * Liste vide = pas d'experiences. {@code state} : 0 = a venir (cle vide : le dossier est scelle), 1 = en cours,
+     * 2 = reussie, 3 = abandonnee ; {@code progress} / {@code target} : compteur de l'experience en cours ("abattre 10
+     * monstres") ; {@code mask} : pour une experience a liste (objets a reunir, deguisement), les lignes deja cochees
+     * (un bit par ligne), -1 si l'experience n'a pas de liste ; {@code by} : qui l'a reussie (vide = toute l'equipe) ;
+     * {@code need} : le besoin auquel elle repond (0 faim, 1 soins, 2 lumiere ; -1 si le dossier est scelle) ;
+     * {@code tier} : sa difficulte (1 a 3).
+     *
+     * {@code watch} : la "surveillance" du Directeur, ce qu'il guette pour proposer la suivante (voir {@link Watch}).
+     */
+    public record ExperimentsMsg(List<Entry> entries, Watch watch) {
+        public record Entry(String key, int state, int progress, int target, int mask, String by, int need, int tier) {}
+
+        /**
+         * Les trois jauges de besoin (secondes pendant lesquelles chaque besoin dure, de 0 a 15 : a 15 le Directeur
+         * s'en mele) et le temps de repit restant avant qu'il puisse proposer quoi que ce soit (secondes ; -1 = rien
+         * a attendre : une experience est en cours, ou il n'en reste plus a proposer).
+         */
+        public record Watch(int food, int heal, int light, int nextIn) {
+            public static final Watch NONE = new Watch(0, 0, 0, -1);
+        }
+
+        public void encode(FriendlyByteBuf buf) {
+            buf.writeVarInt(entries.size());
+            for (Entry e : entries) {
+                buf.writeUtf(e.key(), 32);
+                buf.writeVarInt(e.state());
+                buf.writeVarInt(e.progress());
+                buf.writeVarInt(e.target());
+                buf.writeInt(e.mask());
+                buf.writeUtf(e.by(), 64);
+                buf.writeVarInt(e.need() + 1);
+                buf.writeVarInt(e.tier());
+            }
+            buf.writeVarInt(watch.food());
+            buf.writeVarInt(watch.heal());
+            buf.writeVarInt(watch.light());
+            buf.writeInt(watch.nextIn());
+        }
+
+        public static ExperimentsMsg decode(FriendlyByteBuf buf) {
+            int n = buf.readVarInt();
+            if (n < 0 || n > 64) throw new IllegalArgumentException("trop d'experiences : " + n);
+            List<Entry> out = new ArrayList<>(n);
+            for (int i = 0; i < n; i++) {
+                out.add(new Entry(buf.readUtf(32), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readInt(),
+                        buf.readUtf(64), buf.readVarInt() - 1, buf.readVarInt()));
+            }
+            Watch watch = new Watch(buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readInt());
+            return new ExperimentsMsg(out, watch);
+        }
+
+        public static void handle(ExperimentsMsg msg, Supplier<NetworkEvent.Context> ctx) {
+            NetworkEvent.Context c = ctx.get();
+            c.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> ClientHooks.onExperiments(msg)));
+            c.setPacketHandled(true);
+        }
+    }
+
+    /**
+     * Serveur -> clients : ou sont les joueurs en vie, pour la boussole de la barre d'XP. Chaque joueur a une couleur
+     * ({@code color}, un numero de 0 a 7 attribue par le serveur) qui est la meme pour tout le monde. Liste vide =
+     * rien a afficher.
+     */
+    public record CompassMsg(List<Entry> players) {
+        public record Entry(UUID id, String name, int color, float x, float y, float z, String dim) {}
+
+        public void encode(FriendlyByteBuf buf) {
+            buf.writeVarInt(players.size());
+            for (Entry e : players) {
+                buf.writeUUID(e.id());
+                buf.writeUtf(e.name(), 16);
+                buf.writeVarInt(e.color());
+                buf.writeFloat(e.x());
+                buf.writeFloat(e.y());
+                buf.writeFloat(e.z());
+                buf.writeUtf(e.dim(), 64);
+            }
+        }
+
+        public static CompassMsg decode(FriendlyByteBuf buf) {
+            int n = buf.readVarInt();
+            if (n < 0 || n > 256) throw new IllegalArgumentException("trop de joueurs : " + n);
+            List<Entry> out = new ArrayList<>(n);
+            for (int i = 0; i < n; i++) {
+                out.add(new Entry(buf.readUUID(), buf.readUtf(16), buf.readVarInt(), buf.readFloat(), buf.readFloat(),
+                        buf.readFloat(), buf.readUtf(64)));
+            }
+            return new CompassMsg(out);
+        }
+
+        public static void handle(CompassMsg msg, Supplier<NetworkEvent.Context> ctx) {
+            NetworkEvent.Context c = ctx.get();
+            c.enqueueWork(() -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> ClientHooks.onCompass(msg)));
+            c.setPacketHandled(true);
+        }
+    }
+
     /** Client -> serveur : "je veux recommencer". */
     public record VoteMsg() {
         public void encode(FriendlyByteBuf buf) {}

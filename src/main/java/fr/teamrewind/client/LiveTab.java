@@ -162,6 +162,8 @@ final class LiveTab extends StatsTab {
 
         g.drawString(f, "#" + (rank + 1), bx + 7, ry + 9, rank == 0 ? Ui.GOLD : Ui.MUTED, false);
         Ui.face(g, p.id, bx + FACE_X, ry + 3, 18);
+        int tint = CompassHud.colorOf(p.id); // sa couleur sur la boussole de la barre d'XP
+        if (tint != 0) CompassHud.dot(g, bx + FACE_X + 14, ry + 3 + 14, 3, tint, 1.0);
 
         // nom + sous-titre (version courte si la complète ne tient pas, coupée en dernier recours)
         String full = fullLine(p);

@@ -23,7 +23,8 @@ Built for horror modpacks and servers of friends (2 to 8 players), but usable an
 | 🧑‍⚕️ **The Director** | A pixel-art mad doctor in an old monitor: a discreet little bubble at the top right: `/rewind story` makes him tell the mod's concept (2 min), he announces every quest act, points out what's new and mocks your mistakes. Rare, never kind. |
 | 🖥️ **Title screen** | The main menu becomes the Director's observation room: he emerges from the shadows, his eyes follow the mouse, the logo bleeds. **Configurable modpack name and "Join" button**, compatible with other mods' buttons. |
 | ⏱️ **Safe start** | Once everyone is back: a 3-second countdown, then everyone is placed on a **safe spot** (no fall, no suffocation). While waiting, no exploring: players stay near the starting point. |
-| 🎁 **Handouts and experiments** | At each quest act the Director throws everyone a little help (apples, gold, potions, golden apples). Eight side **experiments** (sleep, breed a baby, trade, brew, kill ten monsters, deflect an arrow, enchant, cure a zombie) pay a little more. Useful, never enough. |
+| 🎁 **Handouts and experiments** | At each quest act the Director throws a little help (one stack: apple, gold, potion) to **whoever cleared it**. And when the team is **in need** (hunger, wounds with nothing to heal, darkness without a torch), he pulls out a side **experiment** from fifteen: item combinations to gather (the autopsy, the laboratory), a costume to wear, the dark room, the tasting menu, Creepers, Endermen… The loot goes to whoever accomplishes it. The Director explains everything in the **Quests** tab (route of the acts, his need gauges, files, item checklists, rewards in slots). Useful, never enough. |
+| 🧭 **Teammate compass** | On the experience bar, **one small colored dot per teammate** shows which way they are (even from far away, even behind you), with their name and distance under the crosshair. The bar keeps its role; each player has the same color for everyone. |
 | 📱 **CrazyPhone** | Works with the CrazyPhone mod: a **mandatory** phone for each player, and **numbers, contacts, groups and conversations kept** from one reset to the next. |
 | 😱 **Horror** | VHS/graveyard art direction, blood on screen, a heartbeat when health is low (which **fades after a few seconds** so you can play), random scares **that never deal damage** (and `/rewind scare` to send one on demand), 40 synthesized sounds, death cinematic. |
 | ♿ **Accessible** | "Reduce flashing" option (no flashes, shake or jumpscares), adjustable volumes, French and English text, everything configurable without touching code. |
@@ -36,7 +37,7 @@ Built for horror modpacks and servers of friends (2 to 8 players), but usable an
 
 > The mod must be installed **on the server AND on every player's game, in the same version.**
 
-1. **Get the `.jar`** (`teamrewind-0.7.0.jar`): build it (free, nothing to install, through GitHub: see [Building](docs/en/server.md#building-the-jar)) or grab a published one.
+1. **Get the `.jar`** (`teamrewind-0.7.2.jar`): build it (free, nothing to install, through GitHub: see [Building](docs/en/server.md#building-the-jar)) or grab a published one.
 2. **Put it in the `mods/` folder** of the server and of every player (Forge 1.20.1, version 47.x; tested with 47.4.8, Java 17).
 3. **Launch.** The defaults are ready to play. In `server.properties`, leave `level-seed=` **empty** to get a different world every run.
 

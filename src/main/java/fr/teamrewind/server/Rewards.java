@@ -3,67 +3,38 @@ package fr.teamrewind.server;
 import fr.teamrewind.Config;
 import fr.teamrewind.ModSounds;
 import fr.teamrewind.stats.Quest;
+import fr.teamrewind.stats.QuestCatalog;
 import java.util.ArrayList;
 import java.util.List;
+import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
-import net.minecraft.world.item.alchemy.Potion;
-import net.minecraft.world.item.alchemy.PotionUtils;
-import net.minecraft.world.item.alchemy.Potions;
 import net.minecraftforge.common.util.FakePlayer;
 
 /**
- * Les petits coups de pouce du Directeur : pommes, or, potions, pommes en or.
+ * Les petits coups de pouce du Directeur : une pile de nourriture, d'or, une potion ou une pomme en or.
  *
  * Deux sources : les actes de la quete du Dragon (une aumone par acte, voir {@link #forAct}) et les experiences
- * annexes (voir {@link SideQuests}). Chaque joueur en vie recoit la sienne. Elles aident a tenir sans rendre la partie
- * facile : le total d'une run reste de quelques pommes, une poignee de lingots d'or, des potions utiles au bon moment
- * et deux pommes en or. Tout se regle avec {@code rewards.amountPercent}.
+ * annexes (voir {@link SideQuests}, qui ne les propose que quand l'equipe en a besoin). Une seule pile a chaque fois, pour le
+ * seul joueur qui accomplit la quete (il partage s'il veut). Ca depanne sans rendre la partie facile. Tout se regle avec
+ * {@code rewards.amountPercent}.
  */
 public final class Rewards {
     private Rewards() {}
 
-    // ------------------------------------------------------------------ fabrication
+    // ------------------------------------------------------------------ ce que rapporte une quete
 
-    static ItemStack stack(Item item, int count) {
-        return new ItemStack(item, count);
-    }
-
-    static ItemStack potion(Potion type) {
-        return PotionUtils.setPotion(new ItemStack(Items.POTION), type);
-    }
-
-    /** Ce que rapporte un acte de la quete (rien pour le Dragon : la partie s'arrete). */
+    /**
+     * Ce que rapporte un acte de la quete (rien pour le Dragon : la partie s'arrete). Le catalogue est partage avec
+     * l'interface : l'onglet "Quetes" montre exactement ces objets.
+     */
     static List<ItemStack> forAct(Quest q) {
-        List<ItemStack> out = new ArrayList<>();
-        switch (q) {
-            case IRON -> out.add(stack(Items.APPLE, 3));
-            case DIAMOND -> out.add(stack(Items.GOLD_INGOT, 5));                    // un casque en or : les piglins seront calmes
-            case NETHER -> out.add(potion(Potions.FIRE_RESISTANCE));
-            case FORTRESS -> {
-                out.add(stack(Items.APPLE, 3));
-                out.add(stack(Items.GOLD_INGOT, 2));
-            }
-            case BLAZE -> out.add(potion(Potions.HEALING));
-            case EYE -> out.add(stack(Items.GOLDEN_APPLE, 1));
-            case STRONGHOLD -> {
-                out.add(potion(Potions.STRONG_HEALING));
-                out.add(stack(Items.APPLE, 3));
-            }
-            case END -> {
-                out.add(stack(Items.GOLDEN_APPLE, 1));
-                out.add(potion(Potions.SLOW_FALLING));                              // le vide pardonne un peu moins vite
-            }
-            default -> { }
-        }
-        return out;
+        return QuestCatalog.actPrize(q);
     }
 
     // ------------------------------------------------------------------ distribution
@@ -96,32 +67,32 @@ public final class Rewards {
     }
 
     /**
-     * Donne la recompense {@code proto} a chaque joueur en vie et les previent dans le chat.
+     * Donne la recompense {@code proto} a UN joueur (celui qui a accompli la quete) et le previent dans le chat.
+     * Les autres n'ont rien : a lui de partager, ou pas.
      *
      * @param source ce qui l'a meritee ("Acte III", "Experience n°2"), pour le message
-     * @return le nombre de joueurs servis
+     * @return vrai si le joueur a ete servi
      */
-    static int giveToTeam(MinecraftServer server, List<ItemStack> proto, Component source) {
-        if (!Config.REWARDS_ENABLED.get() || Config.REWARDS_PERCENT.get() <= 0 || proto.isEmpty()) return 0;
-        List<ServerPlayer> players = receivers(server);
-        for (ServerPlayer p : players) {
-            MutableComponent list = Component.empty();
-            boolean first = true;
-            for (ItemStack base : proto) {
-                ItemStack s = scaled(base);
-                if (!first) list.append(", ");
-                first = false;
-                list.append(Component.translatable("teamrewind.reward.stack", s.getCount(), s.getHoverName()));
-                giveOrDrop(p, s);
-            }
-            p.sendSystemMessage(Component.translatable("teamrewind.reward.given", source, list).withStyle(ChatFormatting.GOLD));
-            p.playNotifySound(ModSounds.UI_TOAST.get(), SoundSource.MASTER, 0.9F, 1.0F);
+    static boolean giveTo(@Nullable ServerPlayer p, List<ItemStack> proto, Component source) {
+        if (p == null || p instanceof FakePlayer || !Config.REWARDS_ENABLED.get() || Config.REWARDS_PERCENT.get() <= 0 || proto.isEmpty()) {
+            return false;
         }
-        return players.size();
+        MutableComponent list = Component.empty();
+        boolean first = true;
+        for (ItemStack base : proto) {
+            ItemStack s = scaled(base);
+            if (!first) list.append(", ");
+            first = false;
+            list.append(Component.translatable("teamrewind.reward.stack", s.getCount(), s.getHoverName()));
+            giveOrDrop(p, s);
+        }
+        p.sendSystemMessage(Component.translatable("teamrewind.reward.given", source, list).withStyle(ChatFormatting.GOLD));
+        p.playNotifySound(ModSounds.UI_TOAST.get(), SoundSource.MASTER, 0.9F, 1.0F);
+        return true;
     }
 
-    /** Un acte de la quete vient d'etre franchi : la recompense du palier. */
-    static void onQuest(MinecraftServer server, Quest q) {
-        giveToTeam(server, forAct(q), Component.translatable("teamrewind.reward.source.act", q.roman()));
+    /** Un acte de la quete vient d'etre franchi : la recompense du palier va a celui qui l'a franchi (personne s'il est inconnu). */
+    static void onQuest(@Nullable ServerPlayer by, Quest q) {
+        giveTo(by, forAct(q), Component.translatable("teamrewind.reward.source.act", q.roman()));
     }
 }

@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
@@ -50,6 +51,26 @@ final class Icons {
         g.pose().translate(x, y, 0.0F);
         g.pose().scale(scale, scale, 1.0F);
         g.renderItem(stack, 0, 0);
+        g.pose().popPose();
+    }
+
+    /** Le nombre d'objets (et la barre de durabilité) par-dessus l'icône, comme dans l'inventaire. */
+    static void decorations(GuiGraphics g, Font font, ItemStack stack, int x, int y) {
+        if (stack.isEmpty()) return;
+        g.renderItemDecorations(font, stack, x, y);
+    }
+
+    /**
+     * Comme {@link #item}, mais assombri de {@code dim} (0 = intact, 1 = noir). Le voile est dessiné plus près de l'écran
+     * que l'objet, sinon l'objet (dessiné en relief) passerait par-dessus.
+     */
+    static void itemDim(GuiGraphics g, ItemStack stack, int x, int y, float scale, double dim) {
+        item(g, stack, x, y, scale);
+        if (stack.isEmpty() || dim <= 0.0) return;
+        int size = Math.round(16 * scale);
+        g.pose().pushPose();
+        g.pose().translate(0.0F, 0.0F, 200.0F);
+        g.fill(x, y, x + size, y + size, Ui.alpha(0xFF0B080C, dim));
         g.pose().popPose();
     }
 

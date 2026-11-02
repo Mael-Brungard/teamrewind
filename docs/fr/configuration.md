@@ -49,16 +49,24 @@ Sans effet si le mod CrazyPhone n'est pas installé.
 
 | Option | Défaut | Rôle |
 |---|---|---|
-| `enabled` | `true` | À chaque acte de la quête et à chaque expérience réussie, **chaque joueur en vie** reçoit une petite récompense (pommes, or, potions, pommes en or). |
+| `enabled` | `true` | À chaque acte de la quête et à chaque expérience réussie, **le joueur qui l'accomplit** (et lui seul) reçoit une petite récompense : une pile de nourriture, d'or, une potion ou une pomme en or. |
 | `amountPercent` | `100` (0–300) | Quantités en pourcentage (`50` = moitié moins, `0` = aucune récompense). Au moins 1 de chaque objet tant qu'elle n'est pas à 0. |
 
 ### `[experiments]` : expériences du Directeur (quêtes annexes)
 
 | Option | Défaut | Rôle |
 |---|---|---|
-| `enabled` | `true` | Le Directeur propose, une à la fois, huit expériences annexes contre récompense. |
-| `firstDelayMinutes` | `4` (0–120) | Minutes de jeu avant la première. |
-| `gapMinutes` | `3` (0–120) | Minutes de répit entre la fin d'une expérience et l'annonce de la suivante. |
+| `enabled` | `true` | Le Directeur propose des expériences annexes **seulement quand l'équipe en a besoin** (faim, blessures sans soin, noir sans torche), une à la fois, contre un petit dépannage. |
+| `firstDelayMinutes` | `8` (0–120) | Minutes de jeu avant que le Directeur commence à surveiller les besoins. |
+| `gapMinutes` | `10` (0–120) | Minutes de répit minimum entre la fin d'une expérience et l'annonce possible de la suivante. |
+| `perRun` | `5` (1–15) | Nombre maximum d'expériences par run, tirées au sort parmi les quinze (un peu de chaque besoin). Il en propose souvent moins. |
+| `giveUpMinutes` | `25` (0–240) | Minutes au bout desquelles le Directeur abandonne une expérience que personne ne réussit (sans récompense). `0` = jamais. |
+
+### `[compass]` : boussole des coéquipiers
+
+| Option | Défaut | Rôle |
+|---|---|---|
+| `enabled` | `true` | Le serveur envoie la position des joueurs en vie (deux fois par seconde) ; chacun voit sur sa barre d'expérience un point de couleur par coéquipier, qui indique sa direction. `false` = pas de boussole pour personne (aucune position n'est envoyée). |
 
 ### `[health]` : vie partagée
 
@@ -136,7 +144,8 @@ La première frayeur n'arrive jamais dans la minute qui suit le départ de la ru
 |---|---|---|---|
 | *(racine)* | `showHud` | `true` | Suivi de run en haut à gauche (la touche `G` le bascule). |
 | *(racine)* | `hudStyle` | `"minimal"` | `"minimal"` = une petite ligne discrète (temps, PV perdus, note) et l'acte en cours ; `"full"` = l'ancien panneau complet avec une ligne par joueur. |
-| *(racine)* | `showQuest` | `true` | Affiche l'objectif en cours (la quête du Dragon) sous le suivi de run. |
+| *(racine)* | `showQuest` | `true` | Affiche l'objectif en cours (la quête du Dragon) et l'expérience en cours sous le suivi de run. |
+| *(racine)* | `showCompass` | `true` | Affiche sur la barre d'expérience un petit point de couleur par coéquipier (sa direction), et son nom et sa distance sous le viseur quand il est en face. |
 | *(racine)* | `language` | `"fr"` | Langue des textes du mod : `"fr"` (défaut), `"en"`, ou `"auto"` pour suivre la langue du jeu (anglais pour toute langue autre que le français). Le texte de Minecraft lui-même (noms d'objets, noms des touches) reste dans la langue du jeu. |
 | `[audio]` | `uiVolume` | `1.0` (0–2) | Sons d'interface (`0` = muet). |
 | `[audio]` | `ambienceVolume` | `0.45` (0–1) | Nappe angoissante du replay, des stats et de l'écran d'accueil (`0` = aucune). |

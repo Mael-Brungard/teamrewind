@@ -766,6 +766,7 @@ public final class RewindServer {
         RunTracker.sendTo(p); // historique + run en cours
         DirectorBrain.onLogin(p);
         PhoneKeeper.onLogin(p);
+        SideQuests.sendTo(p); // les dossiers d'experiences (communs a toute l'equipe)
         if (phase == RewindPhase.PLAYING) return;
 
         // Arrive en plein replay / vote / attente : spectateur, barre, etat courant.
