@@ -139,6 +139,13 @@ Vérifiez dans l'ordre :
 ### Un joueur reçoit un téléphone vierge, ou un nouveau numéro, au lieu du sien
 Le mod retient « joueur → numéro » dès qu'il voit le téléphone dans un inventaire, et à défaut le lit dans le registre de CrazyPhone. Pour rendre le téléphone, il tape `/crazyphone give <numéro>`, **vérifie** que le téléphone reçu porte bien ce numéro, et sinon se rabat sur une **copie** du téléphone gardée en mémoire. En dernier recours seulement, il donne un téléphone vierge. La console dit ce qui s'est passé : `Telephone rendu a Steve (numero 555…, methode : commande)`, `copie` ou `vierge`. Si vous voyez `vierge` (ou `a echoue`), le mod ne connaît pas le numéro de ce joueur (téléphone jamais vu avant la mise à jour, ou registre CrazyPhone vide : la ligne `le registre CrazyPhone de ce monde contient N numero(s)` au démarrage vous le dit). L'opérateur peut alors lui donner le sien avec `/crazyphone give <numéro>` : c'est ensuite retenu.
 
+### Impossible d'ajouter en contact un joueur dont le téléphone date d'une autre run
+CrazyPhone n'affiche dans la liste que les numéros inscrits dans son registre : si le numéro n'y est plus (registre non restauré, entrée perdue), on peut le taper sans que le contact apparaisse. Depuis la 0.7.3, le mod réinscrit tout seul les numéros des téléphones qu'il connaît (au démarrage du monde, toutes les 2 secondes pour les joueurs en ligne, avant de rendre un téléphone) ; la console le dit : `Telephone : N numero(s) absent(s) du registre de CrazyPhone reinscrit(s)`. Si le problème persiste :
+1. `[phone] keepAcrossResets` doit être à `true` (la réinscription en dépend).
+2. Le téléphone du joueur doit être **réglé** (nom choisi dans CrazyPhone) : un téléphone vierge n'a rien à inscrire, son propriétaire doit d'abord le régler.
+3. Le numéro tapé doit être celui du téléphone **actuel** du joueur (visible dans son téléphone). Un ancien numéro qu'il aurait abandonné n'est plus le sien.
+4. Le joueur a déjà eu son téléphone dans l'inventaire depuis la 0.7 (sinon le mod ne connaît pas son numéro : voir `teamrewind/crazyphone/numbers.json`).
+
 ### Je ne veux pas du téléphone obligatoire
 `[phone] required = false` (le téléphone n'est plus rendu), ou `enabled = false` pour ignorer CrazyPhone complètement. `keepAcrossResets = false` laisse les téléphones repartir de zéro à chaque reset.
 
@@ -205,7 +212,7 @@ Le projet est compilé par le workflow GitHub fourni. Il a été écrit sans acc
 - `replay/ReplayData.java` : `SynchedEntityData.DataValue#write` / `#read`.
 
 - `server/SafeSpawn.java`, `server/RewindServer.java` : `ServerPlayer#teleportTo(ServerLevel, double, double, double, float, float)`, `ServerGamePacketListenerImpl#teleport(double, double, double, float, float)`, `Level#getHeight(Heightmap.Types, int, int)`, `BlockState#isFaceSturdy` / `#getCollisionShape`, `DamageSource#is(ResourceKey)` avec `DamageTypes.FALL / IN_WALL / FLY_INTO_WALL`, `ClientboundSetSubtitleTextPacket`, `Component#empty`, `ServerAboutToStartEvent`.
-- `server/PhoneKeeper.java` : `NbtIo#readCompressed(File)`, `CommandSourceStack#withPermission / #withSuppressedOutput`, `ServerPlayer#createCommandSourceStack`, `ForgeRegistries.ITEMS#containsKey`, `Commands#getDispatcher`.
+- `server/PhoneKeeper.java` : `NbtIo#readCompressed(File)`, `CommandSourceStack#withPermission / #withSuppressedOutput`, `ServerPlayer#createCommandSourceStack`, `ForgeRegistries.ITEMS#containsKey`, `Commands#getDispatcher`, `MinecraftServer#overworld`, `SavedData#setDirty`, `CompoundTag#contains(String)`, `TagParser#parseTag`. Registre de CrazyPhone lu par réflexion : `PhoneRegistrySavedData#get(LevelAccessor)` / `#syncToAll(LevelAccessor)` et le champ public `phones`.
 - `server/Rewards.java`, `server/SideQuests.java` : `PotionUtils#setPotion / #getPotion`, constantes de `Potions`, `MutableComponent#append(String)`, `Inventory#add / #getItem / #getContainerSize`, `Entity#drop`, `PlayerAdvancements#getOrStartProgress`, `LivingEntityUseItemEvent.Finish#getItem`, `ItemStack#isEdible`, `FoodData#getFoodLevel`, `LevelReader#getMaxLocalRawBrightness(BlockPos)`, `LivingEntity#getItemBySlot`, `ForgeRegistries.ENTITY_TYPES / ITEMS#getKey`, `ServerLifecycleHooks#getCurrentServer`, `PacketDistributor.PLAYER`.
 - `client/QuestTab.java` : `StringSplitter#splitLines(String, int, Style)`, `GuiGraphics#enableScissor / #disableScissor`.
 

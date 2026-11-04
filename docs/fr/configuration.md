@@ -43,7 +43,7 @@ Sans effet si le mod CrazyPhone n'est pas installé.
 |---|---|---|
 | `enabled` | `true` | Intégration de CrazyPhone. |
 | `required` | `true` | Chaque joueur a **toujours** un téléphone : donné à l'arrivée, rendu (même numéro) s'il le perd ou le jette. Au plus 4 retours par run. |
-| `keepAcrossResets` | `true` | Au reset du monde, les données de CrazyPhone (numéros, contacts, groupes, conversations, photos) sont **gardées** et restaurées dans le monde neuf. |
+| `keepAcrossResets` | `true` | Au reset du monde, les données de CrazyPhone (numéros, contacts, groupes, conversations, photos) sont **gardées** et restaurées dans le monde neuf. Le mod **réinscrit** aussi au registre de CrazyPhone les numéros de téléphones réglés qui y manqueraient (pour pouvoir les ajouter en contact). |
 
 ### `[rewards]` : coups de pouce du Directeur
 
@@ -145,7 +145,7 @@ La première frayeur n'arrive jamais dans la minute qui suit le départ de la ru
 | *(racine)* | `showHud` | `true` | Suivi de run en haut à gauche (la touche `G` le bascule). |
 | *(racine)* | `hudStyle` | `"minimal"` | `"minimal"` = une petite ligne discrète (temps, PV perdus, note) et l'acte en cours ; `"full"` = l'ancien panneau complet avec une ligne par joueur. |
 | *(racine)* | `showQuest` | `true` | Affiche l'objectif en cours (la quête du Dragon) et l'expérience en cours sous le suivi de run. |
-| *(racine)* | `showCompass` | `true` | Affiche sur la barre d'expérience un petit point de couleur par coéquipier (sa direction), et son nom et sa distance sous le viseur quand il est en face. |
+| *(racine)* | `showCompass` | `true` | Affiche sur la barre d'expérience un petit point de couleur par coéquipier (sa direction). Rien d'autre n'est affiché. |
 | *(racine)* | `language` | `"fr"` | Langue des textes du mod : `"fr"` (défaut), `"en"`, ou `"auto"` pour suivre la langue du jeu (anglais pour toute langue autre que le français). Le texte de Minecraft lui-même (noms d'objets, noms des touches) reste dans la langue du jeu. |
 | `[audio]` | `uiVolume` | `1.0` (0–2) | Sons d'interface (`0` = muet). |
 | `[audio]` | `ambienceVolume` | `0.45` (0–1) | Nappe angoissante du replay, des stats et de l'écran d'accueil (`0` = aucune). |

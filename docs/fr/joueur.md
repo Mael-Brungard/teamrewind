@@ -133,7 +133,7 @@ Pendant la partie, l'**expérience en cours** s'affiche aussi sous le suivi de r
 Pour se retrouver sans se perdre de vue : sur la **barre d'expérience**, un **petit point de couleur par coéquipier** indique **dans quelle direction il se trouve** par rapport à votre caméra. Le centre de la barre, c'est droit devant ; les bords, c'est sur le côté. Un point collé au bord et plus pâle est **derrière vous** : tournez-vous de ce côté-là. Ça marche **même très loin**, même hors de vue.
 
 - Chaque joueur a **sa couleur, la même pour tout le monde** (« le jaune, c'est Alex »). Elle se retrouve dans l'onglet *Survie* (pastille sur la tête) et dans le suivi complet.
-- Quand un coéquipier est **presque en face de vous** et à plus de 12 blocs, son **nom et sa distance** s'écrivent sous le viseur (avec l'écart de hauteur s'il est plus haut ou plus bas, `y+12`).
+- **Rien d'autre n'est écrit à l'écran** : pas de pseudo ni de distance au milieu de l'écran, seulement les points sur la barre.
 - La barre d'expérience **garde son rôle** : les points se posent par-dessus, sans la remplacer. Les joueurs d'une autre dimension n'apparaissent pas.
 - Réglages : `showCompass` (chaque joueur, voir [configuration](configuration.md)) ; `[compass] enabled` côté serveur coupe la boussole pour tout le monde.
 

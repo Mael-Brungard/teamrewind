@@ -22,7 +22,7 @@ Ce dépôt contient le **code source** ; le `.jar` s'obtient en compilant. Dans 
 
 1. Créez un dépôt GitHub (gratuit, privé si vous voulez) et envoyez-y **tout le contenu du dossier**, y compris le dossier caché `.github`.
 2. Ouvrez l'onglet **Actions** : le workflow « Build du mod » se lance tout seul (sinon *Run workflow*).
-3. Quand il est vert, ouvrez l'exécution et téléchargez l'artefact **teamrewind-jar** : un zip qui contient `teamrewind-0.7.2.jar`.
+3. Quand il est vert, ouvrez l'exécution et téléchargez l'artefact **teamrewind-jar** : un zip qui contient `teamrewind-0.7.3.jar`.
 4. Workflow rouge ? Ouvrez le journal et copiez l'erreur de compilation.
 
 ### Option B : sur votre PC
@@ -33,7 +33,7 @@ Prérequis : **JDK 17** (ForgeGradle 6 n'est garanti qu'avec Java 17 ; si vous a
 ./gradlew build            (Windows : gradlew.bat build)
 ```
 
-Le mod est dans `build/libs/teamrewind-0.7.2.jar`. Pour développer : `./gradlew genEclipseRuns` ou `genIntellijRuns`, puis ouvrez le dossier dans votre IDE.
+Le mod est dans `build/libs/teamrewind-0.7.3.jar`. Pour développer : `./gradlew genEclipseRuns` ou `genIntellijRuns`, puis ouvrez le dossier dans votre IDE.
 
 ---
 
@@ -159,6 +159,7 @@ Ce que fait Team Rewind (section `[phone]`, tout est facultatif) :
 
 - **Un téléphone par joueur, toujours** (`required`) : donné à l'arrivée ; si le joueur le perd (jeté, coffre, lave…), le Directeur le **rend** au bout de 10 secondes, avec le même numéro, grâce à la commande `/crazyphone give <numéro>` du mod. Au plus 4 retours par joueur et par run, pour éviter qu'un joueur ne fasse pleuvoir des téléphones.
 - **Conservé aux resets** (`keepAcrossResets`) : après l'arrêt du serveur et juste avant l'effacement du monde, tous les fichiers de `data/` dont le nom commence par `crazyphone` sont copiés dans `teamrewind/crazyphone/files/`. Au démarrage du monde neuf, **avant son chargement**, ils sont remis dans `data/`. Le mod retient aussi le numéro de chaque joueur (`teamrewind/crazyphone/numbers.json`) pour lui rendre le bon.
+- **Numéros toujours inscrits** (avec `keepAcrossResets`) : CrazyPhone n'affiche un contact (et n'appelle un numéro) que si ce numéro est inscrit dans son registre. Au démarrage du monde, toutes les 2 secondes pour les joueurs en ligne et avant de rendre un téléphone, le mod **réinscrit** tout téléphone réglé (nom et propriétaire connus) dont le numéro manque au registre, d'après la copie qu'il en garde, puis renvoie le registre aux joueurs. Il n'écrase jamais une entrée existante. Pour supprimer définitivement un téléphone (`/crazyphone delete <numéro>`), retirez aussi son joueur de `teamrewind/crazyphone/numbers.json`, sinon le numéro revient.
 - Sans CrazyPhone installé, ou avec `[phone] enabled = false`, tout cela est ignoré.
 
 À savoir :
@@ -206,6 +207,8 @@ Le mod intercepte `LivingDeathEvent` avec la priorité la plus haute : la mort e
 Passage **0.5 → 0.6** : nouvelle version du protocole (6). Mettez à jour tout le monde en même temps. Nouvelles sections de configuration : `[quest]` et `difficulty`/`lockDifficulty` dans `[world]` (serveur), `lowHealthEffectSeconds` et `showQuest` (client).
 
 Passage **0.6 → 0.7** : nouvelle version du protocole (7). Mettez à jour tout le monde en même temps. Nouvelles options : `startCountdownSeconds`, `waitRadius`, `spawnProtectionSeconds` dans `[respawn]`, et les sections `[phone]`, `[rewards]` et `[experiments]` (serveur). Les expériences en cours ne survivent pas à un redémarrage du serveur en pleine run : elles repartent de zéro.
+
+Passage **0.7.2 → 0.7.3** : le protocole ne change pas (9) ; seul le serveur a besoin de la mise à jour. Aucune nouvelle option : la réinscription des numéros au registre de CrazyPhone suit `[phone] keepAcrossResets`.
 
 Passage **0.7.1 → 0.7.2** : nouvelle version du protocole (9). Mettez à jour tout le monde en même temps. Nouvelle section `[compass]` (serveur, `enabled`) et option `showCompass` (client). Le serveur envoie désormais la position des joueurs en vie deux fois par seconde (coupez-le avec `[compass] enabled = false`).
 

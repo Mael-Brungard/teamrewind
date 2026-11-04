@@ -2,6 +2,13 @@
 
 [🇫🇷 Français](CHANGELOG.md) · 🇬🇧 English
 
+## 0.7.3 · "The right number"
+
+**You can add as a contact someone whose phone dates from a previous run again.**
+
+- **Phone: contacts from another run**: CrazyPhone only lists a contact (and only calls a number) if that number is registered in its registry. When a handed-back phone carried a number the registry no longer knew, you could type the number without the contact ever showing up. The mod now **re-registers** any set-up phone it knows (when the world starts, every 2 seconds for online players and before handing a phone back), never overwriting an existing entry, then sends the registry to the players: the list updates without reconnecting. The console says so (`numero(s) absent(s) du registre de CrazyPhone reinscrit(s)`). Follows `[phone] keepAcrossResets`.
+- Nothing changes on the client or the protocol (still 9): only the server needs this version.
+
 ## 0.7.2 · "The Director's route"
 
 **A Quests tab rebuilt from the ground up, and a compass so you never lose your teammates.**
@@ -9,7 +16,7 @@
 - **Quests tab rebuilt**: a **route** at the top (each of the nine acts shown by its item, laid on the points bar: gold, pulsing or veiled), the **experiments on the left** (icon, progress, who completed it) and, on the right, the **file** with the Director in his monitor (REC light, static when you switch files, blinking cursor), a **stamp** "COMPLETE" / "DROPPED" / "CLEARED", **checklists with each item's icon** (the next line to find blinks), the progress bar, and the **reward in slots** (name on hover, quantity). Tooltips, scrollbars, entrance animations, **keyboard navigation** (`↑` `↓` `Home` `End` `Page Up` `Page Down`) and a layout that adapts to small windows.
 - **"Under watch"**: three gauges (**Hunger**, **Wounds**, **Darkness**) show what the Director is waiting for, with the cooldown before his next offer. An experiment no longer shows up "for no reason": you watch the gauge fill. A pulsing dot on the tab tells you an experiment is running.
 - **On screen**: the current experiment is shown under the run tracker (icon, name, items checked live or progress bar), and a **banner** slides down when an experiment is offered, completed (and by whom) or abandoned.
-- **Teammate compass**: on the **experience bar**, one **small colored dot per teammate** shows which way they are relative to your camera (center = ahead, edges = to the side, pale dot = behind). Even from very far away, even out of sight. When a teammate is almost straight ahead and far, their **name and distance** appear under the crosshair. The experience bar keeps its role; each player has **the same color for everyone** (also shown in the Survival tab and the full tracker). Settings: `showCompass` (client), `[compass] enabled` (server, turns it all off).
+- **Teammate compass**: on the **experience bar**, one **small colored dot per teammate** shows which way they are relative to your camera (center = ahead, edges = to the side, pale dot = behind). Even from very far away, even out of sight. Nothing else is written on screen. The experience bar keeps its role; each player has **the same color for everyone** (also shown in the Survival tab and the full tracker). Settings: `showCompass` (client), `[compass] enabled` (server, turns it all off).
 - **One source for rewards and icons**: the screen shows exactly what the server gives (same catalog on both sides).
 - Network protocol **9**: update the server and all players at the same time. The server now sends the position of living players twice a second (`[compass] enabled = false` to turn it off).
 - Text: the old spelled-out reward lines in the tab are replaced by item slots.

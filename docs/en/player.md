@@ -133,7 +133,7 @@ During the run, the **current experiment** is also shown under the run tracker (
 To find each other without losing sight: on the **experience bar**, one **small colored dot per teammate** shows **which way they are** relative to your camera. The center of the bar is straight ahead; the edges are to the side. A paler dot stuck to an edge is **behind you**: turn that way. It works **even from very far away**, even out of sight.
 
 - Each player has **their own color, the same for everyone** ("yellow is Alex"). It also shows up in the *Survival* tab (a dot on their head) and in the full tracker.
-- When a teammate is **almost straight ahead** and more than 12 blocks away, their **name and distance** are written under the crosshair (with the height difference if they are above or below, `y+12`).
+- **Nothing else is written on screen**: no names or distances in the middle of the screen, only the dots on the bar.
 - The experience bar **keeps its role**: the dots sit on top of it, they do not replace it. Players in another dimension do not appear.
 - Settings: `showCompass` (each player, see [configuration](configuration.md)); `[compass] enabled` on the server turns the compass off for everyone.
 

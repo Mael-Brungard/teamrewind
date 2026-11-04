@@ -2,6 +2,13 @@
 
 🇫🇷 Français · [🇬🇧 English](CHANGELOG.en.md)
 
+## 0.7.3 · « Le bon numéro »
+
+**On peut de nouveau ajouter en contact quelqu'un dont le téléphone date d'une run précédente.**
+
+- **Téléphone : contacts d'une autre run** : CrazyPhone n'affiche un contact (et n'appelle un numéro) que si ce numéro est inscrit dans son registre. Quand un téléphone rendu portait un numéro que le registre ne connaissait plus, on pouvait taper le numéro sans que le contact apparaisse. Le mod **réinscrit** désormais tout téléphone réglé qu'il connaît (au démarrage du monde, toutes les 2 secondes pour les joueurs en ligne et avant de rendre un téléphone), sans jamais écraser une entrée existante, puis renvoie le registre aux joueurs : la liste se met à jour sans reconnexion. La console l'indique (`numero(s) absent(s) du registre de CrazyPhone reinscrit(s)`). Suit `[phone] keepAcrossResets`.
+- Rien ne change côté client ni côté protocole (toujours 9) : seul le serveur a besoin de cette version.
+
 ## 0.7.2 · « La route du Directeur »
 
 **Un onglet Quêtes refait de fond en comble, et une boussole pour ne plus perdre ses coéquipiers.**
@@ -9,7 +16,7 @@
 - **Onglet « Quêtes » refait** : une **route** en haut (les neuf actes sont chacun représentés par leur objet, posés sur la barre de points : doré, qui bat ou voilé), les **expériences à gauche** (icône, avancée, qui l'a réussie) et, à droite, le **dossier** avec le Directeur dans son moniteur (voyant REC, parasites au changement de dossier, curseur qui clignote), un **tampon** « RÉUSSIE » / « ABANDONNÉE » / « FRANCHI », les **listes à cocher avec l'icône de chaque objet** (la prochaine ligne à trouver clignote), la jauge, et la **récompense en cases** (nom au survol, quantité). Infobulles, barres de défilement, animations d'entrée, **navigation au clavier** (`↑` `↓` `Début` `Fin` `Page ↑` `Page ↓`) et mise en page qui s'adapte aux petites fenêtres.
 - **« Sous surveillance »** : trois jauges (**Faim**, **Blessures**, **Obscurité**) montrent ce que guette le Directeur, avec le répit avant sa prochaine proposition. Une expérience n'arrive plus « sans raison » : vous voyez la jauge se remplir. Un point qui bat sur l'onglet signale une expérience en cours.
 - **À l'écran** : l'expérience en cours s'affiche sous le suivi de run (icône, nom, objets cochés en direct ou jauge), et un **bandeau** descend quand une expérience est proposée, réussie (et par qui) ou abandonnée.
-- **Boussole des coéquipiers** : sur la **barre d'expérience**, un **petit point de couleur par coéquipier** indique dans quelle direction il se trouve par rapport à votre caméra (centre = devant, bords = côté, point pâle = derrière). Même très loin, même hors de vue. Quand un coéquipier est presque en face de vous et loin, son **nom et sa distance** s'affichent sous le viseur. La barre d'expérience garde son rôle ; chaque joueur a **la même couleur pour tout le monde** (retrouvée dans l'onglet Survie et le suivi complet). Réglages : `showCompass` (client), `[compass] enabled` (serveur, coupe tout).
+- **Boussole des coéquipiers** : sur la **barre d'expérience**, un **petit point de couleur par coéquipier** indique dans quelle direction il se trouve par rapport à votre caméra (centre = devant, bords = côté, point pâle = derrière). Même très loin, même hors de vue. Rien d'autre n'est écrit à l'écran. La barre d'expérience garde son rôle ; chaque joueur a **la même couleur pour tout le monde** (retrouvée dans l'onglet Survie et le suivi complet). Réglages : `showCompass` (client), `[compass] enabled` (serveur, coupe tout).
 - **Une seule source pour les récompenses et les icônes** : l'écran montre exactement ce que le serveur donne (même catalogue des deux côtés).
 - Protocole réseau **9** : mettez à jour le serveur et tous les joueurs en même temps. Le serveur envoie désormais la position des joueurs en vie deux fois par seconde (`[compass] enabled = false` pour couper).
 - Textes : les anciennes lignes de récompense en toutes lettres de l'onglet sont remplacées par les cases d'objets.

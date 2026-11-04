@@ -6,6 +6,8 @@ import fr.teamrewind.ModSounds;
 import fr.teamrewind.TeamRewind;
 import fr.teamrewind.stats.StatsCodec;
 import java.io.IOException;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.DirectoryStream;
 import java.nio.file.FileVisitResult;
@@ -35,6 +37,8 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -51,6 +55,10 @@ import net.minecraftforge.registries.ForgeRegistries;
  *       {@code teamrewind/crazyphone/}, et au demarrage du monde neuf (avant son chargement) on les remet.</li>
  *   <li><b>Numeros</b> : l'objet porte le numero ({@code number}) et le proprietaire ({@code uuid}) dans son NBT. On retient
  *       "joueur -> numero" dans {@code numbers.json}, et a defaut on lit le registre de CrazyPhone.</li>
+ *   <li><b>Registre</b> : CrazyPhone n'ajoute un contact a la liste (et ne sait appeler un numero) que si ce numero est
+ *       inscrit dans son registre. Un telephone regle dont le numero n'y est plus (registre non restaure, entree perdue)
+ *       est donc reinscrit depuis la copie qu'on en garde, au demarrage du monde, a chaque controle et avant de le rendre.
+ *       On n'ecrase jamais une entree existante.</li>
  * </ul>
  */
 public final class PhoneKeeper {
@@ -101,6 +109,125 @@ public final class PhoneKeeper {
 
     private static Path root(Path serverDir) {
         return StatsStore.dir(serverDir).resolve(DIR);
+    }
+
+    // ------------------------------------------------------------------ registre de CrazyPhone (par reflexion)
+
+    private static final String REGISTRY_CLASS = "fr.lordfinn.crazyphone.data.PhoneRegistrySavedData";
+
+    private static boolean registryChecked;
+    private static Method registryGet;
+    private static Method registrySyncAll;
+    private static Field registryPhones;
+
+    /** Retrouve, une seule fois, les points d'entree du registre de CrazyPhone. Faux si on ne peut pas s'en servir. */
+    private static boolean registryReady() {
+        if (!registryChecked) {
+            registryChecked = true;
+            try {
+                Class<?> type = Class.forName(REGISTRY_CLASS, true, PhoneKeeper.class.getClassLoader());
+                registryGet = type.getMethod("get", LevelAccessor.class);
+                registrySyncAll = type.getMethod("syncToAll", LevelAccessor.class);
+                registryPhones = type.getField("phones");
+            } catch (ReflectiveOperationException | RuntimeException | LinkageError ex) {
+                registryGet = null;
+                registrySyncAll = null;
+                registryPhones = null;
+                TeamRewind.LOGGER.warn("[Team Rewind] Telephone : registre de CrazyPhone inaccessible, les numeros manquants "
+                        + "ne seront pas reinscrits ({}).", ex.toString());
+            }
+        }
+        return registryGet != null && registrySyncAll != null && registryPhones != null;
+    }
+
+    /** Le registre vivant de CrazyPhone (celui du monde, que le jeu enregistre), ou null. */
+    @Nullable
+    private static Object registryOf(MinecraftServer srv) {
+        if (!registryReady()) return null;
+        try {
+            return registryGet.invoke(null, srv.overworld());
+        } catch (ReflectiveOperationException | RuntimeException ex) {
+            TeamRewind.LOGGER.debug("[Team Rewind] Telephone : registre illisible ({}).", ex.toString());
+            return null;
+        }
+    }
+
+    /** La table "numero -> telephone inscrit" du registre, ou null. */
+    @Nullable
+    private static CompoundTag phonesOf(Object registry) {
+        try {
+            return registryPhones.get(registry) instanceof CompoundTag phones ? phones : null;
+        } catch (ReflectiveOperationException | RuntimeException ex) {
+            return null;
+        }
+    }
+
+    /**
+     * Inscrit au registre de CrazyPhone un telephone regle (il a un nom et un proprietaire) dont le numero n'y figure pas.
+     * Sans cette entree la liste de contacts de CrazyPhone ignore ce numero : on peut l'ajouter, il n'apparait jamais.
+     * N'ecrase jamais une entree existante. Vrai si une entree a ete ajoutee ; l'appelant envoie alors le registre aux
+     * joueurs ({@link #syncRegistry}), une fois pour tout un lot.
+     */
+    private static boolean ensureRegistered(MinecraftServer srv, CompoundTag phone) {
+        if (!Config.PHONE_KEEP.get()) return false;
+        String number = phone.getString("number");
+        String name = phone.getString("name");
+        String owner = phone.getString("uuid");
+        if (number.isEmpty() || name.isEmpty() || owner.isEmpty()) return false; // telephone vierge : rien a inscrire
+        Object registry = registryOf(srv);
+        CompoundTag phones = registry != null ? phonesOf(registry) : null;
+        if (phones == null || phones.contains(number)) return false;
+        CompoundTag entry = new CompoundTag();
+        entry.putString("uuid", owner);
+        entry.putString("password", phone.getString("password"));
+        entry.putString("name", name);
+        String skin = phone.getString("skin");
+        if (!skin.isEmpty()) entry.putString("skin", skin);
+        phones.put(number, entry);
+        if (registry instanceof SavedData saved) saved.setDirty();
+        return true;
+    }
+
+    /** Envoie le registre a tous les joueurs (leur liste de contacts se met a jour sans reconnexion). */
+    private static void syncRegistry(MinecraftServer srv) {
+        Object registry = registryOf(srv);
+        if (registry == null) return;
+        try {
+            registrySyncAll.invoke(registry, srv.overworld());
+        } catch (ReflectiveOperationException | RuntimeException ex) {
+            TeamRewind.LOGGER.debug("[Team Rewind] Telephone : registre non envoye aux joueurs ({}).", ex.toString());
+        }
+    }
+
+    /** La copie du telephone d'un joueur, relue depuis son texte, ou null s'il n'y en a pas ou si elle est illisible. */
+    @Nullable
+    private static CompoundTag parseSnapshot(@Nullable String snapshot) {
+        if (snapshot == null || snapshot.isEmpty()) return null;
+        try {
+            return TagParser.parseTag(snapshot);
+        } catch (CommandSyntaxException | RuntimeException ex) {
+            return null;
+        }
+    }
+
+    /**
+     * Au demarrage du monde : tous les telephones connus, meme ceux d'une run passee, doivent etre dans le registre. C'est
+     * ce qui permet d'ajouter en contact quelqu'un dont le telephone a ete donne lors d'une run precedente.
+     */
+    private static void restoreRegistry(MinecraftServer srv) {
+        if (!Config.PHONE_KEEP.get() || store.tags.isEmpty()) return;
+        int known = 0;
+        int added = 0;
+        for (String snapshot : store.tags.values()) {
+            CompoundTag tag = parseSnapshot(snapshot);
+            if (tag == null || tag.getString("number").isEmpty()) continue;
+            known++;
+            if (ensureRegistered(srv, tag)) added++;
+        }
+        if (added > 0) {
+            TeamRewind.LOGGER.info("[Team Rewind] Telephone : {} numero(s) absent(s) du registre de CrazyPhone reinscrit(s) "
+                    + "({} telephone(s) connu(s)).", added, known);
+        }
     }
 
     // ------------------------------------------------------------------ cycle de vie
@@ -157,6 +284,7 @@ public final class PhoneKeeper {
         } catch (IOException | RuntimeException ex) {
             TeamRewind.LOGGER.warn("[Team Rewind] Telephone : numbers.json illisible, on repart de zero ({}).", ex.toString());
         }
+        if (active()) restoreRegistry(srv);
     }
 
     /** Le serveur s'arrete (reset compris) : dernier releve des numeros, tant que les joueurs sont encore la. */
@@ -225,6 +353,7 @@ public final class PhoneKeeper {
         sinceCheck = 0;
         if (!active()) return;
         Item item = phoneItem();
+        int inscribed = 0;
 
         for (ServerPlayer p : srv.getPlayerList().getPlayers()) {
             if (p instanceof FakePlayer || p.isSpectator() || !p.isAlive()) continue;
@@ -233,6 +362,8 @@ public final class PhoneKeeper {
                 record(p, phone);
                 MISSING.remove(p.getUUID());
                 HAD.add(p.getUUID());
+                CompoundTag tag = phone.getTag();
+                if (tag != null && isMine(p, phone) && ensureRegistered(srv, tag)) inscribed++;
                 continue;
             }
             if (!Config.PHONE_REQUIRED.get()) continue;
@@ -242,6 +373,12 @@ public final class PhoneKeeper {
             int returned = RETURNS.merge(p.getUUID(), 1, Integer::sum);
             if (returned > MAX_RETURNS_PER_RUN) continue;
             giveBack(srv, p, item, HAD.contains(p.getUUID()));
+        }
+
+        if (inscribed > 0) {
+            syncRegistry(srv); // les listes de contacts se mettent a jour sans reconnexion
+            TeamRewind.LOGGER.info("[Team Rewind] Telephone : {} numero(s) en jeu absent(s) du registre de CrazyPhone reinscrit(s).",
+                    inscribed);
         }
 
         sinceSave += CHECK_TICKS;
@@ -363,6 +500,13 @@ public final class PhoneKeeper {
      * </ol>
      */
     private static void giveBack(MinecraftServer srv, ServerPlayer p, Item item, boolean returning) {
+        // Son numero doit etre au registre avant la commande (qui lit le registre) et pour que les autres puissent l'ajouter.
+        CompoundTag known = parseSnapshot(store.tags.get(p.getStringUUID()));
+        if (known != null && ensureRegistered(srv, known)) {
+            syncRegistry(srv);
+            TeamRewind.LOGGER.info("[Team Rewind] Telephone : numero {} de {} reinscrit au registre de CrazyPhone.",
+                    known.getString("number"), p.getGameProfile().getName());
+        }
         String number = numberOf(srv, p);
         String how = null;
         if (number != null && isWord(number)) {

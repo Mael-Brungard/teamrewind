@@ -352,7 +352,7 @@ public final class Config {
                 .define("showQuest", true);
         SHOW_COMPASS = client
                 .comment("Affiche sur la barre d'experience un petit point de couleur par coequipier, qui indique sa direction",
-                        "(la barre garde son role : les points se posent par-dessus). Sous le viseur : son nom et sa distance.")
+                        "(la barre garde son role : les points se posent par-dessus). Rien n'est ecrit ailleurs a l'ecran.")
                 .define("showCompass", true);
         LANGUAGE = client
                 .comment("Langue des textes du mod (interface, Directeur, messages) : \"fr\" = francais (defaut), \"en\" = anglais,",

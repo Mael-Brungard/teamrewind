@@ -22,7 +22,7 @@ This repository contains the **source code**; the `.jar` is obtained by building
 
 1. Create a GitHub repository (free, private if you want) and upload **the whole folder**, including the hidden `.github` folder.
 2. Open the **Actions** tab: the "Build du mod" workflow starts by itself (otherwise *Run workflow*).
-3. When it is green, open the run and download the **teamrewind-jar** artifact: a zip containing `teamrewind-0.7.2.jar`.
+3. When it is green, open the run and download the **teamrewind-jar** artifact: a zip containing `teamrewind-0.7.3.jar`.
 4. Red workflow? Open the log and copy the compile error.
 
 ### Option B: on your PC
@@ -33,7 +33,7 @@ Requirement: **JDK 17** (ForgeGradle 6 is only guaranteed with Java 17; if you h
 ./gradlew build            (Windows: gradlew.bat build)
 ```
 
-The mod is in `build/libs/teamrewind-0.7.2.jar`. To develop: `./gradlew genEclipseRuns` or `genIntellijRuns`, then open the folder in your IDE.
+The mod is in `build/libs/teamrewind-0.7.3.jar`. To develop: `./gradlew genEclipseRuns` or `genIntellijRuns`, then open the folder in your IDE.
 
 ---
 
@@ -159,6 +159,7 @@ What Team Rewind does (`[phone]` section, everything is optional):
 
 - **One phone per player, always** (`required`): given on arrival; if the player loses it (thrown away, chest, lava…), the Director **hands it back** after 10 seconds, with the same number, using the mod's `/crazyphone give <number>` command. At most 4 returns per player per run, so nobody can make phones rain.
 - **Kept across resets** (`keepAcrossResets`): after the server stops and right before the world is wiped, every file in `data/` whose name starts with `crazyphone` is copied to `teamrewind/crazyphone/files/`. When the new world starts, **before it loads**, they are put back in `data/`. The mod also remembers each player's number (`teamrewind/crazyphone/numbers.json`) to hand back the right one.
+- **Numbers always registered** (with `keepAcrossResets`): CrazyPhone only lists a contact (and only calls a number) if that number is registered in its registry. When the world starts, every 2 seconds for online players, and before handing a phone back, the mod **re-registers** any set-up phone (name and owner known) whose number is missing from the registry, from the copy it keeps, then sends the registry to the players. It never overwrites an existing entry. To delete a phone for good (`/crazyphone delete <number>`), also remove its player from `teamrewind/crazyphone/numbers.json`, otherwise the number comes back.
 - Without CrazyPhone installed, or with `[phone] enabled = false`, all of this is ignored.
 
 Good to know:
@@ -206,6 +207,8 @@ The mod intercepts `LivingDeathEvent` at the highest priority: the death is canc
 **0.5 → 0.6**: new protocol version (6). Update everyone at the same time. New config sections: `[quest]` and `difficulty`/`lockDifficulty` in `[world]` (server), `lowHealthEffectSeconds` and `showQuest` (client).
 
 **0.6 → 0.7**: new protocol version (7). Update everyone at the same time. New options: `startCountdownSeconds`, `waitRadius`, `spawnProtectionSeconds` in `[respawn]`, and the `[phone]`, `[rewards]` and `[experiments]` sections (server). Experiments in progress do not survive a server restart mid-run: they start over.
+
+**0.7.2 → 0.7.3**: the protocol does not change (9); only the server needs the update. No new option: re-registering numbers in CrazyPhone's registry follows `[phone] keepAcrossResets`.
 
 **0.7.1 → 0.7.2**: new protocol version (9). Update everyone at the same time. New `[compass]` section (server, `enabled`) and `showCompass` option (client). The server now sends the position of living players twice a second (turn it off with `[compass] enabled = false`).
 

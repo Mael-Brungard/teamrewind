@@ -43,7 +43,7 @@ No effect if the CrazyPhone mod is not installed.
 |---|---|---|
 | `enabled` | `true` | CrazyPhone integration. |
 | `required` | `true` | Every player **always** has a phone: given on arrival, handed back (same number) if lost or thrown away. At most 4 returns per run. |
-| `keepAcrossResets` | `true` | On a world reset, CrazyPhone's data (numbers, contacts, groups, conversations, photos) is **kept** and restored into the new world. |
+| `keepAcrossResets` | `true` | On a world reset, CrazyPhone's data (numbers, contacts, groups, conversations, photos) is **kept** and restored into the new world. The mod also **re-registers** in CrazyPhone's registry any set-up phone number that would be missing (so it can be added as a contact). |
 
 ### `[rewards]`: the Director's handouts
 
@@ -145,7 +145,7 @@ The first scare never comes in the first minute of a run, and never the same one
 | *(root)* | `showHud` | `true` | Run tracker at the top left (the `G` key toggles it). |
 | *(root)* | `hudStyle` | `"minimal"` | `"minimal"` = one small discreet line (time, HP lost, grade) plus the current act; `"full"` = the old complete panel with one row per player. |
 | *(root)* | `showQuest` | `true` | Shows the current objective (the Dragon quest) and the current experiment under the run tracker. |
-| *(root)* | `showCompass` | `true` | Shows on the experience bar one small colored dot per teammate (their direction), and their name and distance under the crosshair when they are in front of you. |
+| *(root)* | `showCompass` | `true` | Shows on the experience bar one small colored dot per teammate (their direction). Nothing else is displayed. |
 | *(root)* | `language` | `"fr"` | Language of the mod's texts: `"fr"` (default), `"en"`, or `"auto"` to follow the game language (English for any language other than French). Minecraft's own text (item names, key names) stays in the game language. |
 | `[audio]` | `uiVolume` | `1.0` (0–2) | UI sounds (`0` = mute). |
 | `[audio]` | `ambienceVolume` | `0.45` (0–1) | Dread drone of the replay, the stats and the title screen (`0` = none). |

@@ -5,11 +5,9 @@ import fr.teamrewind.net.Packets;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.util.Mth;
@@ -21,10 +19,9 @@ import net.minecraft.world.phys.Vec3;
  * quelle direction il se trouve par rapport à ta caméra. Centre de la barre = droit devant, bords = sur le côté ou
  * derrière (le point reste alors au bord, plus pâle : tourne-toi de ce côté-là).
  *
- * La barre garde son rôle : les points se posent par-dessus, sans rien cacher d'autre que quelques pixels. Quand un
- * coéquipier est (presque) en face de toi et assez loin pour ne pas être visible, son nom et sa distance s'écrivent sous
- * le viseur. Les positions viennent du serveur (deux fois par seconde) ; pour un joueur proche, l'entité chargée par le
- * client sert de source (mouvement fluide).
+ * La barre garde son rôle : les points se posent par-dessus, sans rien cacher d'autre que quelques pixels. Rien d'autre
+ * n'est écrit à l'écran (ni nom, ni distance) : seule la barre d'expérience sert de boussole. Les positions viennent du
+ * serveur (deux fois par seconde) ; pour un joueur proche, l'entité chargée par le client sert de source (mouvement fluide).
  *
  * La couleur de chaque joueur vient du serveur : c'est la même pour tout le monde (voir {@code Compass}). Elle sert aussi
  * ailleurs dans l'interface (suivi de run, onglet « En direct »).
@@ -46,10 +43,6 @@ final class CompassHud {
 
     /** Le champ affiché : la barre couvre ±90° autour du regard. */
     private static final float FIELD = 90.0F;
-    /** Un coéquipier plus proche que ça est visible à l'œil nu : pas d'étiquette. */
-    private static final double LABEL_MIN_DISTANCE = 12.0;
-    /** Écart maximal au viseur (en degrés) pour afficher l'étiquette. */
-    private static final float LABEL_ANGLE = 12.0F;
 
     private static List<Packets.CompassMsg.Entry> players = List.of();
     private static final Map<UUID, Integer> COLORS = new HashMap<>();
@@ -87,9 +80,9 @@ final class CompassHud {
         g.fill(x, y, x + size, y + size, Ui.alpha(color, alpha));
     }
 
-    private record Dot(int x, double dist, double dy, float rel, boolean front, int color, String name) {}
+    private record Dot(int x, double dist, boolean front, int color) {}
 
-    static void render(GuiGraphics g, Font f, float partial, int w, int h) {
+    static void render(GuiGraphics g, float partial, int w, int h) {
         if (players.size() < 2 || !Config.SHOW_COMPASS.get()) return;
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer me = mc.player;
@@ -107,13 +100,11 @@ final class CompassHud {
         for (Packets.CompassMsg.Entry e : players) {
             if (e.id().equals(me.getUUID()) || !dim.equals(e.dim())) continue;
             double px = e.x();
-            double py = e.y();
             double pz = e.z();
             Player near = mc.level.getPlayerByUUID(e.id());
             if (near != null) { // chargé chez nous : position fluide
                 Vec3 p = near.getPosition(partial);
                 px = p.x;
-                py = p.y;
                 pz = p.z;
             }
             double dx = px - mine.x;
@@ -122,33 +113,12 @@ final class CompassHud {
             float rel = dist < 0.5 ? 0.0F
                     : Mth.wrapDegrees((float) (Mth.atan2(dz, dx) * (180.0 / Math.PI)) - 90.0F - yaw);
             int x = cx + Math.round(Mth.clamp(rel / FIELD, -1.0F, 1.0F) * reach);
-            dots.add(new Dot(x, dist, py - mine.y, rel, Math.abs(rel) <= FIELD, colorOf(e.id()), e.name()));
+            dots.add(new Dot(x, dist, Math.abs(rel) <= FIELD, colorOf(e.id())));
         }
-        if (dots.isEmpty()) return;
 
         dots.sort((a, b) -> Double.compare(b.dist(), a.dist())); // les plus proches par-dessus
         for (Dot d : dots) {
             dot(g, d.x() - 1, barY + 1, 3, d.color() == 0 ? PALETTE[0] : d.color(), d.front() ? 1.0 : 0.55);
         }
-
-        // étiquette : le coéquipier le plus proche du viseur, s'il est assez loin pour ne pas se voir
-        Dot target = null;
-        for (Dot d : dots) {
-            if (!d.front() || Math.abs(d.rel()) > LABEL_ANGLE || d.dist() < LABEL_MIN_DISTANCE) continue;
-            if (target == null || Math.abs(d.rel()) < Math.abs(target.rel())) target = d;
-        }
-        if (target != null) label(g, f, target, w, h);
-    }
-
-    private static void label(GuiGraphics g, Font f, Dot d, int w, int h) {
-        StringBuilder sb = new StringBuilder(d.name()).append("  ").append((int) Math.round(d.dist())).append(" m");
-        if (Math.abs(d.dy()) >= 6.0) sb.append(String.format(Locale.ROOT, "  (y%+d)", (int) Math.round(d.dy())));
-        String text = sb.toString();
-        int tw = f.width(text) + 16;
-        int x = w / 2 - tw / 2;
-        int y = h / 2 + 16;
-        Ui.round(g, x, y, tw, 13, 4, 0x99000000);
-        dot(g, x + 5, y + 5, 3, d.color() == 0 ? PALETTE[0] : d.color(), 1.0);
-        g.drawString(f, text, x + 12, y + 3, Ui.TEXT, false);
     }
 }

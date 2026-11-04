@@ -139,6 +139,13 @@ Check in this order:
 ### A player gets a blank phone, or a new number, instead of theirs
 The mod remembers "player → number" as soon as it sees the phone in an inventory, and otherwise reads it from CrazyPhone's registry. To hand the phone back it runs `/crazyphone give <number>`, **checks** that the phone it got carries that number, and otherwise falls back to a **copy** of the phone kept in memory. Only as a last resort does it hand out a blank phone. The console says what happened: `Telephone rendu a Steve (numero 555…, methode : commande)`, `copie` or `vierge`. If you see `vierge` (or `a echoue`), the mod does not know that player's number (a phone never seen before the update, or an empty CrazyPhone registry: the line `le registre CrazyPhone de ce monde contient N numero(s)` at startup tells you). An operator can then give them theirs with `/crazyphone give <number>`, and it is remembered from then on.
 
+### I can't add a player as a contact (their phone is from another run)
+CrazyPhone only lists the numbers registered in its registry: if the number is no longer there (registry not restored, entry lost), you can type it without the contact ever showing up. Since 0.7.3 the mod re-registers the numbers of the phones it knows on its own (when the world starts, every 2 seconds for online players, before handing a phone back); the console says so: `Telephone : N numero(s) absent(s) du registre de CrazyPhone reinscrit(s)`. If the problem persists:
+1. `[phone] keepAcrossResets` must be `true` (re-registering depends on it).
+2. The player's phone must be **set up** (a name chosen in CrazyPhone): a blank phone has nothing to register, its owner has to set it up first.
+3. The number you type must be the one of the player's **current** phone (shown in their phone). An old number they gave up is no longer theirs.
+4. The player has had their phone in their inventory since 0.7 (otherwise the mod does not know their number: see `teamrewind/crazyphone/numbers.json`).
+
 ### I don't want the mandatory phone
 `[phone] required = false` (the phone is no longer handed back), or `enabled = false` to ignore CrazyPhone completely. `keepAcrossResets = false` lets phones start from scratch at every reset.
 
@@ -205,7 +212,7 @@ The project is built by the provided GitHub workflow. It was written without acc
 - `replay/ReplayData.java`: `SynchedEntityData.DataValue#write` / `#read`.
 
 - `server/SafeSpawn.java`, `server/RewindServer.java`: `ServerPlayer#teleportTo(ServerLevel, double, double, double, float, float)`, `ServerGamePacketListenerImpl#teleport(double, double, double, float, float)`, `Level#getHeight(Heightmap.Types, int, int)`, `BlockState#isFaceSturdy` / `#getCollisionShape`, `DamageSource#is(ResourceKey)` with `DamageTypes.FALL / IN_WALL / FLY_INTO_WALL`, `ClientboundSetSubtitleTextPacket`, `Component#empty`, `ServerAboutToStartEvent`.
-- `server/PhoneKeeper.java`: `NbtIo#readCompressed(File)`, `CommandSourceStack#withPermission / #withSuppressedOutput`, `ServerPlayer#createCommandSourceStack`, `ForgeRegistries.ITEMS#containsKey`, `Commands#getDispatcher`.
+- `server/PhoneKeeper.java`: `NbtIo#readCompressed(File)`, `CommandSourceStack#withPermission / #withSuppressedOutput`, `ServerPlayer#createCommandSourceStack`, `ForgeRegistries.ITEMS#containsKey`, `Commands#getDispatcher`, `MinecraftServer#overworld`, `SavedData#setDirty`, `CompoundTag#contains(String)`, `TagParser#parseTag`. CrazyPhone's registry is read by reflection: `PhoneRegistrySavedData#get(LevelAccessor)` / `#syncToAll(LevelAccessor)` and the public `phones` field.
 - `server/Rewards.java`, `server/SideQuests.java`: `PotionUtils#setPotion / #getPotion`, `Potions` constants, `MutableComponent#append(String)`, `Inventory#add / #getItem / #getContainerSize`, `Entity#drop`, `PlayerAdvancements#getOrStartProgress`, `LivingEntityUseItemEvent.Finish#getItem`, `ItemStack#isEdible`, `FoodData#getFoodLevel`, `LevelReader#getMaxLocalRawBrightness(BlockPos)`, `LivingEntity#getItemBySlot`, `ForgeRegistries.ENTITY_TYPES / ITEMS#getKey`, `ServerLifecycleHooks#getCurrentServer`, `PacketDistributor.PLAYER`.
 - `client/QuestTab.java`: `StringSplitter#splitLines(String, int, Style)`, `GuiGraphics#enableScissor / #disableScissor`.
 
