@@ -146,7 +146,7 @@ The mod has **its own phone** (the *Phone* item: black, cracked, stained with bl
 ### Your number
 Seven digits, shown in the form `555-0123`. It is **fixed once and for all** to your account: it changes neither when a phone is handed back nor after a world reset. You'll find it on the home screen, in Settings and in *Contacts > Add*.
 
-To add someone: *Contacts > Add*, then their **number or username**. A number that doesn't exist is refused; every player who has logged in to the server since 0.8 (even in a previous run) can be reached.
+To add someone: *Contacts > Add*, then their **number or username**. **Contacts are mutual**: when you add someone, you also appear in their contacts (they are told if they're online), and they don't have to do anything. A number that doesn't exist is refused; every player who has logged in to the server since 0.8 (even in a previous run) can be reached.
 
 ### The apps
 
@@ -157,7 +157,7 @@ To add someone: *Contacts > Add*, then their **number or username**. A number th
 | **Phone** | The dial pad: type a number and call. Your favorites are listed below. |
 | **Camera** | A full-screen viewfinder: you can still move and look around. **Right click**: photo of what you see. **Left click**: selfie (the camera turns around). **Wheel**: zoom. `Esc`: put the phone away. A white flash and the shutter click confirm the photo. |
 | **Gallery** | Your photos (100 kept, the oldest disappear, **except favorites**): open full screen, ★ favorite, send to a conversation, delete. Photos received in messages can be viewed and saved too. |
-| **Groups** | A group (up to 12 people): pick a name and your contacts. The creator is the administrator: they can add or remove members. Anyone can leave. The group thread notes who joins, who leaves, missed calls and their duration. |
+| **Groups** | A group (up to 12 people): pick a name and your contacts. The creator is the administrator: they can add or remove members. Anyone can leave. The **Add N to contacts** button on the group page adds, in one go, every member who isn't in your contacts yet (and you in theirs). The group thread notes who joins, who leaves, missed calls and their duration. |
 | **Settings** | Your number, an optional **4-digit code** to lock the phone, a reminder of the keys, the state of voice. |
 
 ### Calls

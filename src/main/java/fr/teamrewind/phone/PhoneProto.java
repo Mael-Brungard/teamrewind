@@ -48,6 +48,7 @@ public final class PhoneProto {
     public static final int C_CALL_MODE = 34;      // callId, mode
     public static final int C_CALL_JOIN = 35;      // callId
     public static final int C_MSG_DEL = 36;        // chatId, msgId
+    public static final int C_GROUP_CONTACTS = 37; // chatId : ajoute tous les membres du groupe aux contacts
 
     // ---- serveur -> client
     public static final int S_SNAP = 1;

@@ -76,7 +76,7 @@ public final class ClientPhone {
         final Map<String, Integer> parts = new LinkedHashMap<>();
     }
 
-    private static final Set<String> GOOD_TOASTS = Set.of("contact.added", "pin.set", "pin.removed", "group.created");
+    private static final Set<String> GOOD_TOASTS = Set.of("contact.added", "contact.added_you", "pin.set", "pin.removed", "group.created", "group.contacts_added");
 
     static boolean ready;
     static String number = "";

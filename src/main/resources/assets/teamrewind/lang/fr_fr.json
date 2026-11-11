@@ -760,5 +760,9 @@
   "teamrewind.phone.sys.renamed": "%1$s a renommé le groupe : %2$s",
   "teamrewind.phone.sys.call_unanswered": "Appel sans réponse.",
   "teamrewind.phone.sys.call_missed": "Appel manqué de %1$s.",
-  "teamrewind.phone.sys.call_ended": "Appel terminé · %1$s"
+  "teamrewind.phone.sys.call_ended": "Appel terminé · %1$s",
+  "teamrewind.phone.toast.contact.added_you": "%1$s vous a ajouté à ses contacts.",
+  "teamrewind.phone.toast.group.contacts_added": "%1$s membre(s) ajouté(s) à vos contacts.",
+  "teamrewind.phone.toast.group.contacts_none": "Tous les membres sont déjà dans vos contacts.",
+  "teamrewind.phone.group.add_contacts": "Ajouter %1$s aux contacts"
 }

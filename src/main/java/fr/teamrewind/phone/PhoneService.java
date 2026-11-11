@@ -46,6 +46,7 @@ public final class PhoneService {
     private static final Map<UUID, Upload> VOICE_UP = new HashMap<>();
     private static final Set<UUID> UNLOCKED = new HashSet<>();
     private static final Map<UUID, Integer> LAST_SEND = new HashMap<>();
+    private static final int MAX_CONTACTS = 100;
     /** Nombre de controles consecutifs (toutes les 2 s) ou le joueur n'a pas son telephone. */
     private static final Map<UUID, Integer> MISSING = new HashMap<>();
     /** Au bout de 5 controles (10 s), le telephone est rendu : le temps de le deplacer dans l'inventaire sans en recevoir un second. */
@@ -494,6 +495,7 @@ public final class PhoneService {
                 if (pcm != null) streamTo(p, PhoneProto.S_VOICE_DATA, id, 0, 0, pcm);
             }
             case PhoneProto.C_GROUP_NEW -> groupNew(p, me, in);
+            case PhoneProto.C_GROUP_CONTACTS -> groupContacts(p, me, in.readUtf(48));
             case PhoneProto.C_GROUP_ADD -> groupAdd(p, me, in.readUtf(48), PhoneStore.digits(in.readUtf(16)));
             case PhoneProto.C_GROUP_KICK -> groupKick(p, me, in.readUtf(48), PhoneStore.digits(in.readUtf(16)));
             case PhoneProto.C_GROUP_LEAVE -> groupLeave(p, me, in.readUtf(48));
@@ -660,21 +662,57 @@ public final class PhoneService {
             toast(p, "contact.self");
             return;
         }
-        if (me.contact(target.number) != null) {
-            toast(p, "contact.exists", target.name);
-            return;
-        }
-        if (me.contacts.size() >= 100) {
+        boolean already = me.contact(target.number) != null;
+        if (!already && me.contacts.size() >= MAX_CONTACTS) {
             toast(p, "contact.full");
             return;
         }
+        String shown = clean(alias, PhoneProto.MAX_NAME);
+        if (shown.isEmpty()) shown = target.name;
+        if (!already) addContact(me, target, shown);
+        befriendBack(me, target); // l'autre joueur recoit aussi un contact : celui qui vient de l'ajouter
+        toast(p, already ? "contact.exists" : "contact.added", already ? target.name : shown);
+        sendSnap(p, false);
+    }
+
+    /** Ajoute {@code target} aux contacts de {@code owner}. @return false s'il y est deja, si c'est lui-meme ou si son repertoire est plein */
+    private static boolean addContact(Account owner, Account target, String alias) {
+        if (owner == target || owner.contact(target.number) != null || owner.contacts.size() >= MAX_CONTACTS) return false;
         Contact c = new Contact();
         c.number = target.number;
-        c.alias = clean(alias, PhoneProto.MAX_NAME);
-        if (c.alias.isEmpty()) c.alias = target.name;
-        me.contacts.add(c);
+        c.alias = alias == null || alias.isEmpty() ? target.name : alias;
+        owner.contacts.add(c);
         store.markDirty();
-        toast(p, "contact.added", c.alias);
+        return true;
+    }
+
+    /** Contact reciproque : quand {@code by} ajoute {@code target}, {@code target} recoit {@code by} dans ses contacts (et en est prevenu s'il est en ligne). */
+    private static void befriendBack(Account by, Account target) {
+        if (!addContact(target, by, by.name)) return;
+        ServerPlayer sp = playerOf(target);
+        if (sp != null) {
+            toast(sp, "contact.added_you", by.name);
+            sendSnap(sp, false);
+        }
+    }
+
+    /** Bouton du groupe : tous les membres rejoignent les contacts (et reciproquement). */
+    private static void groupContacts(ServerPlayer p, Account me, String chatId) {
+        Chat c = chatOf(me, chatId);
+        if (c == null || !c.group) return;
+        int added = 0;
+        boolean full = false;
+        for (String n : new ArrayList<>(c.members)) {
+            Account a = store.byNumber(n);
+            if (a == null || a == me) continue;
+            if (me.contact(a.number) == null) {
+                if (addContact(me, a, a.name)) added++;
+                else full = true;
+            }
+            befriendBack(me, a);
+        }
+        if (added > 0) toast(p, "group.contacts_added", Integer.toString(added));
+        else toast(p, full ? "contact.full" : "group.contacts_none");
         sendSnap(p, false);
     }
 

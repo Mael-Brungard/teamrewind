@@ -63,7 +63,9 @@ final class GroupInfoPage extends PhonePage {
         }
 
         int top = 66;
-        int bottomH = ClientPhone.feature(PhoneProto.F_CALLS) ? 48 : 26;
+        int missing = 0; // membres (hors vous) qui ne sont pas encore dans vos contacts
+        for (String m : c.members) if (!m.equals(ClientPhone.number) && ClientPhone.contact(m) == null) missing++;
+        int bottomH = 26 + (ClientPhone.feature(PhoneProto.F_CALLS) ? 22 : 0) + (missing > 0 ? 22 : 0);
         int viewH = PhoneScreen.PH - top - bottomH;
         int rowH = 22;
         scroll.layout(c.members.size() * rowH, viewH);
@@ -95,6 +97,10 @@ final class GroupInfoPage extends PhonePage {
         ChatsPage.drawBar(g, scroll, w, top, viewH);
 
         int y = PhoneScreen.PH - bottomH + 2;
+        if (missing > 0) {
+            s.button(g, mx, my, 8, y, w - 16, 20, Tr.get("teamrewind.phone.group.add_contacts", missing), PhoneUi.PANEL2, () -> ClientPhone.sendStr(PhoneProto.C_GROUP_CONTACTS, chatId));
+            y += 22;
+        }
         if (ClientPhone.feature(PhoneProto.F_CALLS)) {
             s.button(g, mx, my, 8, y, w - 16, 20, Tr.get("teamrewind.phone.group.call"), 0xFF1F4A2A, () -> ClientPhone.sendStr(PhoneProto.C_CALL_START, chatId));
             y += 22;

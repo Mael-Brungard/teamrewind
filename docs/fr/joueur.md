@@ -146,7 +146,7 @@ Le mod a **son propre téléphone** (objet *Téléphone* : noir, fêlé, taché 
 ### Votre numéro
 Sept chiffres, affichés sous la forme `555-0123`. Il est **fixé une fois pour toutes** à votre compte : il ne change ni quand on vous rend un téléphone, ni après un reset du monde. Vous le trouvez sur l'écran d'accueil, dans les Réglages et dans *Contacts > Ajouter*.
 
-Pour ajouter quelqu'un : *Contacts > Ajouter*, puis son **numéro ou son pseudo**. Un numéro qui n'existe pas est refusé ; tout joueur qui s'est connecté au serveur depuis la 0.8 (même lors d'une run précédente) est joignable.
+Pour ajouter quelqu'un : *Contacts > Ajouter*, puis son **numéro ou son pseudo**. **Les contacts sont réciproques** : quand vous ajoutez quelqu'un, vous apparaissez aussi dans ses contacts (il en est prévenu s'il est en ligne), et il n'a rien à faire. Un numéro qui n'existe pas est refusé ; tout joueur qui s'est connecté au serveur depuis la 0.8 (même lors d'une run précédente) est joignable.
 
 ### Les applications
 
@@ -157,7 +157,7 @@ Pour ajouter quelqu'un : *Contacts > Ajouter*, puis son **numéro ou son pseudo*
 | **Téléphone** | Le clavier : tapez un numéro et appelez. Vos favoris sont listés en dessous. |
 | **Appareil** | Un viseur plein écran : vous vous déplacez et regardez librement. **Clic droit** : photo de ce que vous voyez. **Clic gauche** : selfie (la caméra se retourne). **Molette** : zoom. `Échap` : ranger le téléphone. Un flash blanc et le déclic de l'obturateur confirment la photo. |
 | **Galerie** | Vos photos (100 gardées, les plus anciennes disparaissent, **sauf les favorites**) : ouvrir en plein écran, ★ favori, envoyer à une conversation, supprimer. Les photos reçues par message se voient et se rangent aussi. |
-| **Groupes** | Un groupe (jusqu'à 12 personnes) : choisissez un nom et vos contacts. Le créateur est administrateur : il peut ajouter ou retirer des membres. Chacun peut quitter. Le fil du groupe note qui arrive, qui part, les appels manqués et leur durée. |
+| **Groupes** | Un groupe (jusqu'à 12 personnes) : choisissez un nom et vos contacts. Le créateur est administrateur : il peut ajouter ou retirer des membres. Chacun peut quitter. Le bouton **Ajouter N aux contacts** de la fiche du groupe ajoute d'un coup tous les membres qui ne sont pas encore dans vos contacts (et vous chez eux). Le fil du groupe note qui arrive, qui part, les appels manqués et leur durée. |
 | **Réglages** | Votre numéro, un **code à 4 chiffres** (facultatif) pour verrouiller le téléphone, rappel des touches, état de la voix. |
 
 ### Les appels

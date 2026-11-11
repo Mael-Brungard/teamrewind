@@ -2,6 +2,12 @@
 
 [🇫🇷 Français](CHANGELOG.md) · 🇬🇧 English
 
+## 0.8.1 · Mutual contacts
+
+- **Mutual contacts**: when a player adds you as a contact, they are **also added to your list** (under their username, which you can rename), and you are told if they are online. No more adding each other separately.
+- **Button on the group page**: "Add N to contacts" adds, in one go, every member who isn't in your contacts yet (and you in theirs). It disappears once everybody is in.
+- Compatible with 0.8.0 (same protocol): a client without this version just doesn't have the button.
+
 ## 0.8.0 · "The Director's phone"
 
 **Team Rewind now has its own phone and no longer needs CrazyPhone.** The "you can't add as a contact a player from another run" bug goes away at the root: the numbers belong to the mod.

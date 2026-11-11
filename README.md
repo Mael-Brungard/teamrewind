@@ -37,7 +37,7 @@ Conçu pour les modpacks d'horreur et les serveurs entre amis (2 à 8 joueurs), 
 
 > Le mod doit être installé **sur le serveur ET chez chaque joueur, dans la même version.**
 
-1. **Récupérez le `.jar`** (`teamrewind-0.8.0.jar`) : compilez-le (gratuitement, sans rien installer, via GitHub : voir [Compiler](docs/fr/serveur.md#compiler-le-jar)) ou récupérez celui d'une version publiée.
+1. **Récupérez le `.jar`** (`teamrewind-0.8.1.jar`) : compilez-le (gratuitement, sans rien installer, via GitHub : voir [Compiler](docs/fr/serveur.md#compiler-le-jar)) ou récupérez celui d'une version publiée.
 2. **Copiez-le dans le dossier `mods/`** du serveur et de chaque joueur (Forge 1.20.1, version 47.x ; testé avec 47.4.8, Java 17).
 3. **Lancez.** Les valeurs par défaut sont prévues pour jouer immédiatement. Dans `server.properties`, laissez `level-seed=` **vide** pour obtenir un monde différent à chaque run.
 

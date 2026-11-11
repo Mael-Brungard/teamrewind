@@ -22,7 +22,7 @@ This repository contains the **source code**; the `.jar` is obtained by building
 
 1. Create a GitHub repository (free, private if you want) and upload **the whole folder**, including the hidden `.github` folder.
 2. Open the **Actions** tab: the "Build du mod" workflow starts by itself (otherwise *Run workflow*).
-3. When it is green, open the run and download the **teamrewind-jar** artifact: a zip containing `teamrewind-0.8.0.jar`.
+3. When it is green, open the run and download the **teamrewind-jar** artifact: a zip containing `teamrewind-0.8.1.jar`.
 4. Red workflow? Open the log and copy the compile error.
 
 ### Option B: on your PC
@@ -33,7 +33,7 @@ Requirement: **JDK 17** (ForgeGradle 6 is only guaranteed with Java 17; if you h
 ./gradlew build            (Windows: gradlew.bat build)
 ```
 
-The mod is in `build/libs/teamrewind-0.8.0.jar`. To develop: `./gradlew genEclipseRuns` or `genIntellijRuns`, then open the folder in your IDE.
+The mod is in `build/libs/teamrewind-0.8.1.jar`. To develop: `./gradlew genEclipseRuns` or `genIntellijRuns`, then open the folder in your IDE.
 
 ---
 

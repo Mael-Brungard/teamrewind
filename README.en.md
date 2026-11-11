@@ -37,7 +37,7 @@ Built for horror modpacks and servers of friends (2 to 8 players), but usable an
 
 > The mod must be installed **on the server AND on every player's game, in the same version.**
 
-1. **Get the `.jar`** (`teamrewind-0.8.0.jar`): build it (free, nothing to install, through GitHub: see [Building](docs/en/server.md#building-the-jar)) or grab a published one.
+1. **Get the `.jar`** (`teamrewind-0.8.1.jar`): build it (free, nothing to install, through GitHub: see [Building](docs/en/server.md#building-the-jar)) or grab a published one.
 2. **Put it in the `mods/` folder** of the server and of every player (Forge 1.20.1, version 47.x; tested with 47.4.8, Java 17).
 3. **Launch.** The defaults are ready to play. In `server.properties`, leave `level-seed=` **empty** to get a different world every run.
 

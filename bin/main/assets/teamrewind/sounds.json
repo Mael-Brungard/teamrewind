@@ -175,6 +175,70 @@
       }
     ]
   },
+  "phone.ring": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "teamrewind:phone/ring"
+      }
+    ]
+  },
+  "phone.ringback": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "teamrewind:phone/ringback"
+      }
+    ]
+  },
+  "phone.notify": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "teamrewind:phone/notify"
+      }
+    ]
+  },
+  "phone.send": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "teamrewind:phone/send"
+      }
+    ]
+  },
+  "phone.shutter": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "teamrewind:phone/shutter"
+      }
+    ]
+  },
+  "phone.pickup": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "teamrewind:phone/pickup"
+      }
+    ]
+  },
+  "phone.hangup": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "teamrewind:phone/hangup"
+      }
+    ]
+  },
+  "phone.key": {
+    "category": "master",
+    "sounds": [
+      {
+        "name": "teamrewind:phone/key"
+      }
+    ]
+  },
   "amb.dread": {
     "category": "master",
     "sounds": [

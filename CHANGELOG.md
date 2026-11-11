@@ -2,6 +2,12 @@
 
 🇫🇷 Français · [🇬🇧 English](CHANGELOG.en.md)
 
+## 0.8.1 · Contacts réciproques
+
+- **Contacts réciproques** : quand un joueur vous ajoute en contact, il est **aussi ajouté à votre liste** (sous son pseudo, que vous pouvez renommer), et vous en êtes prévenu s'il est en ligne. Plus besoin de s'ajouter chacun de son côté.
+- **Bouton dans la fiche du groupe** : « Ajouter N aux contacts » ajoute d'un coup tous les membres qui ne sont pas encore dans vos contacts (et vous dans les leurs). Il disparaît quand tout le monde y est.
+- Compatible avec la 0.8.0 (même protocole) : un client sans cette version n'a juste pas le bouton.
+
 ## 0.8.0 · « Le téléphone du Directeur »
 
 **Team Rewind a désormais son propre téléphone, et n'a plus besoin de CrazyPhone.** Le bug « on ne peut pas ajouter en contact un joueur d'une autre run » disparaît à la racine : les numéros appartiennent au mod.
