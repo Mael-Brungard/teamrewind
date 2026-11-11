@@ -2,6 +2,22 @@
 
 [🇫🇷 Français](CHANGELOG.md) · 🇬🇧 English
 
+## 0.8.0 · "The Director's phone"
+
+**Team Rewind now has its own phone and no longer needs CrazyPhone.** The "you can't add as a contact a player from another run" bug goes away at the root: the numbers belong to the mod.
+
+- **A real phone, in the modpack's colours**: the *Phone* item (black, cracked, stained), a dark and bloody interface drawn by the mod, **no screamers at all**. `N` key (or right click) to open it, `M` to hang up. A phone obeys only its owner; the Director **hands it back after 10 seconds** (same number) if you lose it.
+- **A fixed number per player** (`555-0123`), never changed, stored outside the world (`teamrewind/phone/`): it survives resets, lost phones and restarts. **Contacts are added by number or username**, and only a number that exists on the server is accepted.
+- **Messages**: private and group conversations, text, emoji, photos, voice messages (8 kHz, 20 s), deleting your own messages, unread counters, notifications.
+- **Groups** up to 12 members: administrator, add, remove, leave, rename, event thread.
+- **Camera and gallery**: free viewfinder (right click photo, left click selfie, wheel zoom), flash, shutter click, 100 photos per player with favorites, full screen, send into a conversation.
+- **Calls with voice** through **Simple Voice Chat** (optional): ringing, answer / decline, group calls you can leave and rejoin, missed calls noted in the conversation, and three voice types (closed, discreet, open) switchable mid-call. Without Simple Voice Chat everything works except voice.
+- Optional **4-digit code**, checked by the server. Settings: number, keys, voice status.
+- **Commands** `/rewind phone give | list | delete | wipe`.
+- **New `[phone]` options**: `calls`, `groups`, `photos`, `voiceMessages`, `callVoiceMode`, `ringSeconds`, `groupMaxMembers`, `maxPhotos`, `photoMaxKb`, `voiceMessageMaxSeconds`, `useCrazyPhone`; 8 new sounds (ringtone, ringback, notification, send, shutter, pick-up, hang-up, key).
+- **When updating**: protocol **10** (server and players together); **remove CrazyPhone** from the modpack (otherwise two phones; `useCrazyPhone = true` keeps the old mode); install **Simple Voice Chat** (server and players) for voice. CrazyPhone's numbers are **not** carried over.
+- ⚠️ This version was not compiled against Minecraft before delivery (see the list of calls to watch at the bottom of the [FAQ](docs/en/faq.md)): if the build fails, copy the error.
+
 ## 0.7.3 · "The right number"
 
 **You can add as a contact someone whose phone dates from a previous run again.**

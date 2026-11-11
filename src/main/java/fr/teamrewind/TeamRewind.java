@@ -22,6 +22,7 @@ public class TeamRewind {
         ctx.registerConfig(ModConfig.Type.COMMON, Config.COMMON_SPEC);
         ctx.registerConfig(ModConfig.Type.CLIENT, Config.CLIENT_SPEC);
         ModSounds.REGISTER.register(FMLJavaModLoadingContext.get().getModEventBus());
+        fr.teamrewind.phone.ModItems.REGISTER.register(FMLJavaModLoadingContext.get().getModEventBus());
         Net.init();
     }
 }

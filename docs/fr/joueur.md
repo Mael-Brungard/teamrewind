@@ -139,9 +139,39 @@ Pour se retrouver sans se perdre de vue : sur la **barre d'expérience**, un **p
 
 ## Le téléphone
 
-Si le mod **CrazyPhone** est installé, **chaque joueur a un téléphone dans son inventaire**, en permanence : le Directeur en donne un à l'arrivée et le **rend** (avec le même numéro) si vous le jetez, le perdez dans un coffre ou la lave. Il ne le fait pas à l'infini : au plus 4 fois par run.
+Le mod a **son propre téléphone** (objet *Téléphone* : noir, fêlé, taché de sang). **Chaque joueur en a un en permanence** : le Directeur le donne à l'arrivée et le **rend** (même numéro) une dizaine de secondes après que vous l'avez jeté, perdu dans un coffre ou dans la lave. Un téléphone n'obéit qu'à son propriétaire.
 
-Au reset du monde, **le téléphone survit** : votre numéro, vos contacts, vos groupes, vos conversations et vos photos sont conservés et restaurés dans le monde neuf. Le téléphone, lui, est redonné à l'arrivée.
+**Ouvrir** : touche `N` (modifiable dans *Options > Contrôles*) ou clic droit avec le téléphone en main. **Raccrocher** : touche `M`.
+
+### Votre numéro
+Sept chiffres, affichés sous la forme `555-0123`. Il est **fixé une fois pour toutes** à votre compte : il ne change ni quand on vous rend un téléphone, ni après un reset du monde. Vous le trouvez sur l'écran d'accueil, dans les Réglages et dans *Contacts > Ajouter*.
+
+Pour ajouter quelqu'un : *Contacts > Ajouter*, puis son **numéro ou son pseudo**. Un numéro qui n'existe pas est refusé ; tout joueur qui s'est connecté au serveur depuis la 0.8 (même lors d'une run précédente) est joignable.
+
+### Les applications
+
+| Appli | Ce qu'elle fait |
+|---|---|
+| **Messages** | Conversations privées et de groupe : texte, emojis (☺ ♥ ★ …), **photos** (bouton `+`), **messages vocaux** (le micro à droite : un clic pour enregistrer, un clic pour envoyer). Pastille de messages non lus, notification en haut de l'écran quand un message arrive. Une petite croix sur vos propres messages permet de les supprimer. |
+| **Contacts** | Votre répertoire (100 contacts) : favoris ★, renommer, supprimer, écrire, appeler. Les contacts en ligne ont un point vert. |
+| **Téléphone** | Le clavier : tapez un numéro et appelez. Vos favoris sont listés en dessous. |
+| **Appareil** | Un viseur plein écran : vous vous déplacez et regardez librement. **Clic droit** : photo de ce que vous voyez. **Clic gauche** : selfie (la caméra se retourne). **Molette** : zoom. `Échap` : ranger le téléphone. Un flash blanc et le déclic de l'obturateur confirment la photo. |
+| **Galerie** | Vos photos (100 gardées, les plus anciennes disparaissent, **sauf les favorites**) : ouvrir en plein écran, ★ favori, envoyer à une conversation, supprimer. Les photos reçues par message se voient et se rangent aussi. |
+| **Groupes** | Un groupe (jusqu'à 12 personnes) : choisissez un nom et vos contacts. Le créateur est administrateur : il peut ajouter ou retirer des membres. Chacun peut quitter. Le fil du groupe note qui arrive, qui part, les appels manqués et leur durée. |
+| **Réglages** | Votre numéro, un **code à 4 chiffres** (facultatif) pour verrouiller le téléphone, rappel des touches, état de la voix. |
+
+### Les appels
+Depuis un contact, le clavier ou un groupe : le téléphone de l'autre **sonne** (sonnerie angoissante, bandeau en haut de l'écran, `N` pour décrocher, `M` pour refuser). Sans réponse au bout de 30 secondes, l'appel est manqué et la conversation le note.
+
+- **Appel à deux** : ça sonne, l'autre décroche, vous parlez. `M` raccroche.
+- **Appel de groupe** : tout le groupe sonne. Chacun peut **décrocher, refuser, quitter et revenir** (bouton *Rejoindre* sur l'écran d'accueil du téléphone) tant que quelqu'un est en ligne.
+- **La voix passe par Simple Voice Chat** : à l'appel, chaque participant est placé dans un canal vocal caché. Si le mod est absent du serveur, l'appel sonne mais personne ne s'entend (un message le dit).
+- **Trois types de voix**, changeables pendant l'appel (touchez la carte *Voix*) : **fermé** (seuls les participants s'entendent, vous n'entendez plus le monde autour), **discret** (seuls les participants vous entendent, vous entendez aussi ceux qui sont près de vous) et **ouvert** (ceux qui sont près de vous entendent la conversation). Le choix par défaut est réglé par le serveur.
+
+Un joueur déjà en communication est « occupé ». Un appel se termine tout seul quand il ne reste qu'une personne en ligne (et que plus rien ne sonne), ou quand le serveur s'arrête.
+
+### Ce qui est gardé
+Tout est stocké **hors du monde** : numéros, contacts, conversations, groupes, photos et messages vocaux **survivent aux resets** (sauf si le serveur le désactive : `[phone] keepAcrossResets`).
 
 ---
 

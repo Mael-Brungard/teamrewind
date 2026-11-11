@@ -25,8 +25,8 @@ Built for horror modpacks and servers of friends (2 to 8 players), but usable an
 | ⏱️ **Safe start** | Once everyone is back: a 3-second countdown, then everyone is placed on a **safe spot** (no fall, no suffocation). While waiting, no exploring: players stay near the starting point. |
 | 🎁 **Handouts and experiments** | At each quest act the Director throws a little help (one stack: apple, gold, potion) to **whoever cleared it**. And when the team is **in need** (hunger, wounds with nothing to heal, darkness without a torch), he pulls out a side **experiment** from fifteen: item combinations to gather (the autopsy, the laboratory), a costume to wear, the dark room, the tasting menu, Creepers, Endermen… The loot goes to whoever accomplishes it. The Director explains everything in the **Quests** tab (route of the acts, his need gauges, files, item checklists, rewards in slots). Useful, never enough. |
 | 🧭 **Teammate compass** | On the experience bar, **one small colored dot per teammate** shows which way they are (even from far away, even behind you). Nothing else on screen; the bar keeps its role, and each player has the same color for everyone. |
-| 📱 **CrazyPhone** | Works with the CrazyPhone mod: a **mandatory** phone for each player, and **numbers, contacts, groups and conversations kept** from one reset to the next. |
-| 😱 **Horror** | VHS/graveyard art direction, blood on screen, a heartbeat when health is low (which **fades after a few seconds** so you can play), random scares **that never deal damage** (and `/rewind scare` to send one on demand), 40 synthesized sounds, death cinematic. |
+| 📱 **Phone** | A **real phone in every player's inventory**, in the Director's colours (no screamers): fixed number, contacts, messages, groups, **photos**, **voice messages** and **calls with voice** (Simple Voice Chat). Everything is kept from one reset to the next. |
+| 😱 **Horror** | VHS/graveyard art direction, blood on screen, a heartbeat when health is low (which **fades after a few seconds** so you can play), random scares **that never deal damage** (and `/rewind scare` to send one on demand), 48 synthesized sounds, death cinematic. |
 | ♿ **Accessible** | "Reduce flashing" option (no flashes, shake or jumpscares), adjustable volumes, French and English text, everything configurable without touching code. |
 
 > 📖 **New here?** Read the [player guide](docs/en/player.md) (10 minutes): it explains everything step by step.
@@ -37,7 +37,7 @@ Built for horror modpacks and servers of friends (2 to 8 players), but usable an
 
 > The mod must be installed **on the server AND on every player's game, in the same version.**
 
-1. **Get the `.jar`** (`teamrewind-0.7.3.jar`): build it (free, nothing to install, through GitHub: see [Building](docs/en/server.md#building-the-jar)) or grab a published one.
+1. **Get the `.jar`** (`teamrewind-0.8.0.jar`): build it (free, nothing to install, through GitHub: see [Building](docs/en/server.md#building-the-jar)) or grab a published one.
 2. **Put it in the `mods/` folder** of the server and of every player (Forge 1.20.1, version 47.x; tested with 47.4.8, Java 17).
 3. **Launch.** The defaults are ready to play. In `server.properties`, leave `level-seed=` **empty** to get a different world every run.
 
@@ -78,7 +78,7 @@ Commands: `/rewind vote`, `/rewind quest`, `/rewind story`, `/rewind director sk
 
 - Forge **1.20.1** (47.x), Java 17. Same mod version on the server **and** clients (the network protocol is checked on connect).
 - Works with modpacks that keep the **vanilla advancements**: that is how the quest is tracked, with no data file to add. An undetected act can be validated by an operator with `/rewind quest complete <1-9>`.
-- **CrazyPhone** (optional): tested with `crazyphone-1.8.x`. Without it everything else works; with it, see [Phones](docs/en/server.md#phones-crazyphone) for what is kept.
+- **Simple Voice Chat** (optional): gives the phone's calls a voice (server and players). Without it the rest of the phone works, calls ring but stay silent. **CrazyPhone is no longer needed** (remove it): see [Phones](docs/en/server.md#phones).
 - If another mod synchronizes health, disable it or set `enableSharedHealth = false` (see the [FAQ](docs/en/faq.md)).
 - Blocks are not replayed (the scenery is in its final state), nor are in-game particles/sounds. Details in the [player guide](docs/en/player.md#known-limits).
 

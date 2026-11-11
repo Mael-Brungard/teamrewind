@@ -51,6 +51,16 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> AMB_BREATH = reg("amb.breath");
     public static final RegistryObject<SoundEvent> AMB_WHISPER = reg("amb.whisper");
 
+    // ---- telephone
+    public static final RegistryObject<SoundEvent> PHONE_RING = reg("phone.ring");
+    public static final RegistryObject<SoundEvent> PHONE_RINGBACK = reg("phone.ringback");
+    public static final RegistryObject<SoundEvent> PHONE_NOTIFY = reg("phone.notify");
+    public static final RegistryObject<SoundEvent> PHONE_SEND = reg("phone.send");
+    public static final RegistryObject<SoundEvent> PHONE_SHUTTER = reg("phone.shutter");
+    public static final RegistryObject<SoundEvent> PHONE_PICKUP = reg("phone.pickup");
+    public static final RegistryObject<SoundEvent> PHONE_HANGUP = reg("phone.hangup");
+    public static final RegistryObject<SoundEvent> PHONE_KEY = reg("phone.key");
+
     // ---- frayeurs
     public static final RegistryObject<SoundEvent> SCARE_STINGER = reg("scare.stinger");
     public static final RegistryObject<SoundEvent> SCARE_SCREAM = reg("scare.scream");

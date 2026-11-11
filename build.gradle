@@ -44,8 +44,21 @@ minecraft {
 
 sourceSets.main.resources { srcDir 'src/generated/resources' }
 
+repositories {
+    // API de Simple Voice Chat : sert a compiler le pont vocal du telephone (SvcPlugin). Rien n'est embarque dans le jar :
+    // sur le serveur, c'est le vrai mod Simple Voice Chat qui fournit ces classes (et sans lui, le telephone marche sans voix).
+    maven {
+        name = 'henkelmax.public'
+        url = 'https://maven.maxhenkel.de/repository/public'
+        content {
+            includeGroup 'de.maxhenkel.voicechat'
+        }
+    }
+}
+
 dependencies {
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+    compileOnly "de.maxhenkel.voicechat:voicechat-api:${voicechat_api_version}"
 }
 
 tasks.named('processResources', ProcessResources).configure {

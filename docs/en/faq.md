@@ -35,7 +35,7 @@ Stop the server (Pterodactyl: **Stop**), then in the file manager, at the server
 | Delete | Effect |
 |---|---|
 | `config/teamrewind-common.toml` | all **server** settings: the file is recreated with default values at the next start |
-| the `teamrewind/` folder | run history (`history.json`), the current run (`current.json`), the Director's progress (`director.json`) and the copy of the CrazyPhone phones (`crazyphone/`) |
+| the `teamrewind/` folder | run history (`history.json`), the current run (`current.json`), the Director's progress (`director.json`) and the phones (`phone/`: numbers, contacts, conversations, photos) |
 | the world folder (`world` by default, the value of `level-name` in `server.properties`) | the world itself: a fresh one is generated |
 | `restart.flag`, `rewind-expected.txt`, `rewind-archive/` | possible leftovers of a reset (they may not exist) |
 
@@ -46,7 +46,7 @@ Each player also deletes **`config/teamrewind-client.toml`** in their Minecraft 
 **Without deleting anything**: `/rewind resetall confirm` erases every run and the Director's progress and restarts at number 1, but keeps your config files (and the world).
 
 ### What is kept after a reset?
-Statistics and history (`teamrewind/`), the Director's progress, **CrazyPhone phones** (numbers, contacts, groups, conversations, photos), your mods, configs, ops and whitelist, plus the world's `datapacks/` and `serverconfig/`. Everything else in the world (blocks, inventories, advancements…) is erased.
+Statistics and history (`teamrewind/`), the Director's progress, **the phones** (numbers, contacts, groups, conversations, photos: the `teamrewind/phone/` folder), your mods, configs, ops and whitelist, plus the world's `datapacks/` and `serverconfig/`. Everything else in the world (blocks, inventories, advancements…) is erased.
 
 ---
 
@@ -130,24 +130,34 @@ Remove `"naturalRegeneration=false"` from `[world] rules`.
 
 ## Phone, rewards and experiments
 
+### Calls ring but nobody can hear anybody
+Voice goes through **Simple Voice Chat**. Check:
+1. The mod is installed **on the server and on every player's side**, and everyone is actually connected to voice chat (the microphone icon is not crossed out).
+2. In the server's `voicechat-server.properties`: `enable_groups=true`.
+3. In the console at startup: `Telephone : N comptes, voix Simple Voice Chat.` If it says `voix indisponible`, the mod wasn't detected.
+4. During the call the phone shows the voice type: in **closed** mode only participants hear each other. Tap the *Voice* card to change it.
+5. The "Voice not connected" message means the player's voice chat isn't connected: *Reconnect voice* in the call, or the voice chat key.
+
+### I can't add a contact
+The number (7 digits) or the username must exist **on this server**: the player must have logged in at least once since 0.8 (that's where their number is created). `/rewind phone list` shows every number. Old CrazyPhone numbers no longer exist.
+
 ### After the reset, the phones are brand new
-Check in this order:
-1. `[phone] keepAcrossResets` is `true` (default) and the CrazyPhone mod is installed **on the server**.
-2. In the console, just before the world stops: `Telephone : N fichier(s) de CrazyPhone gardes avant le reset.` And at the next start: `… remis dans le monde neuf.` Missing? The world's `data/` folder had no `crazyphone*` file (nobody had used a phone yet), or the reset failed.
-3. `teamrewind/crazyphone/files/` exists on the server after the reset. If it stays there without having been put back, the world already had a `level.dat` at startup (it had not been wiped).
+Check `[phone] keepAcrossResets = true` (default). The data is in `teamrewind/phone/`: if that folder was deleted, or `/rewind phone wipe confirm` was run, everything started from scratch. **Back up** that folder along with `teamrewind/` if you change machines.
 
-### A player gets a blank phone, or a new number, instead of theirs
-The mod remembers "player → number" as soon as it sees the phone in an inventory, and otherwise reads it from CrazyPhone's registry. To hand the phone back it runs `/crazyphone give <number>`, **checks** that the phone it got carries that number, and otherwise falls back to a **copy** of the phone kept in memory. Only as a last resort does it hand out a blank phone. The console says what happened: `Telephone rendu a Steve (numero 555…, methode : commande)`, `copie` or `vierge`. If you see `vierge` (or `a echoue`), the mod does not know that player's number (a phone never seen before the update, or an empty CrazyPhone registry: the line `le registre CrazyPhone de ce monde contient N numero(s)` at startup tells you). An operator can then give them theirs with `/crazyphone give <number>`, and it is remembered from then on.
+### A player has two phones, or none
+The phone is handed back 10 seconds after it's lost; if it is found afterwards, the player has two (harmless). A phone that belongs to another player doesn't work. `/rewind phone give <player>` hands one back on demand, `[phone] required = false` stops handing them back.
 
-### I can't add a player as a contact (their phone is from another run)
-CrazyPhone only lists the numbers registered in its registry: if the number is no longer there (registry not restored, entry lost), you can type it without the contact ever showing up. Since 0.7.3 the mod re-registers the numbers of the phones it knows on its own (when the world starts, every 2 seconds for online players, before handing a phone back); the console says so: `Telephone : N numero(s) absent(s) du registre de CrazyPhone reinscrit(s)`. If the problem persists:
-1. `[phone] keepAcrossResets` must be `true` (re-registering depends on it).
-2. The player's phone must be **set up** (a name chosen in CrazyPhone): a blank phone has nothing to register, its owner has to set it up first.
-3. The number you type must be the one of the player's **current** phone (shown in their phone). An old number they gave up is no longer theirs.
-4. The player has had their phone in their inventory since 0.7 (otherwise the mod does not know their number: see `teamrewind/crazyphone/numbers.json`).
+### The phone camera doesn't work, or the photo is black
+It takes the **game view** at the moment of the click. If a shader or rendering mod alters the final image, try without it. Photos over 300 KB are refused (`photoMaxKb`): the size is reduced automatically, but a very large screen may exceed the limit; raise it.
+
+### The microphone (voice messages) doesn't work
+The game records from the **system default microphone**. Check that it is allowed for Java/the launcher and that no other program is using it exclusively. Otherwise "Microphone unavailable" is shown.
+
+### I want to keep CrazyPhone
+`[phone] useCrazyPhone = true` on the server: Team Rewind stops giving its own phone and only hands back CrazyPhone ones (the old 0.7 behaviour). Not recommended.
 
 ### I don't want the mandatory phone
-`[phone] required = false` (the phone is no longer handed back), or `enabled = false` to ignore CrazyPhone completely. `keepAcrossResets = false` lets phones start from scratch at every reset.
+`[phone] required = false` (the phone is no longer handed back), or `enabled = false` to remove the phone. To turn off one feature only: `calls`, `groups`, `photos` or `voiceMessages`.
 
 ### The rewards are too generous (or not enough)
 `[rewards] amountPercent`: `50` gives half, `150` gives half again, `0` turns every reward off. `[rewards] enabled = false` does too, `[experiments] enabled = false` removes only the experiments (act rewards stay). For fewer experiments: lower `[experiments] perRun` or lengthen `gapMinutes`.
@@ -213,6 +223,7 @@ The project is built by the provided GitHub workflow. It was written without acc
 
 - `server/SafeSpawn.java`, `server/RewindServer.java`: `ServerPlayer#teleportTo(ServerLevel, double, double, double, float, float)`, `ServerGamePacketListenerImpl#teleport(double, double, double, float, float)`, `Level#getHeight(Heightmap.Types, int, int)`, `BlockState#isFaceSturdy` / `#getCollisionShape`, `DamageSource#is(ResourceKey)` with `DamageTypes.FALL / IN_WALL / FLY_INTO_WALL`, `ClientboundSetSubtitleTextPacket`, `Component#empty`, `ServerAboutToStartEvent`.
 - `server/PhoneKeeper.java`: `NbtIo#readCompressed(File)`, `CommandSourceStack#withPermission / #withSuppressedOutput`, `ServerPlayer#createCommandSourceStack`, `ForgeRegistries.ITEMS#containsKey`, `Commands#getDispatcher`, `MinecraftServer#overworld`, `SavedData#setDirty`, `CompoundTag#contains(String)`, `TagParser#parseTag`. CrazyPhone's registry is read by reflection: `PhoneRegistrySavedData#get(LevelAccessor)` / `#syncToAll(LevelAccessor)` and the public `phones` field.
+- `client/Phone*.java`, `client/VoiceRec.java`, `client/PhoneAudio.java`, `phone/SvcPlugin.java`: **the whole phone, added in 0.8, has not yet been compiled against Minecraft**. The riskiest calls: OpenAL/LWJGL (`ALC11#alcCaptureOpenDevice` / `#alcCaptureSamples`, `AL10#alGenSources` / `#alBufferData` / `#alSourcePlay`), `NativeImage#read` / `#asByteArray` / `#getPixelRGBA` / `#setPixelRGBA`, `DynamicTexture`, `TextureManager#register(String, AbstractTexture)`, `Screenshot#takeScreenshot(RenderTarget)`, `RenderGuiEvent.Pre`, `InputEvent.InteractionKeyMappingTriggered`, `ViewportEvent`, `Item#appendHoverText`, `DeferredRegister<Item>`. Voice bridge: the `de.maxhenkel.voicechat.api` API (`Group.Builder`, `Group.Type`, `VoicechatServerApi#groupBuilder`, `VoicechatConnection#setGroup`).
 - `server/Rewards.java`, `server/SideQuests.java`: `PotionUtils#setPotion / #getPotion`, `Potions` constants, `MutableComponent#append(String)`, `Inventory#add / #getItem / #getContainerSize`, `Entity#drop`, `PlayerAdvancements#getOrStartProgress`, `LivingEntityUseItemEvent.Finish#getItem`, `ItemStack#isEdible`, `FoodData#getFoodLevel`, `LevelReader#getMaxLocalRawBrightness(BlockPos)`, `LivingEntity#getItemBySlot`, `ForgeRegistries.ENTITY_TYPES / ITEMS#getKey`, `ServerLifecycleHooks#getCurrentServer`, `PacketDistributor.PLAYER`.
 - `client/QuestTab.java`: `StringSplitter#splitLines(String, int, Style)`, `GuiGraphics#enableScissor / #disableScissor`.
 

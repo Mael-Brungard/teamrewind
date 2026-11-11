@@ -102,9 +102,9 @@ public final class PhoneKeeper {
         return ForgeRegistries.ITEMS.containsKey(PHONE_ID) ? ForgeRegistries.ITEMS.getValue(PHONE_ID) : null;
     }
 
-    /** CrazyPhone est installe et l'integration est activee. */
+    /** Mode "ancien" : CrazyPhone est installe et l'integration est activee (option phone.useCrazyPhone). */
     public static boolean active() {
-        return Config.PHONE_ENABLED.get() && phoneItem() != null;
+        return Config.PHONE_ENABLED.get() && Config.PHONE_LEGACY.get() && phoneItem() != null;
     }
 
     private static Path root(Path serverDir) {

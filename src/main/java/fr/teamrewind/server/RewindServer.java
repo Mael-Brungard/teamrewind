@@ -155,6 +155,7 @@ public final class RewindServer {
         FearDirector.reset();
         DirectorBrain.onServerStarting(e.getServer());
         PhoneKeeper.onServerStarting(e.getServer());
+        fr.teamrewind.phone.PhoneService.onServerStarting(e.getServer());
         deadTicks = 0;
         restartTicks = 0;
         waitTicks = 0;
@@ -213,6 +214,7 @@ public final class RewindServer {
     @SubscribeEvent
     public static void onServerStopping(ServerStoppingEvent e) {
         PhoneKeeper.onServerStopping(e.getServer());
+        fr.teamrewind.phone.PhoneService.onServerStopping();
         RunTracker.onServerStopping();
         DirectorBrain.onServerStopping();
         if (wipeOnStop) {
@@ -229,6 +231,7 @@ public final class RewindServer {
     public static void onServerStopped(ServerStoppedEvent e) {
         if (wipeOnStop && pendingWorldDir != null && pendingServerDir != null) {
             PhoneKeeper.backup(pendingServerDir, pendingWorldDir); // les donnees de CrazyPhone survivent au reset
+            if (!Config.PHONE_KEEP.get()) fr.teamrewind.phone.PhoneStore.wipeFiles(pendingServerDir); // telephone remis a zero a chaque run
             try {
                 WorldWiper.wipe(pendingServerDir, pendingWorldDir, Config.ARCHIVE_OLD_WORLD.get(), Config.PRESERVED_FOLDERS.get());
                 TeamRewind.LOGGER.info("[Team Rewind] Monde reinitialise ({}).", pendingWorldDir);
@@ -242,6 +245,7 @@ public final class RewindServer {
         }
         wipeOnStop = false;
         server = null;
+        fr.teamrewind.phone.PhoneService.onServerStopped();
     }
 
     private static void deleteQuietly(Path file) {
@@ -392,6 +396,7 @@ public final class RewindServer {
         List<ServerPlayer> players = server.getPlayerList().getPlayers();
 
         DirectorBrain.tick(server); // le Directeur parle dans toutes les phases
+        fr.teamrewind.phone.PhoneService.tick(server, phase == RewindPhase.PLAYING);
         if (server.getTickCount() % 200 == 0) WorldRules.enforceDifficulty(server);
         switch (phase) {
             case PLAYING -> {
@@ -766,6 +771,7 @@ public final class RewindServer {
         RunTracker.sendTo(p); // historique + run en cours
         DirectorBrain.onLogin(p);
         PhoneKeeper.onLogin(p);
+        fr.teamrewind.phone.PhoneService.onLogin(p);
         SideQuests.sendTo(p); // les dossiers d'experiences (communs a toute l'equipe)
         if (phase == RewindPhase.PLAYING) return;
 
@@ -798,6 +804,7 @@ public final class RewindServer {
         if (!(e.getEntity() instanceof ServerPlayer p)) return;
         votes.remove(p.getUUID());
         DirectorBrain.onLogout(p.getUUID());
+        fr.teamrewind.phone.PhoneService.onLogout(p);
         if (bossBar != null) bossBar.removePlayer(p);
         // Le recalcul "tout le monde a vote ?" se fait au prochain tick de DEAD (toutes les secondes).
     }
@@ -917,6 +924,7 @@ public final class RewindServer {
                             DirectorBrain.startOver(); // l'histoire recommence : progression effacee, visite guidee pour tous
                             return 1;
                         })))
+                .then(fr.teamrewind.phone.PhoneCommands.build())
                 .then(Commands.literal("resetstats").requires(s -> s.hasPermission(3)).executes(ctx -> {
                     RunTracker.clearHistory(ctx.getSource().getServer());
                     ctx.getSource().sendSuccess(() -> Component.translatable("teamrewind.chat.stats_reset"), true);

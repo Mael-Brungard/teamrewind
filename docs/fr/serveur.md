@@ -2,7 +2,7 @@
 
 *Pour les personnes qui installent et administrent un serveur Team Rewind.*
 
-**Sommaire** : [Prérequis](#prérequis) · [Compiler le .jar](#compiler-le-jar) · [Installer](#installer) · [Hébergeur avec panel](#hébergeur-avec-panel-pterodactyl-oragon-cloud) · [Liste des serveurs](#apparence-dans-la-liste-des-serveurs) · [Ce que le reset supprime](#ce-que-le-reset-supprime-et-ce-quil-garde) · [Règles du monde](#règles-du-monde) · [Départ de la partie](#départ-de-la-partie) · [Téléphones](#téléphones-crazyphone) · [Fichiers créés](#fichiers-créés) · [Autres mods de vie partagée](#autres-mods-de-vie-partagée) · [Mettre à jour](#mettre-à-jour)
+**Sommaire** : [Prérequis](#prérequis) · [Compiler le .jar](#compiler-le-jar) · [Installer](#installer) · [Hébergeur avec panel](#hébergeur-avec-panel-pterodactyl-oragon-cloud) · [Liste des serveurs](#apparence-dans-la-liste-des-serveurs) · [Ce que le reset supprime](#ce-que-le-reset-supprime-et-ce-quil-garde) · [Règles du monde](#règles-du-monde) · [Départ de la partie](#départ-de-la-partie) · [Téléphones](#téléphones) · [Fichiers créés](#fichiers-créés) · [Autres mods de vie partagée](#autres-mods-de-vie-partagée) · [Mettre à jour](#mettre-à-jour)
 
 ---
 
@@ -22,7 +22,7 @@ Ce dépôt contient le **code source** ; le `.jar` s'obtient en compilant. Dans 
 
 1. Créez un dépôt GitHub (gratuit, privé si vous voulez) et envoyez-y **tout le contenu du dossier**, y compris le dossier caché `.github`.
 2. Ouvrez l'onglet **Actions** : le workflow « Build du mod » se lance tout seul (sinon *Run workflow*).
-3. Quand il est vert, ouvrez l'exécution et téléchargez l'artefact **teamrewind-jar** : un zip qui contient `teamrewind-0.7.3.jar`.
+3. Quand il est vert, ouvrez l'exécution et téléchargez l'artefact **teamrewind-jar** : un zip qui contient `teamrewind-0.8.0.jar`.
 4. Workflow rouge ? Ouvrez le journal et copiez l'erreur de compilation.
 
 ### Option B : sur votre PC
@@ -33,7 +33,7 @@ Prérequis : **JDK 17** (ForgeGradle 6 n'est garanti qu'avec Java 17 ; si vous a
 ./gradlew build            (Windows : gradlew.bat build)
 ```
 
-Le mod est dans `build/libs/teamrewind-0.7.3.jar`. Pour développer : `./gradlew genEclipseRuns` ou `genIntellijRuns`, puis ouvrez le dossier dans votre IDE.
+Le mod est dans `build/libs/teamrewind-0.8.0.jar`. Pour développer : `./gradlew genEclipseRuns` ou `genIntellijRuns`, puis ouvrez le dossier dans votre IDE.
 
 ---
 
@@ -124,7 +124,7 @@ Il vide le contenu du dossier du monde **sauf** `datapacks/` et `serverconfig/`.
 
 Option de prudence : `archiveOldWorld = true` déplace l'ancien monde dans `rewind-archive/` au lieu de le supprimer.
 
-Les données du mod **CrazyPhone** (qui vivent dans le dossier `data/` du monde) font exception : elles sont copiées avant l'effacement puis remises dans le monde neuf (voir [Téléphones](#téléphones-crazyphone)).
+Les données du **téléphone** vivent dans `teamrewind/phone/`, hors du monde : un reset n'y touche pas (voir [Téléphones](#téléphones)).
 
 ---
 
@@ -151,23 +151,34 @@ Si le point d'apparition est dans un océan ou une grotte, le mod cherche en spi
 
 ---
 
-## Téléphones (CrazyPhone)
+## Téléphones
 
-Le mod **CrazyPhone** (testé avec `crazyphone-1.8.x`) range tout (numéros, contacts, groupes, conversations, photos) dans le dossier `data/` du monde (`crazyphone_registry.dat`, `crazyphone_conversations.dat`, `crazyphone_photos.dat` et `data/crazyphone/photos/`). Un reset vide ce dossier : sans précaution, tout le monde repartirait avec un téléphone neuf.
+Depuis la 0.8, Team Rewind a **son propre téléphone** : il n'a plus besoin de CrazyPhone (retirez-le du modpack, sinon vous aurez deux téléphones).
 
-Ce que fait Team Rewind (section `[phone]`, tout est facultatif) :
+**Où sont les données.** Tout vit dans `teamrewind/phone/` à la racine du serveur, **hors du dossier du monde** : un reset ne l'efface donc pas.
 
-- **Un téléphone par joueur, toujours** (`required`) : donné à l'arrivée ; si le joueur le perd (jeté, coffre, lave…), le Directeur le **rend** au bout de 10 secondes, avec le même numéro, grâce à la commande `/crazyphone give <numéro>` du mod. Au plus 4 retours par joueur et par run, pour éviter qu'un joueur ne fasse pleuvoir des téléphones.
-- **Conservé aux resets** (`keepAcrossResets`) : après l'arrêt du serveur et juste avant l'effacement du monde, tous les fichiers de `data/` dont le nom commence par `crazyphone` sont copiés dans `teamrewind/crazyphone/files/`. Au démarrage du monde neuf, **avant son chargement**, ils sont remis dans `data/`. Le mod retient aussi le numéro de chaque joueur (`teamrewind/crazyphone/numbers.json`) pour lui rendre le bon.
-- **Numéros toujours inscrits** (avec `keepAcrossResets`) : CrazyPhone n'affiche un contact (et n'appelle un numéro) que si ce numéro est inscrit dans son registre. Au démarrage du monde, toutes les 2 secondes pour les joueurs en ligne et avant de rendre un téléphone, le mod **réinscrit** tout téléphone réglé (nom et propriétaire connus) dont le numéro manque au registre, d'après la copie qu'il en garde, puis renvoie le registre aux joueurs. Il n'écrase jamais une entrée existante. Pour supprimer définitivement un téléphone (`/crazyphone delete <numéro>`), retirez aussi son joueur de `teamrewind/crazyphone/numbers.json`, sinon le numéro revient.
-- Sans CrazyPhone installé, ou avec `[phone] enabled = false`, tout cela est ignoré.
+- `phone.json` : les comptes (un par joueur : numéro, code, contacts), les conversations et les groupes.
+- `photos/` : les photos (PNG).
+- `voices/` : les messages vocaux.
 
-À savoir :
+Le **numéro** de chaque joueur est tiré à sa première connexion et ne change plus jamais. Un contact n'est accepté que si ce numéro existe dans cette liste : c'est ce qui permet d'ajouter, sans aucune manipulation, un joueur qui a joué lors d'une run précédente.
 
-- CrazyPhone doit avoir fini d'écrire ses photos à l'arrêt : Team Rewind attend donc d'être le **dernier** à réagir à l'arrêt du serveur avant de copier et d'effacer.
-- La première fois que vous mettez à jour, le **premier reset** garde les données du monde en cours : vos téléphones actuels sont conservés.
-- Si le monde n'a pas été effacé (échec du reset), les données du monde restent les plus récentes et la copie n'est pas utilisée.
-- `/rewind resetall confirm` ne touche pas aux téléphones. Pour les remettre à neuf : arrêtez le serveur, supprimez `teamrewind/crazyphone/` **et** les fichiers `crazyphone*` du dossier `data/` du monde, ou mettez `keepAcrossResets = false` avant le prochain reset.
+**La voix des appels** passe par **Simple Voice Chat** (facultatif, côté serveur **et** côté joueurs). Chaque appel crée un groupe vocal **non persistant et caché** : il disparaît tout seul quand le dernier participant le quitte. Sans le mod, le téléphone marche (messages, photos, contacts, sonnerie) mais l'appel est muet. Dans `voicechat-server.properties`, laissez `enable_groups=true`.
+
+**Commandes** (`/rewind phone …`) :
+
+| Commande | Rôle |
+|---|---|
+| `give <joueurs>` (op 2) | Donne (ou redonne, avec le même numéro) un téléphone. |
+| `list` (op 2) | Liste les numéros enregistrés, avec le pseudo et l'état de connexion. |
+| `delete <numéro>` (op 3) | Supprime un compte (le joueur en aura un nouveau, avec un nouveau numéro, à sa prochaine connexion). |
+| `wipe` puis `wipe confirm` (op 3) | Efface **tous** les téléphones : comptes, contacts, messages, photos et vocaux. |
+
+**Pour remettre les téléphones à neuf à chaque reset** : `[phone] keepAcrossResets = false`. Pour le faire une seule fois : `/rewind phone wipe confirm`, ou arrêtez le serveur et supprimez `teamrewind/phone/`.
+
+**Migration depuis CrazyPhone.** Les numéros et conversations de CrazyPhone ne sont **pas** repris : les joueurs reçoivent un nouveau numéro et doivent se rajouter en contact (une fois). Le dossier `teamrewind/crazyphone/` de l'ancienne version peut être supprimé. Pour garder CrazyPhone malgré tout : `[phone] useCrazyPhone = true`, et l'ancien comportement (téléphone rendu, données gardées) revient, sans le nouveau téléphone.
+
+**Réseau.** Les photos montent par petits morceaux (limite de 300 Ko par défaut, `photoMaxKb`) et les vocaux sont enregistrés en qualité « téléphone » (8 kHz, 20 s au plus) : le trafic reste faible.
 
 ---
 
@@ -180,8 +191,8 @@ Ce que fait Team Rewind (section `[phone]`, tout est facultatif) :
 | `teamrewind/history.json` | l'historique des runs (les 500 dernières), **hors du dossier du monde** : un reset ne l'efface pas |
 | `teamrewind/current.json` | la run en cours (reprise automatique si le serveur redémarre en pleine run) |
 | `teamrewind/director.json` | la progression de chaque joueur dans l'histoire du Directeur |
-| `teamrewind/crazyphone/numbers.json` | le numéro de téléphone de chaque joueur (pour lui rendre le bon) |
-| `teamrewind/crazyphone/files/`, `restore.flag` | copie des données de CrazyPhone faite juste avant un reset, remise dans le monde neuf au démarrage (le drapeau est supprimé une fois fait) |
+| `teamrewind/phone/phone.json` | les comptes du téléphone (numéros, contacts), les conversations et les groupes |
+| `teamrewind/phone/photos/`, `voices/` | les photos (PNG) et les messages vocaux |
 | `restart.flag` | demande de relance, lue et supprimée par le script de boucle |
 | `rewind-expected.txt` | joueurs à attendre dans le nouveau monde, lu puis supprimé (ignoré s'il a plus de 15 min) |
 | `rewind-archive/` | (si `archiveOldWorld`) les anciens mondes |
@@ -207,6 +218,8 @@ Le mod intercepte `LivingDeathEvent` avec la priorité la plus haute : la mort e
 Passage **0.5 → 0.6** : nouvelle version du protocole (6). Mettez à jour tout le monde en même temps. Nouvelles sections de configuration : `[quest]` et `difficulty`/`lockDifficulty` dans `[world]` (serveur), `lowHealthEffectSeconds` et `showQuest` (client).
 
 Passage **0.6 → 0.7** : nouvelle version du protocole (7). Mettez à jour tout le monde en même temps. Nouvelles options : `startCountdownSeconds`, `waitRadius`, `spawnProtectionSeconds` dans `[respawn]`, et les sections `[phone]`, `[rewards]` et `[experiments]` (serveur). Les expériences en cours ne survivent pas à un redémarrage du serveur en pleine run : elles repartent de zéro.
+
+Passage **0.7.3 → 0.8.0** : nouvelle version du protocole (10). **Mettez à jour tout le monde en même temps** (serveur et joueurs). Nouveau téléphone : retirez **CrazyPhone** du modpack, installez **Simple Voice Chat** (serveur et joueurs) si vous voulez de la voix, et lisez [Téléphones](#téléphones). Les numéros de CrazyPhone ne sont pas repris. Nouvelles options dans `[phone]` (`calls`, `groups`, `photos`, `voiceMessages`, `callVoiceMode`, `ringSeconds`, `groupMaxMembers`, `maxPhotos`, `photoMaxKb`, `voiceMessageMaxSeconds`, `useCrazyPhone`) et nouvelles touches (`N` téléphone, `M` raccrocher).
 
 Passage **0.7.2 → 0.7.3** : le protocole ne change pas (9) ; seul le serveur a besoin de la mise à jour. Aucune nouvelle option : la réinscription des numéros au registre de CrazyPhone suit `[phone] keepAcrossResets`.
 

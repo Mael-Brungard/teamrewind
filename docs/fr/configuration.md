@@ -35,15 +35,26 @@ Modifiez-les serveur arrêté (ou rechargez en redémarrant). Les options absent
 
 Au départ, chaque joueur est posé sur un **point sûr** près du point d'apparition du monde (sol plein, ni eau, ni lave, ni feu, de la place pour la tête), réparti en cercle pour ne pas empiler tout le monde.
 
-### `[phone]` : téléphone CrazyPhone
+### `[phone]` : le téléphone
 
-Sans effet si le mod CrazyPhone n'est pas installé.
+Le téléphone de Team Rewind (objet `teamrewind:phone`). Les appels ont de la voix si **Simple Voice Chat** est installé sur le serveur et chez les joueurs.
 
 | Option | Défaut | Rôle |
 |---|---|---|
-| `enabled` | `true` | Intégration de CrazyPhone. |
-| `required` | `true` | Chaque joueur a **toujours** un téléphone : donné à l'arrivée, rendu (même numéro) s'il le perd ou le jette. Au plus 4 retours par run. |
-| `keepAcrossResets` | `true` | Au reset du monde, les données de CrazyPhone (numéros, contacts, groupes, conversations, photos) sont **gardées** et restaurées dans le monde neuf. Le mod **réinscrit** aussi au registre de CrazyPhone les numéros de téléphones réglés qui y manqueraient (pour pouvoir les ajouter en contact). |
+| `enabled` | `true` | Le téléphone existe. `false` = aucun téléphone (ni objet, ni touche). |
+| `required` | `true` | Chaque joueur a **toujours** un téléphone : donné à l'arrivée, rendu (même numéro) 10 secondes après qu'il l'ait perdu. |
+| `keepAcrossResets` | `true` | Numéros, contacts, groupes, conversations, photos et vocaux sont **gardés** d'une run à l'autre (dossier `teamrewind/phone/`, hors du monde). `false` = tout repart de zéro à chaque reset (les numéros restent attribués à la première connexion). |
+| `calls` | `true` | Autorise les appels (sonnerie + voix). |
+| `groups` | `true` | Autorise les groupes de discussion (et les appels de groupe). |
+| `photos` | `true` | Autorise l'appareil photo, la galerie et l'envoi de photos. |
+| `voiceMessages` | `true` | Autorise les messages vocaux. |
+| `callVoiceMode` | `1` (0–2) | Voix à la prise d'appel : `0` fermé, `1` discret, `2` ouvert. Chacun peut ensuite changer pendant l'appel. |
+| `ringSeconds` | `30` (5–120) | Durée de la sonnerie avant un appel manqué. |
+| `groupMaxMembers` | `12` (2–40) | Taille maximale d'un groupe. |
+| `maxPhotos` | `100` (5–1000) | Photos gardées par joueur (les plus anciennes, hors favorites, disparaissent). |
+| `photoMaxKb` | `300` (50–900) | Poids maximal d'une photo envoyée au serveur. |
+| `voiceMessageMaxSeconds` | `20` (3–60) | Durée maximale d'un message vocal. |
+| `useCrazyPhone` | `false` | **Ancien mode** : utiliser le mod CrazyPhone à la place (Team Rewind ne fait alors que lui rendre ses téléphones et garder ses données). Déconseillé : retirez CrazyPhone du modpack. |
 
 ### `[rewards]` : coups de pouce du Directeur
 

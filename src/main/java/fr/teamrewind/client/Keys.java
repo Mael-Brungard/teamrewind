@@ -15,4 +15,6 @@ public final class Keys {
     public static final KeyMapping STATS = new KeyMapping("key.teamrewind.stats", GLFW.GLFW_KEY_H, CATEGORY);
     public static final KeyMapping FILTER = new KeyMapping("key.teamrewind.filter", GLFW.GLFW_KEY_V, CATEGORY);
     public static final KeyMapping HUD = new KeyMapping("key.teamrewind.hud", GLFW.GLFW_KEY_G, CATEGORY);
+    public static final KeyMapping PHONE = new KeyMapping("key.teamrewind.phone", GLFW.GLFW_KEY_N, CATEGORY);
+    public static final KeyMapping PHONE_HANGUP = new KeyMapping("key.teamrewind.phone_hangup", GLFW.GLFW_KEY_M, CATEGORY);
 }

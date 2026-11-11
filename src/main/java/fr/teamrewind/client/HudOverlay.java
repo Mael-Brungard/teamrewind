@@ -34,6 +34,8 @@ public final class HudOverlay {
             HorrorFx.render(g, mc.font, w, h);
             QuestBanner.render(g, mc.font, w, h);
             ExpToast.render(g, mc.font, w, h);
+            if (!(mc.screen instanceof PhoneScreen)) PhoneHud.render(g, mc.font, w, h);
+            PhoneCamera.render(g, mc.font, w, h);
             if (ClientState.phase == RewindPhase.PLAYING) CompassHud.render(g, partialTick, w, h);
         }
         if (ClientState.phase == RewindPhase.WAITING) {

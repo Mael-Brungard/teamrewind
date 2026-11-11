@@ -139,9 +139,39 @@ To find each other without losing sight: on the **experience bar**, one **small 
 
 ## The phone
 
-If the **CrazyPhone** mod is installed, **every player has a phone in their inventory**, all the time: the Director gives one on arrival and **hands it back** (same number) if you throw it away or lose it in a chest or in lava. Not forever: at most 4 times per run.
+The mod has **its own phone** (the *Phone* item: black, cracked, stained with blood). **Every player has one at all times**: the Director gives it on arrival and **hands it back** (same number) about ten seconds after you throw it, lose it in a chest or in lava. A phone only works for its owner.
 
-On a world reset, **the phone survives**: your number, contacts, groups, conversations and photos are kept and restored into the new world. The phone item itself is given again on arrival.
+**Open it**: `N` key (rebindable in *Options > Controls*) or right-click with the phone in hand. **Hang up**: `M` key.
+
+### Your number
+Seven digits, shown in the form `555-0123`. It is **fixed once and for all** to your account: it changes neither when a phone is handed back nor after a world reset. You'll find it on the home screen, in Settings and in *Contacts > Add*.
+
+To add someone: *Contacts > Add*, then their **number or username**. A number that doesn't exist is refused; every player who has logged in to the server since 0.8 (even in a previous run) can be reached.
+
+### The apps
+
+| App | What it does |
+|---|---|
+| **Messages** | Private and group conversations: text, emoji (☺ ♥ ★ …), **photos** (`+` button), **voice messages** (the mic on the right: one click to record, one click to send). Unread badges, a banner at the top of the screen when a message arrives. A small cross on your own messages deletes them. |
+| **Contacts** | Your address book (100 contacts): favorites ★, rename, delete, message, call. Online contacts have a green dot. |
+| **Phone** | The dial pad: type a number and call. Your favorites are listed below. |
+| **Camera** | A full-screen viewfinder: you can still move and look around. **Right click**: photo of what you see. **Left click**: selfie (the camera turns around). **Wheel**: zoom. `Esc`: put the phone away. A white flash and the shutter click confirm the photo. |
+| **Gallery** | Your photos (100 kept, the oldest disappear, **except favorites**): open full screen, ★ favorite, send to a conversation, delete. Photos received in messages can be viewed and saved too. |
+| **Groups** | A group (up to 12 people): pick a name and your contacts. The creator is the administrator: they can add or remove members. Anyone can leave. The group thread notes who joins, who leaves, missed calls and their duration. |
+| **Settings** | Your number, an optional **4-digit code** to lock the phone, a reminder of the keys, the state of voice. |
+
+### Calls
+From a contact, the dial pad or a group: the other phone **rings** (eerie ringtone, banner at the top of the screen, `N` to answer, `M` to decline). With no answer after 30 seconds the call is missed and the conversation notes it.
+
+- **One-to-one call**: it rings, they answer, you talk. `M` hangs up.
+- **Group call**: the whole group rings. Anyone can **answer, decline, leave and come back** (*Join* button on the phone's home screen) as long as somebody is on the line.
+- **Voice goes through Simple Voice Chat**: when the call starts, each participant is placed in a hidden voice channel. If the mod is missing from the server, the call rings but nobody can hear anybody (a message says so).
+- **Three voice types**, switchable during the call (tap the *Voice* card): **closed** (only participants hear each other, you no longer hear the world around you), **discreet** (only participants hear you, you also hear whoever is near you) and **open** (whoever is near you hears the conversation). The default is set by the server.
+
+A player already on a call is "busy". A call ends by itself when only one person is left on the line (and nothing is ringing any more), or when the server stops.
+
+### What is kept
+Everything is stored **outside the world**: numbers, contacts, conversations, groups, photos and voice messages **survive resets** (unless the server turns that off: `[phone] keepAcrossResets`).
 
 ---
 

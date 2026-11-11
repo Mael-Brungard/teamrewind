@@ -23,6 +23,8 @@ public final class ClientSetup {
         e.register(Keys.STATS);
         e.register(Keys.FILTER);
         e.register(Keys.HUD);
+        e.register(Keys.PHONE);
+        e.register(Keys.PHONE_HANGUP);
     }
 
     /** Les fichiers de langue du mod sont relus apres un rechargement des ressources (F3+T, pack de ressources). */

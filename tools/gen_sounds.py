@@ -736,6 +736,84 @@ def director_leave():
     return fade(out, 0.001, 0.12)
 
 
+
+# ----------------------------------------------------------------------------- telephone
+
+
+def phone_ring():
+    """Sonnerie d'un vieux telephone, un peu desaccordee : deux rafales de timbre metallique, puis un long silence (boucle 2,6 s)."""
+    total = 2.6
+    out = np.zeros(n_of(total))
+    for start in (0.0, 0.5):
+        d = 0.38
+        t = tt(d)
+        am = 0.55 + 0.45 * np.sign(np.sin(2 * np.pi * 22 * t))          # hache a 22 Hz : le "dring" du marteau
+        am = lp(am, 120, 1)
+        tone = sine(437, d) * 0.7 + sine(493, d) * 0.7 + sine(874, d, 1.1) * 0.25 + sine(1580, d, 0.4) * 0.12
+        body = tone * am * exp_env(d, 0.5, 0.004)
+        clack = hp(noise(d), 2500) * (np.abs(np.sin(2 * np.pi * 22 * t)) ** 6) * 0.12
+        place(out, fade(body + clack, 0.003, 0.03), start)
+    out = reverb(out, 0.5, 0.15)[: n_of(total)]
+    return out
+
+
+def phone_ringback():
+    """Tonalite d'attente pendant que ca sonne chez l'autre : un la grave voile, une seconde, puis le silence (boucle 3,2 s)."""
+    total = 3.2
+    out = np.zeros(n_of(total))
+    d = 1.0
+    t = tt(d)
+    tone = (sine(425, d) * 0.6 + sine(440, d) * 0.45) * (1.0 + 0.08 * np.sin(2 * np.pi * 5 * t))
+    tone = lp(tone, 900, 2) * swell(d, 0.4, 0.5)
+    place(out, fade(tone, 0.02, 0.08), 0.0)
+    return out
+
+
+def phone_notify():
+    """Notification : deux notes sourdes de verre, la seconde plus grave, comme un message qui ne sera pas bon a lire."""
+    out = np.zeros(n_of(0.9))
+    place(out, bell(660, 0.5, 0.18, 0.4, 0.12) * 0.8, 0.0)
+    place(out, bell(494, 0.7, 0.28, 0.35, 0.1), 0.14)
+    return reverb(lp(out, 5200, 2), 0.7, 0.2)
+
+
+def phone_send():
+    d = 0.16
+    t = glide(520, 980, d) * exp_env(d, 0.05, 0.002)
+    air = hp(noise(d), 3000) * exp_env(d, 0.03, 0.001) * 0.2
+    return fade(lp(t * 0.7 + air, 4000, 2), 0.002, 0.04)
+
+
+def phone_shutter():
+    out = np.zeros(n_of(0.3))
+    for at, f in ((0.0, 2600), (0.085, 1700)):
+        click = bp(noise(0.05), f * 0.4, f * 1.6, 2) * exp_env(0.05, 0.007, 0.0002)
+        body = sine(f / 8, 0.05) * exp_env(0.05, 0.012, 0.0004) * 0.6
+        place(out, click * 1.0 + body, at)
+    place(out, lp(noise(0.12), 900, 2) * exp_env(0.12, 0.04, 0.003) * 0.25, 0.03)
+    return reverb(out, 0.25, 0.12)
+
+
+def phone_pickup():
+    d = 0.14
+    t = glide(330, 740, d) * exp_env(d, 0.06, 0.002)
+    return fade(lp(t, 3000, 2) * 0.8, 0.002, 0.04)
+
+
+def phone_hangup():
+    out = np.zeros(n_of(0.5))
+    for at in (0.0, 0.19):
+        d = 0.14
+        tone = (sine(480, d) + sine(620, d) * 0.8) * exp_env(d, 0.2, 0.002)
+        place(out, fade(tone, 0.002, 0.03) * 0.7, at)
+    return lp(out, 3500, 2)
+
+
+def phone_key():
+    d = 0.035
+    return fade(bp(noise(d), 1500, 5200, 2) * exp_env(d, 0.005, 0.0002) + sine(900, d) * exp_env(d, 0.008) * 0.25, 0.0004, 0.01)
+
+
 # ----------------------------------------------------------------------------- catalogue
 # (groupe, nom, fonction, crete, stream)
 CATALOG = [
@@ -761,6 +839,14 @@ CATALOG = [
     ("ui", "grade_good", ui_grade_good, 0.85, False),
     ("ui", "grade_bad", ui_grade_bad, 0.95, False),
     ("ui", "countdown", ui_countdown, 0.9, False),
+    ("phone", "ring", phone_ring, 0.8, False),
+    ("phone", "ringback", phone_ringback, 0.5, False),
+    ("phone", "notify", phone_notify, 0.7, False),
+    ("phone", "send", phone_send, 0.5, False),
+    ("phone", "shutter", phone_shutter, 0.85, False),
+    ("phone", "pickup", phone_pickup, 0.55, False),
+    ("phone", "hangup", phone_hangup, 0.6, False),
+    ("phone", "key", phone_key, 0.4, False),
     ("amb", "dread", amb_dread, 0.55, True),
     ("amb", "heartbeat", amb_heartbeat, 0.9, False),
     ("amb", "breath", amb_breath, 0.6, False),
@@ -813,7 +899,7 @@ def main():
             sounds_json[f"{group}.{name}"] = {"category": "master", "sounds": [dict({"name": f"teamrewind:{group}/{name}"}, **({"stream": True} if stream else {}))]}
             continue
         x = np.nan_to_num(fn().astype(np.float64))
-        if group != "amb" or name != "dread":
+        if (group, name) not in (("amb", "dread"), ("phone", "ring"), ("phone", "ringback")):
             # coupe la queue de reverb : -34 dB pour les sons d'interface (doivent rester courts), -48 dB pour les autres
             rel = 0.02 if group == "ui" and name not in ("vote", "vote_all", "grade_good", "grade_bad", "countdown", "toast", "quest") else 0.004
             x = trim_silence(x, rel * float(np.max(np.abs(x)) + 1e-9), 0.04)

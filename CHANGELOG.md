@@ -2,6 +2,22 @@
 
 🇫🇷 Français · [🇬🇧 English](CHANGELOG.en.md)
 
+## 0.8.0 · « Le téléphone du Directeur »
+
+**Team Rewind a désormais son propre téléphone, et n'a plus besoin de CrazyPhone.** Le bug « on ne peut pas ajouter en contact un joueur d'une autre run » disparaît à la racine : les numéros appartiennent au mod.
+
+- **Un vrai téléphone, aux couleurs du modpack** : objet *Téléphone* (noir, fêlé, taché), interface sombre et sanglante dessinée par le mod, **sans aucun screamer**. Touche `N` (ou clic droit) pour l'ouvrir, `M` pour raccrocher. Un téléphone obéit à son seul propriétaire ; le Directeur le **rend au bout de 10 secondes** (même numéro) si vous le perdez.
+- **Un numéro fixe par joueur** (`555-0123`), jamais changé, hors du monde (`teamrewind/phone/`) : il survit aux resets, aux téléphones perdus et aux redémarrages. **On ajoute un contact par numéro ou par pseudo**, et seul un numéro qui existe sur le serveur est accepté.
+- **Messages** : conversations privées et de groupe, texte, emojis, photos, messages vocaux (8 kHz, 20 s), suppression de ses messages, non lus, notifications.
+- **Groupes** jusqu'à 12 membres : administrateur, ajout, retrait, départ, renommage, fil d'événements.
+- **Appareil photo et galerie** : viseur libre (clic droit photo, clic gauche selfie, molette zoom), flash, déclic, 100 photos par joueur avec favorites, plein écran, envoi dans une conversation.
+- **Appels avec de la voix** via **Simple Voice Chat** (facultatif) : sonnerie, décrocher / refuser, appels de groupe qu'on quitte et qu'on rejoint, appels manqués notés dans la conversation, et trois types de voix (fermé, discret, ouvert) qu'on change en cours d'appel. Sans Simple Voice Chat, tout marche sauf la voix.
+- **Code à 4 chiffres** facultatif, vérifié par le serveur. Réglages : numéro, touches, état de la voix.
+- **Commandes** `/rewind phone give | list | delete | wipe`.
+- **Nouvelles options `[phone]`** : `calls`, `groups`, `photos`, `voiceMessages`, `callVoiceMode`, `ringSeconds`, `groupMaxMembers`, `maxPhotos`, `photoMaxKb`, `voiceMessageMaxSeconds`, `useCrazyPhone` ; 8 nouveaux sons (sonnerie, attente, notification, envoi, obturateur, décroché, raccroché, touche).
+- **À faire en mettant à jour** : protocole **10** (serveur et joueurs ensemble) ; **retirez CrazyPhone** du modpack (sinon deux téléphones ; `useCrazyPhone = true` garde l'ancien mode) ; installez **Simple Voice Chat** (serveur et joueurs) pour la voix. Les numéros de CrazyPhone ne sont **pas** repris.
+- ⚠️ Cette version n'a pas été compilée contre Minecraft avant livraison (voir la liste des appels à surveiller en bas de la [FAQ](docs/fr/faq.md)) : si le build échoue, copiez l'erreur.
+
 ## 0.7.3 · « Le bon numéro »
 
 **On peut de nouveau ajouter en contact quelqu'un dont le téléphone date d'une run précédente.**

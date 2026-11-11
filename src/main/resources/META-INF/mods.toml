@@ -22,3 +22,11 @@ description='''${mod_description}'''
     versionRange="${minecraft_version_range}"
     ordering="NONE"
     side="BOTH"
+
+# Simple Voice Chat : facultatif. Sans lui, le telephone marche (messages, photos, contacts) mais les appels n'ont pas de voix.
+[[dependencies.${mod_id}]]
+    modId="voicechat"
+    mandatory=false
+    versionRange="[0,)"
+    ordering="NONE"
+    side="BOTH"

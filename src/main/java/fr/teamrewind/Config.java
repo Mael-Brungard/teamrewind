@@ -63,6 +63,17 @@ public final class Config {
     public static final ForgeConfigSpec.BooleanValue PHONE_ENABLED;
     public static final ForgeConfigSpec.BooleanValue PHONE_REQUIRED;
     public static final ForgeConfigSpec.BooleanValue PHONE_KEEP;
+    public static final ForgeConfigSpec.BooleanValue PHONE_LEGACY;
+    public static final ForgeConfigSpec.BooleanValue PHONE_CALLS;
+    public static final ForgeConfigSpec.BooleanValue PHONE_GROUPS;
+    public static final ForgeConfigSpec.BooleanValue PHONE_PHOTOS;
+    public static final ForgeConfigSpec.BooleanValue PHONE_VOICE_MESSAGES;
+    public static final ForgeConfigSpec.IntValue PHONE_CALL_MODE;
+    public static final ForgeConfigSpec.IntValue PHONE_RING_SECONDS;
+    public static final ForgeConfigSpec.IntValue PHONE_GROUP_MAX;
+    public static final ForgeConfigSpec.IntValue PHONE_MAX_PHOTOS;
+    public static final ForgeConfigSpec.IntValue PHONE_PHOTO_MAX_KB;
+    public static final ForgeConfigSpec.IntValue PHONE_VOICE_MAX_SECONDS;
 
     public static final ForgeConfigSpec.BooleanValue REWARDS_ENABLED;
     public static final ForgeConfigSpec.IntValue REWARDS_PERCENT;
@@ -142,18 +153,56 @@ public final class Config {
 
         common.push("phone");
         PHONE_ENABLED = common
-                .comment("Integration du mod CrazyPhone (crazyphone-1.8.x pour Forge 1.20.1). Sans effet si CrazyPhone n'est pas installe.",
-                        "false = Team Rewind ne s'occupe pas du telephone.")
+                .comment("Le telephone de Team Rewind (objet teamrewind:phone) : numero fixe par joueur, contacts, messages, groupes,",
+                        "photos, messages vocaux et appels (la voix passe par Simple Voice Chat, s'il est installe).",
+                        "false = pas de telephone du tout.")
                 .define("enabled", true);
         PHONE_REQUIRED = common
                 .comment("Si true : chaque joueur a TOUJOURS un telephone dans son inventaire. S'il le perd (jete, coffre, lave...),",
                         "le Directeur lui en rend un (le meme numero) au bout de quelques secondes.")
                 .define("required", true);
         PHONE_KEEP = common
-                .comment("Si true : au reset du monde, les donnees de CrazyPhone (numeros, contacts, groupes, conversations, photos)",
-                        "sont gardees dans teamrewind/crazyphone/ puis remises dans le monde neuf, et chaque joueur retrouve son numero.",
-                        "false = le telephone repart de zero a chaque run (comme le reste du monde).")
+                .comment("Si true : les numeros, contacts, groupes, conversations et photos sont gardes d'une run a l'autre",
+                        "(ils sont stockes dans teamrewind/phone/, hors du monde).",
+                        "false = le telephone repart de zero a chaque reset du monde.")
                 .define("keepAcrossResets", true);
+        PHONE_LEGACY = common
+                .comment("Ancien mode : utiliser le mod CrazyPhone a la place du telephone de Team Rewind.",
+                        "Team Rewind se contente alors de rendre les telephones CrazyPhone perdus et de garder leurs donnees.",
+                        "Deconseille : retire CrazyPhone du modpack et laisse cette option a false.")
+                .define("useCrazyPhone", false);
+        PHONE_CALLS = common
+                .comment("Autorise les appels (sonnerie + voix via Simple Voice Chat).")
+                .define("calls", true);
+        PHONE_GROUPS = common
+                .comment("Autorise les groupes de discussion (et les appels de groupe).")
+                .define("groups", true);
+        PHONE_PHOTOS = common
+                .comment("Autorise l'appareil photo, la galerie et l'envoi de photos.")
+                .define("photos", true);
+        PHONE_VOICE_MESSAGES = common
+                .comment("Autorise les messages vocaux (enregistres avec le micro du joueur).")
+                .define("voiceMessages", true);
+        PHONE_CALL_MODE = common
+                .comment("Voix des appels au decrochage : 0 = ferme (seuls les participants s'entendent, personne d'autre),",
+                        "1 = normal (seuls les participants vous entendent, mais vous entendez aussi les bruits autour de vous),",
+                        "2 = ouvert (les joueurs a cote entendent aussi la conversation). Chacun peut ensuite changer pendant l'appel.")
+                .defineInRange("callVoiceMode", 1, 0, 2);
+        PHONE_RING_SECONDS = common
+                .comment("Duree de la sonnerie avant un appel manque (secondes).")
+                .defineInRange("ringSeconds", 30, 5, 120);
+        PHONE_GROUP_MAX = common
+                .comment("Nombre maximum de membres dans un groupe.")
+                .defineInRange("groupMaxMembers", 12, 2, 40);
+        PHONE_MAX_PHOTOS = common
+                .comment("Photos gardees dans la galerie de chaque joueur (les plus anciennes, hors favorites, disparaissent).")
+                .defineInRange("maxPhotos", 100, 5, 1000);
+        PHONE_PHOTO_MAX_KB = common
+                .comment("Taille maximale d'une photo envoyee au serveur (Ko).")
+                .defineInRange("photoMaxKb", 300, 50, 900);
+        PHONE_VOICE_MAX_SECONDS = common
+                .comment("Duree maximale d'un message vocal (secondes).")
+                .defineInRange("voiceMessageMaxSeconds", 20, 3, 60);
         common.pop();
 
         common.push("rewards");
